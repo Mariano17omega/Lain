@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from qe_studio.core.calculations import REGISTRY
+from qe_studio.core.calculations import REGISTRY, module_for
 from qe_studio.core.calculations.bands.params import BandsParams
 from qe_studio.core.calculations.bands_dos.params import BandsDosParams
 from qe_studio.core.calculations.params import CommonParams
@@ -16,6 +16,7 @@ from qe_studio.core.calculations.pdos.params import (
     PdosParams,
 )
 from qe_studio.core.config import AppConfig, load_config
+from qe_studio.core.detection import detect_folder, figure_result
 from qe_studio.core.plotting import styles
 from qe_studio.core.plotting.plot_file import apply_stored, write_plot_file
 from qe_studio.core.plotting.session import PlotSession
@@ -34,7 +35,7 @@ from test_plotting import render
 from test_scf import load as load_scf
 from test_scf import synthetic, write
 
-from conftest import FIXTURES
+from conftest import FIXTURES, copy_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -320,12 +321,19 @@ def test_every_plot_offers_the_style_first_and_every_color_can_come_from_a_style
     plots.append((result.module, dataset))
     module, dataset, _params = combined()
     plots.append((module, dataset))
+    wannier = copy_fixture("qe71_ilite_wannier", tmp_path)  # its figures (spec 114)
+    (result,) = detect_folder(wannier, SniffCache().sniff)
+    for kind in result.module.figures:
+        figure = module_for(kind)
+        plots.append((figure, figure.load(figure_result([result], kind), SniffCache().sniff)))
     for module, dataset in plots:
         schema = module.param_schema(dataset)
         assert [f.name for f in schema if f.section == "style"][0] == "style", module.kind
         colors = {f.name for f in schema if f.kind in ("color", "colors")}
         assert colors <= set(style_fields()), (module.kind, colors - set(style_fields()))
-    assert {m.kind for m, _d in plots} == {m.kind for m in REGISTRY if m.plottable and m.plot_file}
+    # A module that only lists figures is never a plot itself.
+    plotted = {m.kind for m in REGISTRY if m.plottable and m.plot_file and not m.figures}
+    assert {m.kind for m, _d in plots} == plotted
 
 
 def test_plotting_and_saving_never_write_the_style_folder(tmp_path):

@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ...qe.input_edit import InputEditor
-from ..edits import put_number
+from ..edits import is_true, put_number
 from .geometry import interplanar, widest_gap
 
 __all__ = [
@@ -46,7 +46,6 @@ EDIR = 3  # the vacuum of the surface types is along c: the direction a field st
 CONTROL_KEYS = ("tefield", "dipfield")
 SYSTEM_KEYS = ("edir", "emaxpos", "eopreg", "eamp")
 DIGITS = 4
-TRUE = frozenset({".true.", ".t.", "t"})
 
 
 @dataclass(frozen=True)
@@ -102,11 +101,6 @@ def dipole_window(
 
 def short_margin(window: DipoleWindow) -> bool:
     return window.margin < MIN_MARGIN
-
-
-def is_true(text: str | None) -> bool:
-    """A Fortran logical that reads as true (``.true.``, ``.T.``, ``t``)."""
-    return text is not None and text.strip().lower() in TRUE
 
 
 def has_dipole(value: Callable[[str, str], str | None]) -> bool:

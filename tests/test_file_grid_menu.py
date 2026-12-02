@@ -21,10 +21,10 @@ from qe_studio.ui.widgets.files.fs_model import SORT_DATE, SORT_NAME, SORT_SIZE
 
 from conftest import FIXTURES
 
-MENU = ["Abrir local de origem", "Abrir com", "Copiar", "Renomear"]
+MENU = ["Abrir local de origem", "Abrir com", "Enviar ao cluster", "Copiar", "Renomear"]
 XCRYSDEN = "Abrir com XCrysDen"  # spec 45: pw.x inputs and outputs, disabled without the config key
-# Folders also offer "Enviar ao cluster" after "Abrir com" (spec 27; disabled: no cluster here)
-# and the star after "Copiar" (spec 16 R4.1).
+# Files and folders offer "Enviar ao cluster" after "Abrir com" (specs 27, 117; disabled: no
+# cluster here); folders also have the star after "Copiar" (spec 16 R4.1).
 FOLDER_MENU = [
     "Abrir local de origem",
     "Abrir com",
@@ -187,7 +187,7 @@ def test_scf_output_menu_starts_with_plotar(main_window, demo_project, monkeypat
         window._show_item_menu([demo_project / folder / "scf.out"], QPoint())
     top = ["Plotar", "Resumo", XCRYSDEN]  # spec 45: disabled, no paths.xcrysden_path here
     assert [menu_texts(menu) for menu in shown] == [[*top, *MENU]] * 2
-    assert shown[0].actions()[3].isSeparator() and len(shown[0].actions()) == 8
+    assert shown[0].actions()[3].isSeparator() and len(shown[0].actions()) == 9
 
 
 @pytest.mark.parametrize(

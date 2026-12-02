@@ -1,12 +1,15 @@
 """A field that needs another one on (``ParamField.requires``) is disabled in the panel while it
-is off, and says what to turn on: the gap in the legend needs the legend."""
+is off, and says what to turn on: the gap in the legend needs the legend. A field another one turns
+off (``ParamField.disabled_by``, spec 123) is disabled while that one is on, with its hint."""
 
 import shutil
+from dataclasses import replace
 
 import pytest
 from PyQt6.QtWidgets import QCheckBox, QComboBox
 
 from qe_studio.core.calculations.bands.gap import NO_GAP_NOTE
+from qe_studio.ui.widgets.plot.params_body import ParamsBody
 from test_plot_workflow_unit import rig  # noqa: F401
 
 from conftest import FIXTURES
@@ -91,3 +94,26 @@ def test_the_gap_method_needs_the_gap_in_the_legend(qtbot, rig, body):  # noqa: 
     method.setCurrentIndex(method.findText("HOMO/LUMO do SCF"))
     assert body.session.params.gap_method == "homo_lumo"
     qtbot.waitUntil(lambda: "E_gap (HOMO/LUMO) = 0.504 eV" in body.readout.text(), timeout=5_000)
+
+
+def test_a_field_another_turns_off_is_disabled_with_its_hint(qtbot, body, monkeypatch):
+    session = body.session
+    module = type(session.module)
+    hint = "Com a legenda, este campo não vale"
+    gated = [
+        replace(f, requires="", disabled_by="show_legend", disabled_hint=hint)
+        if f.label == GAP_LABEL
+        else f
+        for f in module.param_schema(session.module, session.dataset)
+    ]
+    monkeypatch.setattr(module, "param_schema", lambda self, dataset: gated)
+    other = ParamsBody(body.theme, session)
+    qtbot.addWidget(other)
+    gap = checkbox(other, GAP_LABEL)
+    assert session.params.show_legend is False and gap.isEnabled()
+    assert hint not in gap.toolTip()
+    checkbox(other, "Mostrar legenda").setChecked(True)
+    assert not gap.isEnabled() and gap.toolTip().startswith(hint)
+    assert "CBM − VBM" in gap.toolTip()  # the field's own tooltip stays
+    checkbox(other, "Mostrar legenda").setChecked(False)
+    assert gap.isEnabled()

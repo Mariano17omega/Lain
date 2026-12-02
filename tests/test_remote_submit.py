@@ -38,6 +38,19 @@ def config(**cluster):
     return parse_config({"paths": {"remote_root": ROOT}, "cluster": settings})
 
 
+@pytest.fixture(autouse=True)
+def history(monkeypatch):
+    """The run history (spec 118): the calls of ``record_submission``, written nowhere."""
+    calls: list[tuple] = []
+
+    def record_submission(*args):
+        calls.append(args[1:])
+        return ""
+
+    monkeypatch.setattr(submit_module, "record_submission", record_submission)
+    return calls
+
+
 @pytest.fixture
 def fakes(monkeypatch):
     """``(listing, fetch, run)``: ``BANDS`` holds the script, whose job name is ``NAME``; the queue
@@ -272,3 +285,24 @@ def test_a_failing_cd_is_named_and_not_qsub(fakes):
     assert isinstance(answer, RemoteFailure) and answer.message.startswith(
         "cd terminou com código 1"
     )
+
+
+def test_a_submitted_job_enters_the_run_history(fakes, history):
+    """Spec 118 R3.1: after the log, the history; an answer qsub did not recognize never enters it."""
+    plan = plan_submit(config(), BANDS, "bands.qsub")
+    assert isinstance(plan, SubmitPlan)
+    assert submit(config(), plan) == Submitted("24123", NAME)
+    assert history == [("24123", NAME, BANDS, "bands.qsub")]
+    _listing, _fetch, run = fakes
+    run.result = CommandResult(0, "accepted\n", "")
+    assert submit(config(), plan) == "accepted"
+    assert len(history) == 1
+
+
+def test_a_history_that_cannot_be_written_never_undoes_the_job(fakes, monkeypatch):
+    """Spec 118 R3.2: the job stands, and the window is told why the history missed it."""
+    monkeypatch.setattr(submit_module, "record_submission", lambda *_args: "disco cheio")
+    plan = plan_submit(config(), BANDS, "bands.qsub")
+    assert isinstance(plan, SubmitPlan)
+    assert submit(config(), plan) == Submitted("24123", NAME, history_error="disco cheio")
+    assert [entry.job_id for entry in read_log()] == ["24123"]

@@ -22,6 +22,7 @@ import errno
 import logging
 import shlex
 import tempfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -85,32 +86,34 @@ def stop_sources(folder: Path) -> tuple[StopSource, ...]:
 def copy_small_files(
     config: AppConfig,
     remote_dir: str,
-    scratch: Path,
+    dest: Path,
     password: str | None = None,
     only: str | None = None,
+    skip: Sequence[str] | None = None,
 ) -> CommandResult | RemoteFailure:
-    """Copy the files at the top of ``remote_dir``, up to 1 MB each and but for ``NEVER_INPUTS``
-    (``only``: just that one), into ``scratch``; rsync's answer, or why it could not run.
+    """Copy the files at the top of ``remote_dir``, up to 1 MB each and but for ``skip`` (default
+    ``NEVER_INPUTS``; ``only``: just that one), into ``dest``; rsync's answer, or why it could
+    not run.
     ``password``: the one typed in this session (``auth: password``); it reaches ssh through
     ``SSH_ASKPASS`` only."""
     cluster = config.cluster
     try:
         env = child_env(cluster, password=password)  # writes the askpass helper once
         version = local_version(config.sync.rsync_binary, env)
-        skip = () if only is not None else NEVER_INPUTS
-        argv = small_files_command(config, remote_dir, scratch, version, only, skip)
+        patterns = () if only is not None else NEVER_INPUTS if skip is None else skip
+        argv = small_files_command(config, remote_dir, dest, version, only, patterns)
         log.debug("command: %s", shlex.join(argv))
         return run_command(argv, env, cluster.connect_timeout + EXTRA_SECONDS)
     except OSError as exc:
-        return _not_run(exc)
+        return not_run(exc)
 
 
-def _not_run(exc: OSError) -> RemoteFailure:
+def not_run(exc: OSError) -> RemoteFailure:
     message = _("Não foi possível executar o rsync ({error}).").format(error=exc)
     return RemoteFailure(message, local=True)
 
 
-def _unusable(result: CommandResult, found: bool) -> RemoteFailure | None:
+def unusable(result: CommandResult, found: bool) -> RemoteFailure | None:
     """Why the copy of ``result`` cannot be used; None when it can: a whole copy, or a partial one
     (codes 23 and 24) that brought what was needed (``found``)."""
     whole = result.code == 0
@@ -132,7 +135,8 @@ def _lost_line(stderr: str) -> str:
     return ""
 
 
-def _scratch() -> tempfile.TemporaryDirectory[str]:
+def scratch() -> tempfile.TemporaryDirectory[str]:
+    """A temporary folder of the cache for a copy of small files; it goes when the ``with`` ends."""
     cache = cache_dir()
     cache.mkdir(parents=True, exist_ok=True)
     return tempfile.TemporaryDirectory(prefix=SCRATCH_PREFIX, dir=cache)
@@ -145,14 +149,14 @@ def fetch_stop_sources(
     that could not enter a command is a failure, and so is a file that could not be read: without
     it, the running job's ``prefix`` could be left out."""
     try:
-        with _scratch() as scratch:
-            result = copy_small_files(config, remote_dir, Path(scratch), password)
+        with scratch() as folder:
+            result = copy_small_files(config, remote_dir, Path(folder), password)
             if isinstance(result, RemoteFailure):
                 return result
-            sources = () if result.timed_out else stop_sources(Path(scratch))
+            sources = () if result.timed_out else stop_sources(Path(folder))
     except OSError as exc:
-        return _not_run(exc)
-    failure = _unusable(result, bool(sources))
+        return not_run(exc)
+    failure = unusable(result, bool(sources))
     if failure is not None:
         return failure
     if result.code != 0 and (lost := _lost_line(result.stderr)):
@@ -178,16 +182,16 @@ def fetch_job_name(
     read from a copy of the script; why it could not be read otherwise. ``script`` has passed
     ``checked_name``."""
     try:
-        with _scratch() as scratch:
-            result = copy_small_files(config, remote_dir, Path(scratch), password, only=script)
+        with scratch() as folder:
+            result = copy_small_files(config, remote_dir, Path(folder), password, only=script)
             if isinstance(result, RemoteFailure):
                 return result
-            copied = Path(scratch) / script
+            copied = Path(folder) / script
             arrived = not result.timed_out and copied.is_file()
             text = read_input_text(copied) if arrived else None
     except OSError as exc:
-        return _not_run(exc)
-    failure = _unusable(result, text is not None)
+        return not_run(exc)
+    failure = unusable(result, text is not None)
     if failure is not None:
         return failure
     if text is None:

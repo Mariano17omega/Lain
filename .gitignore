@@ -234,3 +234,10 @@ __marimo__/
 Documentation/resultado_multiplexacao_ssh_*.txt
 # MkDocs build
 site/
+
+# graphify knowledge graph (local, rebuilt on demand)
+graphify-out/
+# Third-party Wannier90 sources kept locally for reference (too large to version)
+Documentation/wannier-tutorials-master/
+Documentation/wannier90-develop/
+Documentation/thermo_pw-master/

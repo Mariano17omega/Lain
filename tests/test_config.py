@@ -79,6 +79,35 @@ def test_tree_show_files_is_off_by_default_and_documented(tmp_path):
     assert load_config(example, environ={}, cwd=tmp_path).config.ui.tree_show_files is False
 
 
+def test_ask_figures_is_off_by_default_and_documented_in_both_copies(tmp_path):
+    """Spec 114 R4.1: the figures of a Wannier90 run open all at once unless the user asks."""
+    assert AppConfig().plot.ask_figures is False
+    packaged = ROOT / "src" / "qe_studio" / "resources" / "config.example.yaml"
+    for example in (ROOT / "config.example.yaml", packaged):
+        text = example.read_text(encoding="utf-8")
+        assert "  ask_figures: false\n" in text, example
+        assert load_config(example, environ={}, cwd=tmp_path).config.plot.ask_figures is False
+    on = tmp_path / "config.yaml"
+    on.write_text("plot:\n  ask_figures: true\n", encoding="utf-8")
+    assert load_config(on, environ={}, cwd=tmp_path).config.plot.ask_figures is True
+
+
+def test_the_terminal_keys_default_and_are_documented_in_both_copies(tmp_path):
+    """Spec 116 R3: the terminal is found by itself, the editor is nano; both are stripped."""
+    cluster = AppConfig().cluster
+    assert (cluster.terminal, cluster.editor_command) == ("", "nano")
+    packaged = ROOT / "src" / "qe_studio" / "resources" / "config.example.yaml"
+    for example in (ROOT / "config.example.yaml", packaged):
+        text = example.read_text(encoding="utf-8")
+        assert '  terminal: ""\n' in text and "  editor_command: nano\n" in text, example
+        loaded = load_config(example, environ={}, cwd=tmp_path).config.cluster
+        assert (loaded.terminal, loaded.editor_command) == ("", "nano")
+    settings = {"terminal": "  konsole -e ", "editor_command": " vim  "}
+    cluster = parse_config({"cluster": settings}).cluster
+    assert (cluster.terminal, cluster.editor_command) == ("konsole -e", "vim")
+    assert parse_config({"cluster": {"editor_command": "  "}}).cluster.editor_command == ""
+
+
 def test_search_order(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     cwd_cfg = write(tmp_path / "config.yaml", "{}")

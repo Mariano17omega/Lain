@@ -185,7 +185,8 @@ def _lint(text: str) -> InputDoc:
     if building is not None:
         doc.cards.append(building.build())
 
-    doc.program = deduce_program(name for name, __, __ in opened)
+    keys = {name: [entry.key for entry in entries] for name, entries in doc.namelists.items()}
+    doc.program = deduce_program((name for name, __, __ in opened), keys)
     _check_names(doc, opened, headers, rule)
     doc.issues.sort(key=lambda issue: (issue.line, issue.col_start, issue.col_end))
     return doc
@@ -196,7 +197,9 @@ def _check_names(doc: InputDoc, opened, headers, rule) -> None:
     they stay off for ph.x, pp.x, neb.x… (``program is None``), except for a namelist that is
     nearly a known one."""
     program = doc.program
-    known = PROGRAM_NAMELISTS[program] if program else frozenset()
+    # pw2wannier90.x has pp.x's namelist: no table of its own, which would join ``_ALL_NAMELISTS``.
+    table = "pp" if program == "pw2wannier90" else program
+    known = PROGRAM_NAMELISTS[table] if table else frozenset()
     seen: set[str] = set()
     for name, token, line in opened:
         if name in seen or name in known:

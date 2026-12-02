@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import logging
 import os
 import sys
@@ -205,4 +206,10 @@ def main(argv: list[str] | None = None) -> int:
     run_task(logs.log_versions)  # in a worker: the GUI does not read the packages' metadata
     code = app.exec()
     pool = QThreadPool.globalInstance()
-    return finish(code, pool, lock, window.shutdown_report, started=started)
+    result = finish(code, pool, lock, window.shutdown_report, started=started)
+    # The window goes while the QApplication still exists: kept alive by a reference cycle
+    # (controllers holding lambdas over ``window``), PyQt would delete it while releasing the
+    # QApplication, in the middle of its walk over the wrappers: a native crash at the exit.
+    del window
+    gc.collect()
+    return result

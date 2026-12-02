@@ -21,6 +21,7 @@ from qe_studio.ui.cluster.job_actions import WAIT
 from qe_studio.ui.cluster.job_cancel import CANCEL, NO_DELETE, NO_QUEUE, NOTE_EXIT, NOTE_QDEL
 from qe_studio.ui.dialogs.cluster_action import CancelDialog, ask_cancel
 from qe_studio.ui.widgets.cluster.remote_model import RemotePath
+from run_history_helpers import a_run
 from test_atoms_dialog import drive_modal
 
 from action_helpers import FakeCommand, toasts
@@ -100,7 +101,7 @@ def test_the_item_shows_on_a_folder_and_a_qsub(window, monkeypatch):
         assert CANCEL not in items_of(window, monkeypatch, items), items
 
 
-def test_the_item_sits_between_plotar_and_copiar_caminho(window, monkeypatch):
+def test_the_item_sits_between_plotar_and_the_terminal(window, monkeypatch):
     shown = []
 
     def exec_(menu, *_args):
@@ -110,8 +111,25 @@ def test_the_item_sits_between_plotar_and_copiar_caminho(window, monkeypatch):
     window.remote.show_menu([FOLDER], QPoint())
     window.remote.show_menu([SCRIPT], QPoint())
     assert shown == [
-        ["Baixar", "Plotar", "-", CANCEL, "Apagar…", "-", "Copiar caminho"],  # spec 84 after it
-        ["Baixar", "-", "Submeter…", CANCEL, "Apagar…", "-", "Copiar caminho"],
+        [
+            "Baixar",
+            "Plotar",
+            "-",
+            CANCEL,
+            "Apagar…",
+            "-",
+            "Abrir terminal aqui",
+        ],  # spec 84 after it, then 116
+        [
+            "Baixar",
+            "-",
+            "Submeter…",
+            CANCEL,
+            "Apagar…",
+            "-",
+            "Abrir terminal aqui",
+            "Abrir no cluster",
+        ],
     ]
 
 
@@ -313,6 +331,41 @@ def test_the_reason_disables_the_buttons(qtbot, window_factory, demo_project, mo
     popup = open_popup(qtbot, window)
     assert popup.cancel_buttons and all(not b.isEnabled() for b in popup.cancel_buttons)
     assert {b.toolTip() for b in popup.cancel_buttons} == {NO_DELETE}
+
+
+# -- the stop button of the popup (spec 120 R3) ---------------------------------------------------
+def stop_from_queue(qtbot, window, run):
+    with qtbot.waitSignal(window.job_cancel.done, timeout=5000) as blocker:
+        window.job_cancel.stop_from_queue(run)
+    return blocker.args[0]
+
+
+def test_a_folder_of_the_history_without_the_job_creates_nothing(qtbot, window, cluster):
+    moved = f"{REMOTE}/04_dos"  # the history's folder no longer holds the job's .o
+    cluster.folders.folders[moved] = entries(files=("dos.qsub", "al.scf.in"))
+    result = stop_from_queue(qtbot, window, a_run("24000", "Bands-kao-b", moved, ACCOUNT))
+    assert isinstance(result, NotRunning)
+    assert (result.message, "info") in toasts(window)
+    assert cluster.folders.calls[-1] == moved
+    assert cluster.asked.shown == [] and cluster.run.argvs == []  # no dialog, no touch
+
+
+def test_the_stop_runs_only_after_the_dialog(qtbot, window, monkeypatch, cluster):
+    stopped = []
+
+    def fake_stop(_config, plan, _password=None):
+        stopped.append((plan.remote_dir, len(cluster.asked.shown)))
+        return Done("ok")
+
+    monkeypatch.setattr(job_cancel, "stop", fake_stop)
+    run = a_run("24000", "Bands-kao-b", BANDS, ACCOUNT)
+    cluster.asked.answer = False
+    assert stop_from_queue(qtbot, window, run) is None  # declined
+    assert stopped == [] and ("Pasta", f"{ACCOUNT}:{BANDS}") in cluster.asked.shown[0].rows[0]
+    cluster.asked.answer = True
+    assert stop_from_queue(qtbot, window, run) == Done("ok")
+    assert stopped == [(BANDS, 2)]  # after the second dialog, confirmed
+    assert cluster.run.argvs == []
 
 
 # -- the dialog (R6) -------------------------------------------------------------------------------

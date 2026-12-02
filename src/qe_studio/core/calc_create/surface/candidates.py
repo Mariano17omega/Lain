@@ -22,7 +22,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ....i18n import _
+from ..ibrav.symmetry import symprec_problem
 from ..scf_info import ScfInfo, scf_info
+from . import SurfaceError
 from .elements import covalent_radius, element_of
 from .geometry import pair_images
 from .model import Model, model_of
@@ -152,7 +155,9 @@ def candidates(
     bond_scale: float,
 ) -> tuple[Candidate, ...]:
     """The window's atoms whose label or element is in ``species``, in the SCF's order. Raises
-    ``SurfaceError`` for a label of no known element."""
+    ``SurfaceError`` for a label of no known element or a ``symprec`` spglib must not see (spec 115)."""
+    if problem := symprec_problem(symprec, _("A tolerância de simetria")):
+        raise SurfaceError(problem)
     top = top_atoms(model, window)
     chosen = [i for i in top if matches_species(model.labels[i], species)]
     if not chosen:

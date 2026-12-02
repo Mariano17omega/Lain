@@ -1,0 +1,12 @@
+{% extends "qsub/_base.qsub.j2" %}
+{% block qe_command %}
+QE_COMMAND="/opt/espresso-7.1/bin/thermo_pw.x -nk $NK"
+{% endblock %}
+{% block body %}
+mkdir -p ./tmp
+
+{% for input, output in pw_runs %}
+${MPICOMMAND} ${QE_COMMAND} -i "{{ input }}" > "{{ output }}"
+check_step $? "{{ output }}"
+{% endfor %}
+{% endblock %}

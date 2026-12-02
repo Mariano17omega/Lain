@@ -108,6 +108,7 @@ class ActivityBar(QWidget):
     sync_requested = pyqtSignal()
     remote_toggled = pyqtSignal(bool)  # "Cluster": the cluster mode on or off (spec 65)
     create_requested = pyqtSignal()  # "Criar cálculo" (spec 26)
+    history_requested = pyqtSignal()  # "Histórico": its page in the left panel (spec 119)
     theme_requested = pyqtSignal()
 
     def __init__(self, theme: ThemeManager, parent: QWidget | None = None):
@@ -145,6 +146,9 @@ class ActivityBar(QWidget):
         )
         self.rsync = ActivityButton(theme, "sync", _("Rsync"), _("Sincronizar com o cluster"))
         self.remote = ActivityButton(theme, "cloud_done", _("Cluster"), REMOTE_TIP, True)
+        # "Histórico" (spec 119) is made the first time a cluster is configured (``set_cluster``):
+        # without one the bar is the same as before.
+        self.history: ActivityButton | None = None
         self.new_calc = ActivityButton(
             theme, "add_circle", _("Criar"), _("Criar cálculo (scripts e inputs)")
         )
@@ -155,6 +159,7 @@ class ActivityBar(QWidget):
         for button in (*buttons, self.new_calc):
             layout.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
         layout.addStretch(1)
+        self._column = layout
         layout.addWidget(self.theme_button, 0, Qt.AlignmentFlag.AlignHCenter)
         self.tree.setChecked(True)
         self.grid.setChecked(True)
@@ -178,11 +183,33 @@ class ActivityBar(QWidget):
             button.setFixedSize(QSize(scaled(46), scaled(44)))
 
     def set_left_mode(self, mode: str) -> None:
+        """The page of the left panel in view ("" when the panel is hidden)."""
         self.tree.setChecked(mode == "tree")
+        if self.history is not None:
+            self.history.setChecked(mode == "history")
 
     def set_cluster(self, _label: str, state: str) -> None:
-        """The reachability dot of "Rsync" (none when the cluster is not configured)."""
+        """The reachability dot of "Rsync" (none when the cluster is not configured); "Histórico"
+        only with a cluster (spec 119 R1.1)."""
         self.rsync.set_dot(None if state == "disabled" else state)
+        if state != "disabled":
+            self._history_button().setVisible(True)
+        elif self.history is not None:
+            self.history.setVisible(False)
+
+    def _history_button(self) -> ActivityButton:
+        if self.history is None:
+            self.history = ActivityButton(
+                self.theme,
+                "history",
+                _("Histórico"),
+                _("Histórico das simulações submetidas pelo Lain"),
+                True,
+            )
+            index = self._column.indexOf(self.remote) + 1
+            self._column.insertWidget(index, self.history, 0, Qt.AlignmentFlag.AlignHCenter)
+            self.history.clicked.connect(self.history_requested)
+        return self.history
 
     def set_sync_tooltip(self, text: str) -> None:
         """What "Rsync" would pull from the current folder (spec 17 R1)."""

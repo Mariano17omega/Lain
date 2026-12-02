@@ -86,11 +86,17 @@ def same_job_name(listed: str, full: str) -> bool:
     return listed == full or (len(listed) >= SHORTEST_CUT and full.startswith(listed))
 
 
+def job_output(file_name: str) -> tuple[str, str] | None:
+    """(name, job-ID) of a scheduler output ``<name>.o<job-ID>``; None for any other file."""
+    match = _STDOUT.match(file_name)
+    return (match["name"], match["id"]) if match else None
+
+
 def running_in(file_names: Iterable[str], snapshot: JobsSnapshot, user: str) -> tuple[Job, ...]:
     """The running jobs of ``user`` whose scheduler output ``<name>.o<job-ID>`` is among
     ``file_names`` (a folder's files): the only link the cluster gives between a job and the folder
     it was submitted from (spec 69 R2.2). The ID must match, and the name (``same_job_name``)."""
-    outputs = [(m["name"], m["id"]) for name in file_names if (m := _STDOUT.match(name))]
+    outputs = [found for name in file_names if (found := job_output(name))]
     return tuple(
         job
         for job in snapshot.mine(user)

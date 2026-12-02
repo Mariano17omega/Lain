@@ -53,6 +53,7 @@ class Crystal:
     cell: np.ndarray = field(repr=False)  # (3, 3), rows a1 a2 a3 in Å
     labels: tuple[str, ...]  # the ATOMIC_POSITIONS label of each site
     frac: np.ndarray = field(repr=False)  # (n, 3) fractional coordinates
+    alat: float = 0.0  # Å: pw.x's lattice parameter, the unit of ``tpiba`` k-points
 
 
 def _require(ok: bool, what: str) -> None:
@@ -259,7 +260,7 @@ def crystal_from_editor(editor: InputEditor) -> Crystal:
     else:
         scale = {"alat": alat, "bohr": 1.0, "angstrom": 1 / BOHR_ANGSTROM}[unit]
         frac = positions * scale @ np.linalg.inv(cell)
-    return Crystal(cell * BOHR_ANGSTROM, tuple(labels), frac)
+    return Crystal(cell * BOHR_ANGSTROM, tuple(labels), frac, alat * BOHR_ANGSTROM)
 
 
 def _flags(words: list[str]) -> Flags | None:

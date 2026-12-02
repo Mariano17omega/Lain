@@ -11,7 +11,7 @@ from qe_studio.core.files.file_kinds import (
     status_tooltip,
     viewer_kind,
 )
-from qe_studio.core.sniff import FileKind, FileSniff
+from qe_studio.core.sniff import FileKind, FileSniff, SniffCache
 from qe_studio.ui.widgets.files.file_types import file_visual, level_token
 
 
@@ -75,7 +75,7 @@ def test_is_job_log(name, expected):
 
 
 def test_status_tooltip_explains_every_label():
-    assert "JOB DONE" in status_tooltip("OK", None)
+    assert status_tooltip("OK", None) == "Execução concluída"
     assert "JOB DONE" in status_tooltip("INCOMPLETO", None)
     assert status_tooltip("SEM ERROS", None) == (
         "O job não registrou erros (arquivo vazio ou só com as máquinas do job)"
@@ -166,3 +166,22 @@ def test_markdown_and_script_are_told_by_the_suffix(name, markdown, script):
 
 def test_markdown_extensions_open_in_the_text_viewer():
     assert viewer_kind(Path("a.md")) == viewer_kind(Path("a.markdown")) == "text"
+
+
+def test_wannier90_files_report_their_state_and_open_as_text(tmp_path):
+    """Spec 107: the ``.wout`` / ``.wpout`` have a state label, though no QE summary."""
+    folder = Path(__file__).parent / "fixtures" / "qe71_ilite_wannier"
+    cache = SniffCache()
+    for name in ("ilite.wout", "ilite.wpout"):
+        done = cache.sniff(folder / name)
+        assert status_label(folder / name, 1, done) == ("OK", "success")
+        assert status_tooltip("OK", done) == "Execução concluída"
+        cut = tmp_path / name
+        cut.write_text((folder / name).read_text().split("TIMING INFORMATION")[0])
+        assert status_label(cut, 1, cache.sniff(cut)) == ("INCOMPLETO", "warning")
+        # As a job's redirected output, a finished one is no error of the folder.
+        log = tmp_path / f"job_{name}.o123"
+        log.write_text((folder / name).read_text())
+        assert status_label(log, 1, cache.sniff(log)) == ("OK", "success")
+    for name in ("ilite.win", "ilite.wout", "ilite.wpout"):
+        assert viewer_kind(folder / name) == "text"

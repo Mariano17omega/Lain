@@ -11,12 +11,16 @@ import time
 
 import numpy as np
 import pytest
+import spglib
 
 from qe_studio.core.calc_create.kpath import KMesh
 from qe_studio.core.calc_create.scf_info import ScfInfo
+from qe_studio.core.calc_create.surface import SurfaceError
+from qe_studio.core.calc_create.surface import candidates as candidates_module
 from qe_studio.core.calc_create.surface.adsorb import SURFACE
 from qe_studio.core.calc_create.surface.fixing import ALL_FIXED
 from qe_studio.core.calc_create.surface.merge import NBND_NOTE, merge_namelists, merge_species
+from qe_studio.core.calc_create.surface.model import model_of
 from qe_studio.core.calc_create.surface.occupations import SAME_OCCUPATIONS
 from qe_studio.core.calc_create.surface.report import REPORT_KEY, REPORT_NAME
 from qe_studio.core.calc_create.types import by_id, shown_fields, visible_fields
@@ -430,6 +434,44 @@ def test_the_site_table_follows_its_fields():
     assert len(site.data.rows) == 24
     narrow = ADSORPTION.field_data("site", scf, {"height_window": "0.5"})
     assert narrow.rows and {row.label for row in narrow.rows} == {"H"}
+
+
+LIMIT = "A tolerância de simetria deve ser maior que 0 e no máximo 0.1 Å"
+
+
+@pytest.mark.parametrize("symprec", [0.11, 0.2, 1.5, 2.0, 50.0, "1,5", "2"])
+def test_a_symprec_out_of_range_never_reaches_spglib(monkeypatch, symprec):
+    """Spec 115: spglib 2.8 kills the process with some tolerances above 1 Å (spec 109)."""
+
+    real = spglib.get_symmetry_dataset
+
+    def guarded(cell, symprec=1e-5, **kwargs):
+        # The default table (symprec 0.001) is built too; only the value out of range must not pass.
+        assert symprec <= 0.1, f"spglib was called with symprec {symprec}"
+        return real(cell, symprec=symprec, **kwargs)
+
+    monkeypatch.setattr(spglib, "get_symmetry_dataset", guarded)
+    candidates_module._cached.cache_clear()
+    scf = read(SUPERCELL_001)
+    table = ADSORPTION.field_data("site", scf, {"symprec": symprec})
+    assert table.rows == () and table.error == LIMIT
+    assert plan(symprec=symprec).problems["symprec"] == LIMIT
+
+
+@pytest.mark.parametrize("symprec", [0.1, "1d-1"])
+def test_symprec_at_the_limit_is_accepted(symprec):
+    table = ADSORPTION.field_data("site", read(SUPERCELL_001), {"symprec": symprec})
+    assert len(table.rows) == 24 and not table.error
+
+
+def test_candidates_refuse_a_symprec_out_of_range():
+    with pytest.raises(SurfaceError, match="no máximo 0.1 Å"):
+        candidates_module.candidates(model_of(read(SUPERCELL_001)), ("H",), 3.0, 0.2, 1.2)
+
+
+def test_the_symprec_tooltip_says_the_limit():
+    field = next(f for f in ADSORPTION.input_fields(read(SUPERCELL_001)) if f.id == "symprec")
+    assert field.tooltip.endswith("no máximo 0.1")
 
 
 def test_the_report():

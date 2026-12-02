@@ -19,7 +19,7 @@ from matplotlib.figure import Figure, FigureBase
 from ..calculations import DetectionResult
 from ..calculations.base import AxesLimits, CalculationModule, D, P, SniffFn, Stores
 from ..calculations.params import RenderInfo
-from ..detection import FolderTarget, ManualTarget, PairTarget
+from ..detection import FigureTarget, FolderTarget, ManualTarget, PairTarget
 from .grid import PlotRef
 from .mpl_lock import MPL_LOCK
 from .plot_file import apply_stored, stored_elsewhere, stored_params
@@ -163,7 +163,7 @@ def plot_key(target: Path | str, kind: str) -> str:
     return f"plot:{kind}:{target}"
 
 
-Target = DetectionResult | ManualTarget | PairTarget | FolderTarget
+Target = DetectionResult | ManualTarget | PairTarget | FolderTarget | FigureTarget
 
 
 def target_key(target: Target) -> str:
@@ -176,7 +176,7 @@ def load_plot(target: Target, sniff: SniffFn) -> tuple[DetectionResult, Any]:
     and paired) and its data. ``sniff`` is the detection service's cache: the files were sniffed
     already. Raises ``LoadError`` (message for the user) or any parsing error."""
     begun = time.monotonic()
-    built = isinstance(target, ManualTarget | PairTarget | FolderTarget)
+    built = isinstance(target, ManualTarget | PairTarget | FolderTarget | FigureTarget)
     result = target.build() if built else target
     dataset = result.module.load_cached(result, sniff)
     ms = (time.monotonic() - begun) * 1000

@@ -239,9 +239,9 @@ def test_an_export_asked_by_either_request_is_kept(
     shown, written = [], []
     rig.workflow.plot_ready.connect(shown.append)
     rig.workflow.export_finished.connect(written.append)
-    rig.workflow._load(manual(rig, folder, full), auto_export=first)
+    rig.workflow.load(manual(rig, folder, full), auto_export=first)
     qtbot.waitUntil(lambda: len(fake.targets) == 1)
-    rig.workflow._load(manual(rig, folder, full), auto_export=second)
+    rig.workflow.load(manual(rig, folder, full), auto_export=second)
     qtbot.waitUntil(lambda: len(shown) == 1, timeout=10_000)
     fake.gates[0].set()
     qtbot.wait(300)
@@ -268,9 +268,9 @@ def test_a_request_while_the_plot_file_is_read_still_shows_the_newest(
     monkeypatch.setattr("qe_studio.ui.plot.plot_settings.read_plot_file", slow_read)
     shown = []
     rig.workflow.plot_ready.connect(shown.append)
-    rig.workflow._load(manual(rig, folder, full), auto_export=False)
+    rig.workflow.load(manual(rig, folder, full), auto_export=False)
     qtbot.waitUntil(lambda: len(reads) == 1)  # the first load is over, its .plot read waits
-    rig.workflow._load(manual(rig, folder, small), auto_export=False)
+    rig.workflow.load(manual(rig, folder, small), auto_export=False)
     qtbot.waitUntil(lambda: len(fake.targets) == 2)
     hold.set()  # the first read ends while the second load is still going: nobody is told
     qtbot.wait(300)

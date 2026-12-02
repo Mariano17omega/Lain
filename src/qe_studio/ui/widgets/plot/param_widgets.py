@@ -1,4 +1,5 @@
-"""Building blocks of the plot parameters panel: color swatch, accordion section, series list."""
+"""Building blocks of the plot parameters panel: color swatch, accordion section, series list, and
+the button of a field of kind ``"action"`` (spec 122)."""
 
 from __future__ import annotations
 
@@ -10,12 +11,14 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QSizePolicy,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
+from ....core.calculations.params import ParamField
 from ....i18n import _
 from ...theme.manager import ThemeManager
 from ..common import set_variant
@@ -198,3 +201,14 @@ class SeriesList(QWidget):
     def _set_color(self, name: str, color: str) -> None:
         self._overrides[name] = color
         self.changed.emit()
+
+
+def action_button(field: ParamField) -> QPushButton:
+    """The button of a field of kind ``"action"``: off, with the reason as its tooltip, when its
+    ``PanelAction.unavailable`` says why it cannot run."""
+    button = QPushButton(field.label)
+    button.setAccessibleName(field.label)
+    unavailable = field.action.unavailable if field.action is not None else ""
+    button.setEnabled(not unavailable)
+    button.setToolTip(unavailable or field.tooltip)
+    return button

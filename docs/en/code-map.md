@@ -13,7 +13,7 @@ Where to review or change each part. Paths relative to `src/qe_studio/`.
 | Format-preserving input editing | `core/qe/input_edit.py` |
 | New folder name/numbering/writing | `core/calc_create/writer.py`, `numbering.py`, `naming.py`, `fingerprint.md` in `fingerprint.py` |
 | **Data extraction from inputs** | `core/qe/pw_input.py`, `input_extract.py`, `cell_card.py`, `lattice.py`, `structure.py`; SCF summary in `core/calc_create/scf_info.py` |
-| **Data extraction from outputs** | `core/qe/pw_output.py`, `bands_x.py`, `projwfc.py`, `lowdin.py`, `relax.py`, `core/qe/summary/` |
+| **Data extraction from outputs** | `core/qe/pw_output.py`, `bands_x.py`, `projwfc.py`, `lowdin.py`, `projectability.py`, `relax.py`, `core/qe/summary/` |
 | File identification by content | `core/sniff.py` |
 | Folder detection (badges) | `core/detection.py`, `core/calculations/<type>/detection.py` |
 | **Drawing a plot** | `core/calculations/<type>/render.py` |

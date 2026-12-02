@@ -253,5 +253,5 @@ def test_a_folder_change_resolves_one_path(qtbot, tmp_path, monkeypatch):
     assert len(resolves) == 1
     assert not actions["sync.push"].isEnabled()  # nor a project (spec 31 R5.2)
     resolves.clear()
-    assert coordinator.push_state(tmp_path / "ilita" / "03_bands") == ""
+    assert coordinator.push_state([tmp_path / "ilita" / "03_bands"]) == ""
     assert len(resolves) == 2  # prepare_sync's and prepare_push's own; the root is not resolved

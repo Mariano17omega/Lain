@@ -18,6 +18,7 @@ from typing import Any
 
 from ....i18n import N_, _
 from ..fragments import AtomRow, AtomRows
+from ..ibrav.symmetry import MAX_SYMPREC, symprec_problem
 from ..scf_info import ScfInfo
 from ..surface import SurfaceError
 from ..surface.adsorb import REFERENCES, REMOVE_H_LABEL
@@ -284,7 +285,10 @@ def site_fields(scf: ScfInfo | None) -> list[FormField]:
             _("Tolerância de simetria (Å)"),
             "float",
             DEFAULT_SYMPREC,
-            _("symprec do spglib, que agrupa os átomos equivalentes (as letras da coluna Sítio)"),
+            _(
+                "symprec do spglib, que agrupa os átomos equivalentes (as letras da coluna Sítio); "
+                "maior que 0 e no máximo {max}"
+            ).format(max=f"{MAX_SYMPREC:g}"),
         ),
         bond_scale_field(SITE_TAB),
     ]
@@ -356,6 +360,8 @@ def _site_params(values: Mapping[str, Any]) -> tuple[float, float, float] | str:
         return errors[0]
     numbers = []
     for key in SITE_PARAMS:
+        if key == "symprec" and (problem := symprec_problem(resolved[key], NOUNS[key])):
+            return problem
         if resolved[key] <= 0:
             return _("{NOUNS} deve ser maior que zero").format(NOUNS=NOUNS[key])
         numbers.append(float(resolved[key]))

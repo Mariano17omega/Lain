@@ -270,6 +270,27 @@ def summary_scenario(window, project: Path) -> list[str]:
     return summary_rows(view.summary)
 
 
+def thermo_summary_scenario(window, project: Path) -> list[str]:
+    """The Resumo of a thermo_pw output (the Debye file beside it) and the Markdown "Salvar resumo"
+    writes from it (spec 110)."""
+    from qe_studio.core.qe.summary.markdown import summary_markdown
+    from qe_studio.ui.widgets.viewer.summary_view import summary_key
+
+    where = folder(project) / "thermo"
+    shutil.copytree(FIXTURES / "qe71_ilite_thermo", where)
+    path = where / "scf-thermo.out"
+    window.open_summary(path)
+    read()
+    view = window.workspace.widget_for(summary_key(path))
+    if view is None or view.summary is None:
+        raise RuntimeError("the summary of scf-thermo.out was not read")
+    for section in view.sections:
+        for row in section.rows:
+            row.expand()
+    report = summary_markdown(view.summary, path.name)
+    return summary_rows(view.summary) + report.splitlines()
+
+
 def markdown_scenario(window, project: Path) -> list[str]:
     """A Markdown file rendered, a refused link (the footer says so), then as text."""
     from PyQt6.QtCore import QUrl
@@ -308,6 +329,7 @@ SCENARIOS: dict[str, Callable[..., list[str] | None]] = {
     "input_viewer": input_viewer_scenario,
     "diff": diff_scenario,
     "summary": summary_scenario,
+    "thermo_summary": thermo_summary_scenario,
     "markdown": markdown_scenario,
     "qsub": qsub_scenario,
     "lint": lint_scenario,

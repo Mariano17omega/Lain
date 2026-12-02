@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from qe_studio.core.calculations import base
-from qe_studio.core.calculations.base import (
+from qe_studio.core.calculations.neighbours import (
     feeds_parent,
     is_neighbour_scf,
     neighbour_scf_folders,

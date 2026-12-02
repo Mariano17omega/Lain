@@ -316,3 +316,23 @@ def test_add_comment_keeps_crlf_and_needs_a_namelist_that_can_hold_it():
     assert one_line.text() == "&CONTROL calculation='scf' /\n"
     unclosed = InputEditor.from_text("&CONTROL\n  calculation='scf'\n&SYSTEM\n  ibrav=1\n/\n")
     assert unclosed.add_comment("control", "x") and unclosed.text().splitlines()[2] == "  ! x"
+
+
+# -- spec 108: rows at the top of a namelist ---------------------------------------------------------
+def test_prepend_puts_rows_right_after_the_opening_line_indented_like_the_entries():
+    text = edited(BASE, ("prepend", "system", ["ecutwfc = 30   ! Ry", "ecutrho = 240"]))
+    assert "&SYSTEM\n   ecutwfc = 30   ! Ry\n   ecutrho = 240\n   ibrav = 2," in text
+    assert text.replace("   ecutwfc = 30   ! Ry\n   ecutrho = 240\n", "") == BASE
+    editor = InputEditor.from_text(text)
+    assert editor.get("system", "ecutwfc") == "30" and editor.get("system", "ecutrho") == "240"
+    assert lint(text).issues == []
+
+
+def test_prepend_needs_a_namelist_that_can_hold_the_rows():
+    assert InputEditor.from_text(BASE).prepend("electrons", ["x = 1"]) is False  # missing namelist
+    one_line = InputEditor.from_text("&CONTROL calculation='scf' /\n")
+    assert one_line.prepend("control", ["prefix = 'x'"]) is False  # the rows would be outside
+    assert one_line.text() == "&CONTROL calculation='scf' /\n"
+    crlf = InputEditor.from_text(BASE.replace("\n", "\r\n"))
+    assert crlf.prepend("control", ["prefix = 'x'"]) is True
+    assert "&CONTROL\r\n   prefix = 'x'\r\n" in crlf.text()

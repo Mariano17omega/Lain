@@ -17,6 +17,7 @@ from ...i18n import _
 from ..files.paths import is_hidden, normalize_patterns, real_path
 from ..remote.trash_dir import TRASH_DIR
 from ..search.fuzzy import fold
+from .metadata_dir import METADATA_DIR
 
 __all__ = [
     "EXPORTS_DIR",
@@ -33,6 +34,8 @@ EXPORTS_DIR = "plots"  # the grids' exports (``<local_root>/plots``): never a pr
 _NAME = re.compile(r"[A-Za-z0-9._-]+")
 # ``<remote_root>/trash`` is the cluster's trash (spec 84): a project of that name would mix with it.
 TRASH_RESERVED = _("Este nome é reservado: é a lixeira do cluster")
+# ``<local_root>/Metadados`` holds the run history (spec 118): never a project.
+METADATA_RESERVED = _("Este nome é reservado: é a pasta de metadados do Lain")
 
 
 class ProjectError(Exception):
@@ -53,8 +56,9 @@ def list_projects(
     """The first-level folders of ``root``, sorted by name without case or accents.
 
     Same visibility rule as the panels and the palette's index (``core/search/folder_index``):
-    dotted names, ``hidden_dirs`` matches and symlinks are skipped; ``plots`` too, and ``trash``, the
-    mirror of the cluster's trash (spec 84: as a project, syncing it would pull it whole). An unreadable
+    dotted names, ``hidden_dirs`` matches and symlinks are skipped; ``plots`` too, ``trash``, the
+    mirror of the cluster's trash (spec 84: as a project, syncing it would pull it whole), and
+    ``Metadados``, Lain's own folder (spec 118, any case). An unreadable
     ``root`` has no projects. ``cancelled`` is polled between entries; a cancelled scan returns what
     it has.
     """
@@ -67,6 +71,8 @@ def list_projects(
                     break
                 name = entry.name
                 if name.startswith(".") or name in (EXPORTS_DIR, TRASH_DIR):
+                    continue
+                if name.casefold() == METADATA_DIR.casefold():
                     continue
                 if is_hidden(name, patterns):
                     continue
@@ -109,19 +115,23 @@ def validate_project_name(
         return [_("Este nome é reservado: a pasta não apareceria como projeto")]
     if name.casefold() == TRASH_DIR:
         return [TRASH_RESERVED]
+    if name.casefold() == METADATA_DIR.casefold():
+        return [METADATA_RESERVED]
     if name.casefold() in {other.casefold() for other in existing}:
         return [_("Já existe um projeto com esse nome")]
     return []
 
 
 def root_name_error(path: Path, name: str, root: Path) -> str | None:
-    """Why an item of ``root`` cannot be renamed to ``name`` (spec 84: the cluster's trash); None
-    for any other name, and for an item below the root. The item's folder and ``root`` are compared
+    """Why an item of ``root`` cannot be renamed to ``name`` (spec 84: the cluster's trash; spec 118:
+    Lain's metadata folder); None for any other name, and for an item below the root. The item's folder and ``root`` are compared
     with their links followed (the item itself may be a link: its own target does not count); only
     when the name is the reserved one is anything resolved."""
-    if name.strip().casefold() != TRASH_DIR:
+    folded = name.strip().casefold()
+    reasons = {TRASH_DIR: TRASH_RESERVED, METADATA_DIR.casefold(): METADATA_RESERVED}
+    if folded not in reasons:
         return None
-    return TRASH_RESERVED if real_path(Path(path).parent) == real_path(Path(root)) else None
+    return reasons[folded] if real_path(Path(path).parent) == real_path(Path(root)) else None
 
 
 def create_project(root: Path, name: str, hidden_dirs: list[str] | tuple[str, ...] = ()) -> Path:

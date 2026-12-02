@@ -4,7 +4,7 @@
    preencha também `paths.remote_root` e a seção `cluster:` — veja [Configuração](config.md) e [SSH](ssh.md).
 2. Rode `uv run lain` (ou `lain`).
 3. Na árvore à esquerda, escolha uma pasta de simulação. Os **selos** mostram o que foi detectado: `BANDS`, `PDOS`,
-   `RELAX`, `SCF`, `CALC`; saídas mostram `OK` / `INCOMPLETO`.
+   `RELAX`, `SCF`, `TPW`, `W90`, `CALC`; saídas mostram `OK` / `INCOMPLETO`.
 4. Clique em **Plot** na barra de atividades (ou **Ctrl+G**). O gráfico abre numa aba e o painel esquerdo troca para
    os ajustes; **Árvore** volta à árvore.
 5. Ajuste e exporte com **Exportar** (**Ctrl+E**): as figuras vão para `plots/` da simulação.

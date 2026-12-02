@@ -9,8 +9,10 @@ script, from an **SCF you already have**. Nothing is executed: you review, edit,
 |---|---|---|
 | SCF | `scf_<prefix>.in` + `scf.qsub` | [SCF](scf.md) |
 | Relaxation | `relax_<prefix>.in` or `vc-relax_<prefix>.in` + `relax.qsub` | [Relaxation](relax.md) |
+| Elastic constants (thermo_pw) | `thermo_<prefix>.in`, `thermo_control`, `thermo_pw.qsub` + `geracao.md` | [thermo_pw](thermo-pw.md) |
 | Bands | SCF, `bands.in`, `bands_pp*.in`, `bands.qsub` | [Bands](bands.md) |
 | PDOS | SCF, NSCF, `projwfc.in`, `pdos.qsub` | [PDOS](pdos.md) |
+| Wannier90 (BoltzWann) | SCF, NSCF, `<seed>.pw2wan.in`, `<seed>.win`, `wannier90.qsub` | [Wannier90](wannier90.md) · [how it is done](../wannier90/create.md) |
 | Charge | SCF + `pp_<name>_charge.in` | [Charge](charge.md) |
 | Charge difference | 3 SCFs + 4 `pp.x` | [Charge difference](charge-diff.md) |
 | Slab | slab `relax_*.in` (or `vc-relax_*.in`) + `geracao.md` | [Slab](slab.md) |

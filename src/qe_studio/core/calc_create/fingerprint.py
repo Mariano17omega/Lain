@@ -1,16 +1,21 @@
 """``fingerprint.md``: where a new calculation came from (spec 80).
 
 Written next to the inputs when step 1's "Gerar fingerprint.md" is on: a title and a two-column table
-with the type, the folder, the time, the Lain version and one row per SCF the calculation was made
-from. A path inside the project's ``local_root`` is shown relative to it, any other one absolute.
-The text is in the interface's language, like ``geracao.md``. Qt-free; ``shown_path`` resolves
-links, so the writer (a worker) calls it with the disk, and the "Arquivos" preview without, on the
-paths ``real_paths`` resolved in a worker: both write the same text.
+with the type, the folder, the time, the Lain version and one row per SCF or folder the calculation
+was made from. A path inside the project's ``local_root`` is shown relative to it, any other one
+absolute. The text is in the interface's language, like ``geracao.md``. Qt-free; ``shown_path``
+resolves links, so the writer (a worker) calls it with the disk, and the "Arquivos" preview without, on
+the paths ``real_paths`` resolved in a worker: both write the same text.
+
+A field with a ``source_key`` (spec 112: the Wannier90 folders) writes it after the label, in code
+(``| Pasta do cálculo de bandas (`bands`) | `proj/5_bands` |``): the label is translated, the key is
+not, so ``read_sources`` finds the paths again in a file written in any language.
 """
 
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -20,6 +25,7 @@ from typing import Any
 from ... import __version__
 from ...i18n import _
 from ..files.paths import real_path
+from .folders import FolderInfo
 from .scf_info import ScfInfo
 from .types.base import CalcType, FormField
 
@@ -27,6 +33,7 @@ __all__ = [
     "FINGERPRINT_NAME",
     "Source",
     "fingerprint_text",
+    "read_sources",
     "real_paths",
     "shown_path",
     "sources",
@@ -35,14 +42,18 @@ __all__ = [
 FINGERPRINT_NAME = "fingerprint.md"
 TITLE = _("# Fingerprint do cálculo")
 _TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
+# The kinds of field that list what they read.
+_READ: dict[str, type[ScfInfo] | type[FolderInfo]] = {"scf_file": ScfInfo, "folder": FolderInfo}
 
 
 @dataclass(frozen=True)
 class Source:
-    """One SCF the calculation came from: what it is for (step 1's label, a field's label) and where."""
+    """One SCF or folder the calculation came from: what it is for (step 1's label, a field's label),
+    where, and the key a reader finds it by (the field's ``source_key``; "": none)."""
 
     label: str
     path: Path
+    key: str = ""
 
 
 def sources(
@@ -52,10 +63,10 @@ def sources(
     values: Mapping[str, Any],
     scfs: Sequence[ScfInfo] = (),
 ) -> list[Source]:
-    """The SCFs of the calculation, in the order the window shows them. A ``multi_scf`` type lists
-    its ``scfs`` ("SCF 1", "SCF 2"…) and nothing else; any other, the base SCF (with step 1's label
-    for it) and every SCF a form field picked (the molecule, the "outro SCF"). An SCF without a
-    path is left out."""
+    """The SCFs and folders of the calculation, in the order the window shows them. A ``multi_scf``
+    type lists its ``scfs`` ("SCF 1", "SCF 2"…) and nothing else; any other, the base SCF (with step
+    1's label for it) and every SCF or folder a form field picked (the molecule, the "outro SCF", the
+    bands folder). An SCF without a path is left out."""
     if calc_type.multi_scf:
         return [
             Source(_("SCF {n}").format(n=n), info.path)
@@ -65,8 +76,10 @@ def sources(
     found = [Source(calc_type.scf_label, scf.path)] if scf.path is not None else []
     for form_field in fields:
         value = values.get(form_field.id)
-        if form_field.kind == "scf_file" and isinstance(value, ScfInfo) and value.path is not None:
-            found.append(Source(form_field.label, value.path))
+        read = _READ.get(form_field.kind)
+        path = value.path if read is not None and isinstance(value, read) else None
+        if path is not None:
+            found.append(Source(form_field.label, path, form_field.source_key))
     return found
 
 
@@ -102,6 +115,11 @@ def _code(text: str) -> str:
     return f"{fence}{pad}{text}{pad}{fence}"
 
 
+def _labelled(source: Source) -> str:
+    """The row's label, with the key in code after it when there is one."""
+    return f"{_cell(source.label)} ({_code(source.key)})" if source.key else _cell(source.label)
+
+
 def fingerprint_text(
     calc_type: CalcType,
     folder_name: str,
@@ -117,10 +135,33 @@ def fingerprint_text(
         (_("Pasta"), _code(folder_name)),
         (_("Criado em"), created.strftime(_TIME_FORMAT)),
         (_("Lain"), __version__),
-        *((source.label, _code(shown_path(source.path, root, resolve))) for source in found),
+        *((_labelled(source), _code(shown_path(source.path, root, resolve))) for source in found),
     ]
     # Outside the f-string: Python 3.11 does not tokenize inside one, so xgettext would miss them.
     field, value = _("Campo"), _("Valor")
     table = [f"| {field} | {value} |", "|---|---|"]
-    table += [f"| {_cell(label)} | {value} |" for label, value in rows]
+    table += [f"| {label} | {value} |" for label, value in rows]
     return "\n".join([TITLE, "", *table]) + "\n"
+
+
+# A row whose label ends with a key in code, then a path in code: ``| … (`bands`) | `proj/b` |``. The
+# path's fence is one or two backticks (``_code``), padded by a space when the path starts or ends with
+# one; a ``|`` inside it is escaped.
+_KEYED_ROW = re.compile(
+    r"^\|.*\(`(?P<key>[A-Za-z0-9_]+)`\)\s*\|\s*(?P<fence>``?)(?P<path>.+?)(?P=fence)\s*\|\s*$"
+)
+
+
+def read_sources(text: str) -> dict[str, str]:
+    """The paths of the keyed rows of a ``fingerprint.md`` (key → path as written: one relative to the
+    project's root stays relative), in any language; ``{}`` for a file without them."""
+    found: dict[str, str] = {}
+    for line in text.splitlines():
+        match = _KEYED_ROW.match(line.strip())
+        if match is None:
+            continue
+        path = match.group("path")
+        if match.group("fence") == "``" and path.startswith(" ") and path.endswith(" "):
+            path = path[1:-1]
+        found.setdefault(match.group("key"), path.replace("\\|", "|"))
+    return found

@@ -73,8 +73,8 @@ def read_preview(path: Path, full: bool = False) -> TextPreview:
     info = sniff(path)
     cancel.check()
     output = info.is_output
-    # A redirected QE output is judged by the run itself, as in the file label.
-    judged_by_run = output and info.job_done is not None
+    # A redirected output is judged by the run itself, as in the file label.
+    judged_by_run = info.has_run_state and info.job_done is not None
     if job_log and not judged_by_run:
         if not piece.text:
             job, level = _("Arquivo vazio: o job não registrou erros."), "success"

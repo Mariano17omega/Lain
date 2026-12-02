@@ -9,8 +9,9 @@ import difflib
 import pytest
 
 from qe_studio.core.calc_create.kpath import KMesh, KPath, KPoint, distribute
-from qe_studio.core.calc_create.types import REGISTRY, by_id
+from qe_studio.core.calc_create.types import REGISTRY, InputFile, by_id
 from qe_studio.core.calc_create.types.pdos import NO_BROADENING_NOTE
+from qe_studio.core.calc_create.types.scf import ScfType
 from qe_studio.core.calc_create.types.script import job_name
 from qe_studio.core.config import JobsConfig
 from qe_studio.core.qe.input_edit import RESTART_COMMENT, InputEditor
@@ -78,8 +79,10 @@ def test_registry():
     assert [t.id for t in REGISTRY] == [
         "scf",
         "relax",
+        "thermo_pw",
         "bandas",
         "pdos",
+        "wannier90",
         "charge",
         "charge_diff",
         "slab",
@@ -90,8 +93,10 @@ def test_registry():
     assert [t.label for t in REGISTRY] == [
         "SCF",
         "Relaxamento",
+        "Constantes elásticas (thermo_pw)",
         "Bandas",
         "PDOS",
+        "Wannier90 (BoltzWann)",
         "Carga",
         "Diferença de carga",
         "Slab",
@@ -102,8 +107,10 @@ def test_registry():
     assert [t.folder_prefix for t in REGISTRY] == [
         "SCF",
         "Relax",
+        "Thermo",
         "Bands",
         "PDOS",
+        "Wannier90",
         "Charge",
         "Diff_Charge",
         "Slab",
@@ -114,8 +121,10 @@ def test_registry():
     assert [t.script_name for t in REGISTRY] == [
         "scf.qsub",
         "relax.qsub",
+        "thermo_pw.qsub",
         "bands.qsub",
         "pdos.qsub",
+        "wannier90.qsub",
         "charge.qsub",
         "charge_diff.qsub",
         "slab.qsub",
@@ -214,7 +223,7 @@ def test_only_the_types_that_relax_have_nstep_and_it_starts_at_100():
     """spec 102: ``nstep`` in the Padrão mode too, default 100 (pw.x's 50 is short for a slab)."""
     for calc_type in REGISTRY:
         fields = {f.id: f for f in calc_type.fields(al(), JOBS)}
-        if calc_type.id in ("relax", "slab", "supercell", "adsorption"):
+        if calc_type.id in ("relax", "thermo_pw", "slab", "supercell", "adsorption"):
             assert (fields["nstep"].default, fields["nstep"].standard) == (100, True)
         else:
             assert "nstep" not in fields, calc_type.id
@@ -323,6 +332,39 @@ def test_relax_keeps_what_the_scf_already_has():
         "    ! restart_mode = 'restart'",
         "    forc_conv_thr = 0.001",
     ]
+
+
+class FixedInputType(ScfType):
+    """A type with an input its program reads by a fixed name (spec 109 R0)."""
+
+    def __init__(self, fixed_name: str = "program_control"):
+        self.fixed_name = fixed_name
+
+    def input_files(self, scf, name="", scfs=()):
+        control = InputFile("control", self.fixed_name, fixed=True)
+        return [*super().input_files(scf), control]
+
+    def inputs(self, work):
+        return [*super().inputs(work), work.planned("control", "qe_input", "&INPUT\n/\n")]
+
+
+def test_a_fixed_input_keeps_its_name_without_the_in_suffix():
+    calc = FixedInputType()
+    ids = [f.id for f in calc.fields(al(), JOBS)]
+    assert "name:scf" in ids and "name:control" not in ids
+    result = calc.plan(al(), {"name:control": "outro"}, JOBS, "avancado")
+    assert result.ok and not result.problems, result.errors
+    assert [f.name for f in result.files] == ["scf.qsub", "scf_al.in", "program_control"]
+    assert result.by_key("control").tab_label == "program_control"
+
+
+def test_a_name_that_repeats_a_fixed_one_marks_the_typed_field():
+    calc = FixedInputType("taken.in")
+    result = calc.plan(al(), {"name:scf": "taken.in"}, JOBS, "avancado")
+    assert result.errors == ("Nome de arquivo repetido: taken.in",)
+    assert dict(result.problems) == {"name:scf": "Nome de arquivo repetido: taken.in"}
+    calc = FixedInputType("scf.qsub")  # the script's name: no field to mark
+    assert calc.plan(al(), {}, JOBS).errors == ("Nome de arquivo repetido: scf.qsub",)
 
 
 def test_bands_input():

@@ -279,3 +279,112 @@ def test_a_cancelled_sniff_is_not_swallowed(tmp_path, monkeypatch):
     monkeypatch.setattr(sniff_module, "parse_pw_output", cancelled)
     with pytest.raises(cancel.Cancelled):
         SniffCache().sniff(path)
+
+
+# -- thermo_pw and Wannier90 (spec 107) --------------------------------------------------------
+W90 = "qe71_ilite_wannier"
+THERMO = "qe71_ilite_thermo"
+THERMO_BANNER = "\n     Program THERMO_PW v.7.1 starts on 24Nov2026 at 10: 2:31 \n\n"
+
+
+@pytest.mark.parametrize(
+    ("rel", "kind", "program", "calculation"),
+    [
+        (f"{W90}/ilite.pw2wan.in", FileKind.PW2WAN_IN, "pw2wannier90", None),
+        (f"{THERMO}/thermo_control", FileKind.THERMO_IN, "thermo", None),
+        (f"{THERMO}/scf.in", FileKind.PW_IN, "pw", "relax"),
+        (f"{THERMO}/scf-base.in", FileKind.PW_IN, "pw", "scf"),
+        (f"{W90}/ilite.win", FileKind.W90_WIN, None, None),
+        (f"{W90}/ilite_seebeck.dat", FileKind.BOLTZ_DATA, None, None),
+    ],
+)
+def test_thermo_pw_and_wannier90_kinds(rel, kind, program, calculation):
+    sniffed = SniffCache().sniff(FIXTURES / rel)
+    assert (sniffed.kind, sniffed.program, sniffed.calculation) == (kind, program, calculation)
+    assert not sniffed.has_run_state and sniffed.job_done is None
+
+
+@pytest.mark.parametrize(
+    "key", ["seedname = 'si'", "wan_mode = 'standalone'", "write_unk = .true."]
+)
+def test_a_key_of_its_own_makes_an_inputpp_pw2wannier90(tmp_path, key):
+    """Spec 107 R1.4: one such key decides, even next to pp.x's ``plot_num``."""
+    path = tmp_path / "x.in"
+    path.write_text(f"&inputpp\n prefix = 'si'\n plot_num = 0\n {key}\n/\n")
+    assert SniffCache().sniff(path).kind is FileKind.PW2WAN_IN
+
+
+@pytest.mark.parametrize(
+    ("name", "kind"), [("ilite.wout", FileKind.W90_OUT), ("ilite.wpout", FileKind.POSTW90_OUT)]
+)
+def test_wannier90_outputs_report_their_run(tmp_path, name, kind):
+    done = SniffCache().sniff(FIXTURES / W90 / name)
+    assert (done.kind, done.job_done, done.warnings) == (kind, True, ())
+    assert done.has_run_state and not done.is_output  # no QE summary for them
+    text = (FIXTURES / W90 / name).read_text()
+    cut = tmp_path / name
+    cut.write_text(text[: text.index("TIMING INFORMATION")])
+    unfinished = SniffCache().sniff(cut)
+    assert (unfinished.kind, unfinished.job_done) == (kind, False)
+    assert unfinished.warnings == ('execução incompleta (sem "All done")',)
+
+
+@pytest.mark.parametrize("lines", [100, 4000], ids=["small", "above the read limit"])
+def test_wannier90_end_is_read_from_the_tail(tmp_path, lines):
+    banner = "             |                   WANNIER90                       |\n"
+    filler = (" Cycle: 1 " + "." * 90 + "\n") * lines
+    path = tmp_path / "x.wout"
+    path.write_text(banner + filler + " All done: wannier90 exiting\n")
+    assert SniffCache().sniff(path).job_done is True
+
+
+def test_a_preprocessing_run_of_wannier90_is_finished(tmp_path):
+    banner = "             |                   WANNIER90                       |\n"
+    end = "\n Exiting... ilite.nnkp written.\n"
+    path = tmp_path / "x.wout"
+    path.write_text(banner + end)
+    assert SniffCache().sniff(path).job_done is True
+    path = tmp_path / "x.wpout"  # postw90.x never writes it: only its own end counts
+    path.write_text(banner + " *------- POSTW90 -------*\n" + end)
+    assert SniffCache().sniff(path).job_done is False
+
+
+@pytest.mark.parametrize(
+    ("end", "done"), [("   JOB DONE.\n", True), ("", False)], ids=["done", "cut"]
+)
+def test_a_thermo_pw_output(tmp_path, end, done):
+    path = tmp_path / "scf-thermo.out"
+    path.write_text(THERMO_BANNER + "     Computing the elastic constants\n" + end)
+    sniffed = SniffCache().sniff(path)
+    assert (sniffed.kind, sniffed.program) == (FileKind.THERMO_OUT, "THERMO_PW")
+    assert sniffed.is_output and sniffed.job_done is done
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "num_wann 10\nbegin projections\nrandom\nend projections\n",
+        "  NUM_WANN : 4\n  Begin Unit_Cell_Cart\n",
+        "num_wann = XXX\nbegin kpoints\n",  # a template still to be filled in
+    ],
+)
+def test_win_spellings(tmp_path, text):
+    path = tmp_path / "x.win"
+    path.write_text(text)
+    assert SniffCache().sniff(path).kind is FileKind.W90_WIN
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "num_wann = 4\nnum_bands = 8\n",  # no block
+        "begin kpoints\n0 0 0\nend kpoints\n",  # no num_wann
+        "! num_wann = 4\n# begin kpoints\nbegin kpoints\n",
+        "num_wann = 4\n!begin kpoints\n",
+        "num_wann is the number of functions\nbegin kpoints\n",
+    ],
+)
+def test_not_a_win(tmp_path, text):
+    path = tmp_path / "notes.txt"
+    path.write_text(text)
+    assert SniffCache().sniff(path).kind is FileKind.UNKNOWN

@@ -58,12 +58,19 @@ sequenceDiagram
 - Regra: arquivo só no cluster → baixa; cópia do cluster mais nova ou conteúdo diferente → você escolhe
   (sobrescrever este / todos da pasta / manter local / cancelar); local mais novo → mantido.
 - rsync roda com `LC_ALL=C.UTF-8`, `TZ=UTC` e `--no-h` (a saída é analisada) e `--exclude` de `sync.exclude`.
-- `.lain/`, `tmp_remote/` e (na raiz) `trash/` são exclusões fixas.
+- `.lain/`, `tmp_remote/` e (na raiz) `trash/` e `Metadados/` são exclusões fixas.
 
 ## Envio (push)
 
 Sempre com prévia. Só adiciona arquivos que o cluster **não tem** (`--ignore-existing`); nunca sobrescreve nem apaga,
 nunca envia para `trash/`, e `push_exclude` (`plots/`, `*.plot`) fica de fora.
+
+**Enviar ao cluster** de um arquivo, ou de vários arquivos de uma pasta (menu de contexto de um arquivo ou de uma
+seleção da grade), envia só esses arquivos. Um arquivo que o cluster tem com tamanho ou data diferente aparece em
+"Substituir no cluster" na prévia: depois que você aceita, a versão do cluster vai para `<remote_root>/trash/` (as
+mesmas verificações do "Apagar…": recusado com um job seu rodando na pasta, e precisa de `cluster.jobs_command`) e só
+então o arquivo local sobe, ainda com `--ignore-existing`. Se a mudança para a lixeira for recusada ou falhar, nada é
+enviado. O envio de uma pasta inteira nunca substitui nada.
 
 ## Modo cluster
 
@@ -76,6 +83,14 @@ sessão e são refeitas em segundo plano após 60 s. Menu de contexto:
 - **Submeter…** — veja abaixo.
 - **Cancelar simulação…** — veja abaixo.
 - **Apagar…** — move para a lixeira, não apaga.
+- **Abrir terminal aqui** — um item: um terminal neste computador, já no cluster pelo `ssh`, na pasta (de um arquivo:
+  a pasta que o contém). A senha ou a frase da chave se digita lá.
+- **Abrir no cluster** — um arquivo: o mesmo terminal, com o arquivo aberto no `nano` (`cluster.editor_command`), para
+  corrigi-lo no próprio cluster. O terminal fecha junto com o editor.
+
+O terminal é o de `cluster.terminal` (vazio: o primeiro encontrado de `x-terminal-emulator`, `konsole`,
+`gnome-terminal`, `xfce4-terminal`, `xterm`). Ele nunca usa a conexão compartilhada do Lain, então continua aberto
+depois que o Lain fecha; um login recusado espera um Enter antes de fechar a janela. Por enquanto, só no Linux.
 
 ### Submeter
 
@@ -111,7 +126,7 @@ stateDiagram-v2
     [*] --> Consulta: fila fresca
     Consulta --> Rodando: job com <nome>.o<id> na pasta
     Consulta --> Esperando: job na fila, ainda não iniciou
-    Rodando --> Exit: touch prefix.EXIT (um por prefix dos inputs SCF/relax/vc-relax)
+    Rodando --> Exit: touch prefix.EXIT (um por prefix dos inputs SCF/relax/vc-relax; menu da pasta ou botão ✕ do popup da fila)
     Esperando --> Qdel: qdel id (botão ✕ do popup da fila)
     Exit --> [*]: pw.x para no próximo check
     Qdel --> [*]
@@ -121,11 +136,38 @@ Job **rodando** só é parado criando `<prefix>.EXIT` (regra do administrador do
 **em espera**, pelo ID. Num script do "Criar cálculo", que [confere cada passo](create-calc/index.md#check-step), o job
 termina depois do pw.x parado e o e-mail avisa a falha. Num script antigo ou escrito à mão, os próximos comandos ainda rodam (nscf, bands.x, projwfc.x…).
 
+No popup da fila (o indicador de jobs da barra superior), um job seu que o Lain submeteu é conhecido pelo
+[histórico](#historico): clicar no nome abre a pasta dele no modo atual, como no painel "Histórico", e, se ele está
+**rodando**, o botão ✕ da linha leva ao mesmo "Cancelar simulação…" da pasta (fila fresca, `<nome>.o<id>` na pasta,
+diálogo com a pasta e o comando). Se a pasta não tem mais o job (movida, renomeada), nada é criado e um aviso diz
+por quê. Um job que o Lain não submeteu não tem pasta conhecida: pare-o pelo menu da pasta no modo cluster.
+
 ### Apagar (lixeira)
 
 `<root>/projeto/PDOS` vira `trash/projeto/PDOS_2026-10-30_14-02-11/`. Bloqueado se há job seu rodando na pasta (ou
 abaixo), ou job enviado pelo Lain ainda na fila; nenhum sync começa até o fim do `mv`. O Lain **nunca** apaga de
 verdade: esvazie `trash/` num terminal do cluster.
+
+### Histórico
+
+Cada job que o Lain submete vira uma linha do histórico (`<local_root>/Metadados/historico.sqlite`), acompanhada a
+cada resposta da fila: esperando, executando, concluída, com falha ou indefinida. Com o cluster configurado, o botão
+**Histórico** da barra lateral mostra a lista no painel esquerdo, da submissão mais nova para a mais velha (também em
+**Cluster › Histórico de execuções**); clicar de novo esconde o painel, e "Voltar à árvore" volta ao explorador.
+
+- **Clique numa linha** — abre a pasta da simulação **no modo atual**: no modo local, a pasta local; no modo cluster, a
+  do cluster. Se ela foi apagada, abre a pasta pai mais próxima e a barra de status avisa. Uma pasta fora do projeto
+  selecionado não abre: selecione o projeto ou "Todos".
+- **Remover do histórico** — apaga só o registro; nenhum arquivo, local ou no cluster, é tocado.
+- **Atualizar status** — decide de novo o estado da linha (a fila e, fora dela, as saídas da pasta no cluster). Útil
+  quando o estado saiu errado, os resultados mudaram ou a simulação foi rodada de novo à mão. Precisa de
+  `cluster.jobs_command`.
+- **Detalhes…** — todos os campos guardados da linha, com "Copiar".
+- **Limpar histórico** (botão no cabeçalho) — apaga, depois de perguntar, as execuções terminadas; as que estão na fila
+  ou rodando continuam.
+
+Uma nova submissão da mesma pasta é sempre uma linha nova: corrigir e rodar de novo não muda a "Falha" da tentativa
+anterior.
 
 ## Segurança em resumo
 

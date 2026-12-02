@@ -92,6 +92,8 @@ ACTIONS: tuple[ActionSpec, ...] = (
         "remote.toggle",
         separator_before=True,
     ),
+    # the "Histórico" page of the left panel, also the sidebar's "Histórico" (spec 119)
+    ActionSpec("history.show", MENU_CLUSTER, _("Histórico de execuções"), "run_history.show_panel"),
     ActionSpec("plot.generate", MENU_PLOTS, _("Gerar gráfico"), "generate_plot", "Ctrl+G"),
     ActionSpec("plot.export", MENU_PLOTS, _("Exportar gráfico"), "export_plot", "Ctrl+E"),
     ActionSpec("grids.open", MENU_PLOTS, _("Grids…"), "grids.open"),

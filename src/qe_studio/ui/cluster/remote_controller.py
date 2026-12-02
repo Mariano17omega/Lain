@@ -26,7 +26,7 @@ from collections.abc import Callable, Hashable
 from pathlib import Path, PurePosixPath
 
 from PyQt6.QtCore import QObject, QPoint, QThreadPool, pyqtSignal
-from PyQt6.QtWidgets import QApplication, QMenu, QWidget
+from PyQt6.QtWidgets import QMenu, QWidget
 
 from ...core.config import AppConfig
 from ...core.remote.browser import RemoteBrowser
@@ -34,7 +34,7 @@ from ...core.remote.failure import RemoteFailure
 from ...core.remote.listing import RemoteEntry, list_remote
 from ...core.sync.request import SYNC_OFF, SYNC_RUNNING
 from ...core.tasks import TaskGroup
-from ...i18n import _, ngettext
+from ...i18n import _
 from ..shell.busy import BusyTracker
 from ..shell.footer_path import FooterPath
 from ..shell.layout_controller import LayoutController
@@ -385,8 +385,9 @@ class RemoteController(QObject):
 
     # -- the menu (R5) ---------------------------------------------------------------------------
     def show_menu(self, items: list[RemotePath], pos: QPoint) -> None:
-        """ "Baixar", "Plotar", the hooks' items and "Copiar caminho": nothing of the local menu
-        (sending, renaming, opening)."""
+        """ "Baixar", "Plotar" (folders), then the hooks' items after a separator ("Submeter…",
+        "Cancelar simulação…", "Apagar…", "Abrir terminal aqui", "Abrir no cluster"): nothing of the
+        local menu (sending, renaming, opening, copying the path: spec 116 R5)."""
         if not items:
             return
         menu = QMenu(self.file_panel)
@@ -410,9 +411,6 @@ class RemoteController(QObject):
             hook(menu, items)
         if len(menu.actions()) == count + 1:
             menu.removeAction(marker)  # nothing added: the menu of always
-        else:
-            menu.addSeparator()
-        add_action(menu, _("Copiar caminho"), lambda: self.copy_paths(items))
         menu.exec(pos)
         menu.deleteLater()
 
@@ -462,11 +460,3 @@ class RemoteController(QObject):
             self.message.emit(reason, "warning", 5000)
             return
         self.plotter.plot([browser.mirror_of(item.path) for item in items], generate)
-
-    def copy_paths(self, items: list[RemotePath]) -> None:
-        """The cluster paths, one per line."""
-        clipboard = QApplication.clipboard()
-        if clipboard is not None:
-            clipboard.setText("\n".join(item.path for item in items))
-        text = ngettext("Copiado: {name}", "Copiados: {n} itens", len(items))
-        self.message.emit(text.format(name=items[0].path, n=len(items)), "info", 4000)

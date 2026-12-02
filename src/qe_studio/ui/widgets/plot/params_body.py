@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from ....core.calculations import source_label
 from ....core.calculations.base import Dataset
 from ....core.calculations.params import CommonParams, ParamField, ordered_sections
 from ....core.plotting.session import PlotSession
@@ -28,7 +29,7 @@ from ...theme.manager import ThemeManager
 from ...theme.scale import scaled
 from ..common import set_variant
 from ..no_wheel import NoWheelComboBox, NoWheelDoubleSpinBox, NoWheelSpinBox
-from .param_widgets import ColorButton, Section, SeriesList, remembered_section
+from .param_widgets import ColorButton, Section, SeriesList, action_button, remembered_section
 
 SECTIONS_KEY = "params/sections"  # QSettings: <kind>/<section id> → open (bool)
 CLOSED_BY_DEFAULT = ("files",)
@@ -38,12 +39,16 @@ class ParamsBody(QWidget):
     """Summary, files and one accordion section per group of fields, bound to one session.
 
     Built once per session and kept while its plot tab is open; ``refresh_values`` pushes the
-    current parameter values into the widgets.
+    current parameter values into the widgets. A field left automatic (an empty title or color, an
+    optional number at None) shows what the figure uses, ``module.automatic_values``, and follows it
+    after every edit; the parameter stays automatic until the user changes the field (spec 121).
     """
 
     changed = pyqtSignal(str)  # parameter name
     remap_requested = pyqtSignal()
     restore_requested = pyqtSignal()
+    sources_requested = pyqtSignal()  # the module's ``sources_label`` button (spec 114)
+    action_requested = pyqtSignal(object, str)  # session, the name of a field of kind "action"
 
     def __init__(
         self,
@@ -57,18 +62,21 @@ class ParamsBody(QWidget):
         self.theme, self.session, self.settings = theme, session, settings
         self.schema = session.module.param_schema(session.dataset)  # what this body was built from
         self._fields = {f.name: f for f in self.schema}
-        self._gated: list[tuple[QWidget, ParamField]] = []  # fields with ``requires``
+        self._gated: list[tuple[QWidget, ParamField]] = []  # with ``requires`` or ``disabled_by``
         self._setters: dict[str, Callable[[Any], object]] = {}
         self._series: SeriesList | None = None
         self._series_field: ParamField | None = None
         self._updating = False
+        self._auto: dict[str, Any] = self._automatic()  # what the automatic fields show
+        self._auto_widgets: dict[str, QWidget] = {}  # the fields that can show one
 
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         column.addWidget(self._summary())
         module, result = session.module, session.result
-        if module.selectable or any(result.files.get(r.id) for r in module.roles):
+        files = any(result.files.get(r.id) for r in module.roles)
+        if module.selectable or files or result.sources or module.sources_label:
             column.addWidget(self._files_section())  # a grid has neither files nor a mapping
         for definition in ordered_sections(session.module):
             fields = [f for f in self.schema if f.section == definition.id]
@@ -95,6 +103,7 @@ class ParamsBody(QWidget):
     # -- values ---------------------------------------------------------------------------------
     def refresh_values(self) -> None:
         """Push current parameter values into the widgets (after pan/zoom, reference change)."""
+        self._auto = self._automatic()
         self._updating = True
         try:
             for name, setter in self._setters.items():
@@ -102,6 +111,26 @@ class ParamsBody(QWidget):
             self._refresh_series()
             self._apply_gates()
             self.update_readout()
+        finally:
+            self._updating = False
+
+    def _automatic(self) -> dict[str, Any]:
+        session = self.session
+        return session.module.automatic_values(session.dataset, session.params, session.style)
+
+    def _refresh_automatic(self) -> None:
+        """After an edit: the fields still automatic show the figure's new value (the title follows
+        the temperatures); the one being typed in is left alone."""
+        auto = self._automatic()
+        if auto == self._auto:
+            return
+        self._auto = auto
+        params = self.session.params
+        self._updating = True
+        try:
+            for name, widget in self._auto_widgets.items():
+                if name in auto and not widget.hasFocus():
+                    self._setters[name](getattr(params, name))
         finally:
             self._updating = False
 
@@ -161,6 +190,18 @@ class ParamsBody(QWidget):
             value.setToolTip(f"{tip}\n{detected}" if method else tip)
             section.add_full(name)
             section.add_full(value)
+        for key, path in (result.sources or {}).items():  # the other folders it reads (spec 114)
+            name = set_variant(QLabel(source_label(key)), "fieldLabel")
+            value = set_variant(QLabel(path.name), "readout")
+            value.setMinimumWidth(0)
+            value.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            value.setToolTip(str(path))
+            section.add_full(name)
+            section.add_full(value)
+        if self.session.module.sources_label:
+            sources = QPushButton(self.session.module.sources_label)
+            sources.clicked.connect(self.sources_requested)
+            section.add_full(sources)
         if self.session.module.selectable:  # a figure of several folders has no mapping of its own
             remap = QPushButton(_("Remapear arquivos…"))
             remap.clicked.connect(self.remap_requested)
@@ -179,8 +220,13 @@ class ParamsBody(QWidget):
         )
 
     def _add_field(self, section: Section, field: ParamField) -> None:
-        value = getattr(self.session.params, field.name)
         name = field.name
+        if field.kind == "action":  # a button, not a parameter (spec 122)
+            button = action_button(field)
+            button.clicked.connect(lambda: self.action_requested.emit(self.session, name))
+            section.add_full(button)
+            return
+        value = getattr(self.session.params, name)
         if field.kind == "float":
             widget = self._float_widget(field, value)
         elif field.kind == "int":
@@ -215,32 +261,40 @@ class ParamsBody(QWidget):
             self._series.changed.connect(lambda: self._emit(name))
             section.add_full(self._series)
             self._refresh_series()
+            self._gate(self._series, field)  # off along a direction (spec 124)
             return
         elif field.kind == "atoms":
             section.add_full(self._atoms_widget(field))
             return
-        else:  # text / labels
-            edit = QLineEdit(str(value))
-            if field.kind == "labels":
-                edit.setProperty("variant", "mono")
-                detected = ", ".join(self.session.module.default_labels(self.session.dataset))
-                edit.setPlaceholderText(detected or _("ex.: G, X, W, L, G"))
+        elif field.kind == "labels":
+            edit = set_variant(QLineEdit(str(value)), "mono")
+            detected = ", ".join(self.session.module.default_labels(self.session.dataset))
+            edit.setPlaceholderText(detected or _("ex.: G, X, W, L, G"))
             edit.editingFinished.connect(lambda e=edit: self._set(name, e.text()))
             self._setters[name] = lambda v, e=edit: e.setText(str(v))
             widget = edit
+        else:  # text
+            widget = self._text_widget(name, value)
         section.add_row(field.label, widget, field.tooltip)
-        if field.requires:
+        self._gate(widget, field)
+
+    def _gate(self, widget: QWidget, field: ParamField) -> None:
+        if field.requires or field.disabled_by:
             self._gated.append((widget, field))
             self._apply_gates()
 
     def _apply_gates(self) -> None:
-        """Disable the fields whose ``requires`` parameter is off, and say what to turn on."""
+        """Disable the fields whose ``requires`` parameter is off, and say what to turn on, and those
+        whose ``disabled_by`` parameter is on, with their ``disabled_hint``."""
+        params = self.session.params
         for widget, field in self._gated:
-            on = bool(getattr(self.session.params, field.requires))
+            on = not field.requires or bool(getattr(params, field.requires))
             needed = self._fields.get(field.requires)
             hint = ""
             if not on and needed is not None:
                 hint = _("Ligue “{name}” para usar este campo.").format(name=needed.label)
+            if on and field.disabled_by and getattr(params, field.disabled_by):
+                on, hint = False, field.disabled_hint
             widget.setEnabled(on)
             widget.setToolTip("\n".join(part for part in (hint, field.tooltip) if part))
 
@@ -281,9 +335,30 @@ class ParamsBody(QWidget):
         self._setters[name] = show
         return widget
 
+    def _text_widget(self, name: str, value: str) -> QLineEdit:
+        """A text; left empty it shows the automatic one as text to edit (the title, spec 121)."""
+        edit = QLineEdit()
+
+        def show(v: str) -> None:
+            edit.setText(str(v) or str(self._auto.get(name, "")))
+
+        def finished() -> None:
+            text = edit.text()
+            automatic = str(self._auto.get(name, ""))
+            # The automatic text untouched (or nothing) keeps the parameter automatic.
+            self._set(name, "" if text.strip() in ("", automatic.strip()) else text)
+            if not text.strip():
+                show(getattr(self.session.params, name))
+
+        show(value)
+        edit.editingFinished.connect(finished)
+        self._setters[name] = show
+        self._auto_widgets[name] = edit
+        return edit
+
     def _color_widget(self, name: str, value: str) -> QWidget:
-        swatch = ColorButton(value)
-        edit = set_variant(QLineEdit(value), "mono")
+        swatch = ColorButton(value or str(self._auto.get(name, "")))
+        edit = set_variant(QLineEdit(), "mono")
         edit.setMaximumWidth(scaled(84))  # "#rrggbb" in the mono font
 
         def picked(color: str) -> None:
@@ -291,9 +366,11 @@ class ParamsBody(QWidget):
             self._set(name, color)
 
         def show(color: str) -> None:
-            swatch.set_color(color)
-            edit.setText(color)
+            shown = color or str(self._auto.get(name, ""))  # "" = the figure's own (the text's)
+            swatch.set_color(shown)
+            edit.setText(shown)
 
+        show(value)
         swatch.color_changed.connect(picked)
         edit.editingFinished.connect(lambda: self._color_typed(name, edit, swatch))
         widget = QWidget()
@@ -302,6 +379,7 @@ class ParamsBody(QWidget):
         row.addWidget(swatch)
         row.addWidget(edit, 1)
         self._setters[name] = show
+        self._auto_widgets[name] = edit
         return widget
 
     def _float_widget(self, field: ParamField, value: float | None) -> QWidget:
@@ -332,8 +410,10 @@ class ParamsBody(QWidget):
         def show(v: float | None) -> None:
             auto.setChecked(v is None)
             spin.setEnabled(v is not None)
-            if v is not None:
-                spin.setValue(float(v))
+            # Automatic: the value the figure uses, where unchecking "auto" starts (spec 121).
+            shown = v if v is not None else self._auto.get(name)
+            if shown is not None:
+                spin.setValue(float(shown))
 
         show(value)
         spin.valueChanged.connect(lambda v: self._set(name, float(v)))
@@ -341,6 +421,7 @@ class ParamsBody(QWidget):
             lambda on: (spin.setEnabled(not on), self._set(name, None if on else spin.value()))
         )
         self._setters[name] = show
+        self._auto_widgets[name] = spin
         return widget
 
     def _refresh_series(self) -> None:
@@ -365,8 +446,10 @@ class ParamsBody(QWidget):
         self.session.param_changed(name, old)
         if self._fields[name].refreshes:
             self.refresh_values()
-        elif any(field.requires == name for _widget, field in self._gated):
-            self._apply_gates()
+        else:
+            self._refresh_automatic()
+            if any(name in (field.requires, field.disabled_by) for _widget, field in self._gated):
+                self._apply_gates()
         self._emit(name)
 
     def _emit(self, name: str) -> None:
@@ -375,6 +458,10 @@ class ParamsBody(QWidget):
 
     def _color_typed(self, name: str, edit: QLineEdit, swatch: ColorButton) -> None:
         color = QColor(edit.text().strip())
+        automatic = QColor(str(self._auto.get(name, "")))
+        untouched = color.isValid() and automatic.isValid() and color.name() == automatic.name()
+        if untouched and not getattr(self.session.params, name):
+            return  # the automatic color as it was shown: still automatic
         if color.isValid():
             swatch.set_color(color.name())
             self._set(name, color.name())

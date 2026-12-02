@@ -4,7 +4,9 @@ Rows are the points of ``K_POINTS crystal_b``: label, the three fractional coord
 points to the next one. "Marcar quebra de segmento" makes the path jump from a point to the next
 (``X|U``: weight 1). With the SCF's cell (spec 27-2) the table marks the point a collapsing segment
 starts at (bands.x gives a step more than 5× the previous one no x extent) and "Distribuir pelo
-comprimento" sets the points of each segment from its length. Nothing here suggests a path.
+comprimento" sets the points of each segment from its length. Nothing here suggests a path: an
+``auto`` field (spec 112) shows the one its plan computed, and "Restaurar o calculado" empties the
+table, which gives the field back to the plan.
 """
 
 from __future__ import annotations
@@ -53,6 +55,7 @@ END_TEXT = "—"
 DEFAULT_DENSITY = 25  # points per Å⁻¹ of "Distribuir pelo comprimento"
 DISTRIBUTE_TIP = _("Ajusta a coluna Pontos ao comprimento de cada segmento (pontos por Å⁻¹)")
 NO_CELL_TIP = _("Estrutura do SCF não legível")
+RESTORE_TIP = _("Volta ao caminho calculado (o da pasta de bandas): esvazia a tabela")
 
 
 @dataclass(frozen=True)
@@ -116,12 +119,16 @@ class KPathEditor(QWidget):
         self.density.setAccessibleName(_("Pontos por Å⁻¹"))
         self.density.setToolTip(_("Pontos por Å⁻¹ de comprimento do segmento"))
         self.distribute_button = QPushButton(_("Distribuir pelo comprimento"))
+        self.restore_button = QPushButton(_("Restaurar o calculado"))
+        self.restore_button.setToolTip(RESTORE_TIP)
+        self.restore_button.hide()  # until ``set_auto``
         self.add_button.clicked.connect(self.add_point)
         self.remove_button.clicked.connect(self.remove_point)
         self.up_button.clicked.connect(partial(self.move_point, -1))
         self.down_button.clicked.connect(partial(self.move_point, 1))
         self.break_button.clicked.connect(self.toggle_break)
         self.distribute_button.clicked.connect(self.distribute_by_length)
+        self.restore_button.clicked.connect(self.restore)
         self.message = set_variant(QLabel(), "dialogWarning")
         self.message.setWordWrap(True)
         self.message.hide()
@@ -137,8 +144,9 @@ class KPathEditor(QWidget):
         layout.addLayout(buttons)
         more = QHBoxLayout()
         more.setContentsMargins(0, 0, 0, 0)
-        self.break_button.setAutoDefault(False)
-        more.addWidget(self.break_button)
+        for button in (self.break_button, self.restore_button):
+            button.setAutoDefault(False)
+            more.addWidget(button)
         more.addStretch(1)
         layout.addLayout(more)
         spread = QHBoxLayout()
@@ -166,6 +174,19 @@ class KPathEditor(QWidget):
         ]
         self._set_rows(rows, 0 if rows else -1)
         self.changed.emit(False)
+
+    def set_auto(self, auto: bool) -> None:
+        """Show "Restaurar o calculado": the field's plan computes a path when the table is empty."""
+        self.restore_button.setVisible(auto)
+
+    def restore(self) -> None:
+        """Empty the table, a user edit: the form gives the field back to the plan's path."""
+
+        def empty(rows: list[_Row], current: int) -> int:
+            rows.clear()
+            return -1
+
+        self._mutate(empty)
 
     # -- rows -----------------------------------------------------------------------------------
     def _rows(self) -> list[_Row]:

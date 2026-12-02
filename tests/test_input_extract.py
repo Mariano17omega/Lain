@@ -131,3 +131,19 @@ def test_clean_strips_one_pair_of_quotes():
     assert clean('"a b"') == "a b"
     assert clean("'x") == "'x"
     assert clean("1.0, 2.0") == "1.0, 2.0"
+
+
+def test_pw2wannier90_chips():
+    got = read("qe71_ilite_wannier/ilite.pw2wan.in")
+    assert [(c.label, c.value) for c in got.values()] == [
+        ("seedname", "ilite"),
+        ("spin_component", "none"),
+        ("write_mmn", ".true."),
+        ("write_amn", ".true."),
+        ("write_unk", ".false."),
+    ]
+
+
+def test_thermo_pw_chip():
+    got = read("qe71_ilite_thermo/thermo_control")
+    assert got == {"what": Chip("what", "scf_elastic_constants", 2)}

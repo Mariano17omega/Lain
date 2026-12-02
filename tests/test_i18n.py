@@ -295,7 +295,8 @@ def test_a_local_underscore_is_found():
 # time (53: filter_bar; 55: param_widgets, Method.label, the relax thresholds' "QE default"; 56:
 # form.py, the rule of the fixed atoms; 57: the rules and the coordination in the tooltips and in
 # geracao.md, the label of a pp.x code, the title of a tab of fields; 82: the warning of a key
-# config.yaml no longer has, test_config.py). A new one goes here, with that test.
+# config.yaml no longer has, test_config.py; 119: the states, reasons and sources of the run history,
+# test_run_history_panel.py). A new one goes here, with that test.
 DYNAMIC = [
     ("core/calc_create/surface/fixing.py", "rule"),
     ("core/calc_create/types/adsorption.py", "FROM_COORDS"),
@@ -308,11 +309,15 @@ DYNAMIC = [
     ("core/calc_create/types/surface_fields.py", "NONE"),
     ("core/calc_create/types/surface_fields.py", "SPECIES"),
     ("core/calc_create/types/surface_fields.py", "rule"),
+    ("core/calc_create/types/wannier90_scdm.py", "chosen.choice"),  # RANDOM / SCDM (spec 126)
     ("core/calculations/base.py", "self.value"),
     ("core/calculations/relax_panels.py", "QE_DEFAULT"),
     ("core/config.py", "message"),
     ("ui/dialogs/calc_create/form.py", "choice"),
     ("ui/dialogs/calc_create/tabs_page.py", "group"),
+    ("ui/dialogs/run_details.py", "REASON_TEXT[run.reason]"),
+    ("ui/dialogs/run_details.py", "SOURCE_TEXT[source]"),
+    ("ui/widgets/cluster/history_panel.py", "STATUS_TEXT[status]"),
     ("ui/widgets/files/filter_bar.py", "value"),
     ("ui/widgets/files/filter_bar.py", "value"),
     ("ui/widgets/plot/param_widgets.py", "title"),
@@ -329,7 +334,15 @@ def test_dynamic_translations_are_declared():
 MENUS = ["Arquivo", "Navegar", "Cluster", "Gráficos", "Ferramentas", "Ajuda"]
 SIDE_BAR = ["Árvore", "Grade", "Plot", "Grids", "Rsync", "Criar", "Tema"]
 # Spec 54: the viewers (text, input, diff, Markdown, .qsub) and the Resumo.
-AREA_54 = ["text_viewer", "input_viewer", "diff", "summary", "markdown", "qsub"]
+AREA_54 = [
+    "text_viewer",
+    "input_viewer",
+    "diff",
+    "summary",
+    "thermo_summary",
+    "markdown",
+    "qsub",
+]
 # Spec 55: the plots (adjustments panel of each module), the atoms, the Grids, the export and the
 # roles of the detected files. ``figures`` and ``csv`` are facts: what is drawn and written.
 AREA_55 = [
@@ -607,7 +620,21 @@ def test_the_plurals_have_both_forms(po):
         if len(tool.sources(message)) == 2
         and any(filename.startswith(SYNC_FILES) for filename, _line in message.locations)
     ]
-    assert len(area_58) == 18
+    assert len(area_58) == 22
+    # Spec 117: the push of some files.
+    assert forms[("Enviar {n} arquivo ao cluster", "Enviar {n} arquivos ao cluster")] == (
+        "Send {n} file to the cluster",
+        "Send {n} files to the cluster",
+    )
+    assert forms[
+        (
+            "{count} versão anterior na lixeira do cluster.",
+            "{count} versões anteriores na lixeira do cluster.",
+        )
+    ] == (
+        "{count} previous version in the cluster's trash.",
+        "{count} previous versions in the cluster's trash.",
+    )
     # The two forms differ, but for a sentence with no word that changes with the number.
     assert sorted(tool.sources(m)[0] for m in area_58 if len(set(tool.forms(m))) != 2) == [
         "{count} já existe no cluster (não será alterado)",
@@ -693,6 +720,23 @@ def test_the_diff_labels_follow_the_language(english, portuguese):
     assert "card | ATOMIC_SPECIES: 2 linhas diferem |  |  | diferente" in cells
     assert "card | K_POINTS: opção automatic ↔ gamma, 1 linha difere |  |  | diferente" in cells
     assert cells[-1] == "Não foi possível comparar: b.in: arquivo grande demais para comparar"
+
+
+def test_the_thermo_summary_follows_the_language(english, portuguese):
+    rows = english["thermo_summary#facts"]
+    for row in (
+        "ELASTIC CONSTANTS",
+        "Ions: relaxed",
+        "Bulk B: 806.96348 / 543.95505 / 675.45927 kbar (67.55 GPa)",
+        "Debye temperature: 457.482 K",
+        "T = 100 K: Cv 200.160 · entropy 94.206 J/(K·N·mol)",
+        "# Summary of scf-thermo.out",
+        "## Sound velocities (Hill)",
+    ):
+        assert row in rows
+    rows = portuguese["thermo_summary#facts"]
+    for row in ("CONSTANTES ELÁSTICAS", "Íons: relaxados", "# Resumo de scf-thermo.out"):
+        assert row in rows
 
 
 def test_the_summary_follows_the_language(english, portuguese):
@@ -1118,18 +1162,20 @@ def test_the_converged_scf_speaks_english(english, portuguese):
 
 # -- spec 57: the calculation types of "Criar cálculo" ---------------------------------------------
 TYPES_EN = (
-    "types: SCF | Relaxation | Bands | PDOS | Charge | Charge difference | Slab | Supercell"
-    " | Molecule on surface | Adsorption energy"
+    "types: SCF | Relaxation | Elastic constants (thermo_pw) | Bands | PDOS | Wannier90 (BoltzWann)"
+    " | Charge | Charge difference | Slab | Supercell | Molecule on surface | Adsorption energy"
 )
 TYPES_PT = (
-    "types: SCF | Relaxamento | Bandas | PDOS | Carga | Diferença de carga | Slab"
-    " | Supercélula | Molécula na superfície | Energia de adsorção"
+    "types: SCF | Relaxamento | Constantes elásticas (thermo_pw) | Bandas | PDOS"
+    " | Wannier90 (BoltzWann) | Carga | Diferença de carga | Slab | Supercélula"
+    " | Molécula na superfície | Energia de adsorção"
 )
 QSUB_HEADER = "###       Grid setup                   ###"
 # Choice fields whose values are QE's own tokens: the combo shows them as written, in both
 # languages, so they are no message (R3.1).
 QE_CHOICES = {
     "axis": "the stacked axis and its Miller index, c (001)",
+    "boltz_2d_dir": "Wannier90's boltz_2d_dir: no, x, y or z (spec 111)",
     "calculation": "&CONTROL calculation",
     "cell_dofree": "&CELL cell_dofree",
     "cell_dynamics": "&CELL cell_dynamics",
@@ -1395,7 +1441,7 @@ def test_the_values_of_the_actions_are_data():
     from qe_studio.core.sync.push_plan import PushAction
 
     assert [action.value for action in Action] == ["novo", "atualizar", "local mais recente"]
-    assert [action.value for action in PushAction] == ["enviar", "já existe"]
+    assert [action.value for action in PushAction] == ["enviar", "substituir", "já existe"]
 
 
 def test_the_sync_facts_have_the_same_shape_in_both_languages(english, portuguese):

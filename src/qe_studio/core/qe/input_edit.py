@@ -187,6 +187,12 @@ class InputEditor:
             f"{namelist} ({text})", lambda: self._remove_comment(namelist, text), False
         )
 
+    def prepend(self, namelist: str, rows: list[str]) -> bool:
+        """Add ``rows`` (entries as they go in the file, comments included) right after the opening
+        line of the namelist, indented like its entries. False when the namelist is missing or opens
+        and closes on one line (the rows would be outside)."""
+        return self._guarded(f"&{namelist}", lambda: self._prepend(namelist, rows), False)
+
     def remove_namelist(self, name: str) -> bool:
         """Remove the first ``&name`` from its opening to its ``/`` (or ``&end``)."""
         return self._guarded(f"&{name}", lambda: self._remove_namelist(name), False)
@@ -415,6 +421,15 @@ class InputEditor:
         if index is None:
             return False
         self._replace(index, index + 1, [])
+        self._index()
+        return True
+
+    def _prepend(self, namelist: str, rows: list[str]) -> bool:
+        block = self._first(namelist)
+        if block is None or (block.close_col is not None and block.end_line == block.open_line):
+            return False
+        indent = self._indent(block)
+        self._replace(block.open_line + 1, block.open_line + 1, [indent + row for row in rows])
         self._index()
         return True
 

@@ -169,7 +169,8 @@ def test_a_folder_menu_offers_the_push_disabled_without_sync(main_window, demo_p
     item = push_item(menus[-1])
     assert item is not None and not item.isEnabled() and item.toolTip() == SYNC_OFF
     main_window._show_item_menu([demo_project / "03_bands" / "bands.in"], QPoint())
-    assert push_item(menus[-1]) is None  # files are never pushed alone
+    item = push_item(menus[-1])  # a file is pushed alone too (spec 117)
+    assert item is not None and not item.isEnabled() and item.toolTip() == SYNC_OFF
 
 
 def test_the_folder_menu_pushes_that_folder(window_factory, demo_project, menus):
@@ -233,3 +234,53 @@ def test_a_refused_push_explains_itself(qtbot, tmp_path, boxes):
     coordinator.push(Path(tmp_path))
     assert [(kind, parent_) for kind, parent_, _ in boxes] == [("warning", parent)]
     assert coordinator.controller is None
+
+
+# -- files (spec 117) --------------------------------------------------------------------------------
+def test_file_menus_offer_the_push_of_those_files(window_factory, demo_project, menus):
+    bands = demo_project / "03_bands"
+    window = cluster_window(window_factory, demo_project)
+    runs = []
+    window.sync.run_file_push = lambda folder, endpoint, password=None, *, names=(): runs.append(
+        (folder, endpoint.path, names)
+    )
+    window._show_item_menu([bands / "bands.in"], QPoint())
+    item = push_item(menus[-1])
+    assert item is not None and item.isEnabled()
+    item.trigger()
+    three = [bands / "bands.in", bands / "bands.out", bands / "scf.out"]
+    window._show_item_menu(three, QPoint())
+    item = push_item(menus[-1])
+    assert item is not None and item.isEnabled()
+    item.trigger()
+    assert runs == [
+        (bands, "/scratch/me/03_bands", ("bands.in",)),
+        (bands, "/scratch/me/03_bands", ("bands.in", "bands.out", "scf.out")),
+    ]
+    window._show_item_menu([bands / "bands.in", demo_project / "04_pdos"], QPoint())
+    assert push_item(menus[-1]) is None  # a file and a folder: no item
+    window._show_item_menu([bands, demo_project / "04_pdos"], QPoint())
+    assert push_item(menus[-1]) is None  # several folders: no item
+
+
+def test_a_multi_file_menu_says_why_without_sync(main_window, demo_project, menus):
+    bands = demo_project / "03_bands"
+    main_window._show_item_menu([bands / "bands.in", bands / "bands.out"], QPoint())
+    item = push_item(menus[-1])
+    assert item is not None and not item.isEnabled() and item.toolTip() == SYNC_OFF
+
+
+@rsync
+def test_a_file_push_window_says_how_many_files(qtbot, rig, boxes):
+    coordinator, local, remote = rig
+    write(local, "scf.in", "input")
+    write(local, "job.qsub", "qsub")
+    write(local, "scf.out", "not selected")
+    coordinator.run_file_push(local, Endpoint(str(remote)), names=("scf.in", "job.qsub"))
+    dialog = coordinator.dialog
+    assert dialog is not None and dialog.scope_label.text() == "Enviar 2 arquivos ao cluster"
+    qtbot.waitUntil(lambda: dialog.current_page() is dialog.preview, timeout=15_000)
+    with qtbot.waitSignal(coordinator.finished, timeout=30_000) as blocker:
+        dialog.download_button.click()
+    assert blocker.args[0].status is SyncStatus.DONE and boxes == []
+    assert sorted(p.name for p in remote.iterdir()) == ["job.qsub", "scf.in"]

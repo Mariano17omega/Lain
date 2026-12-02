@@ -1,14 +1,12 @@
 """Moving to the trash over a real ssh connection to the local paramiko server (spec 84 R1.6), never the
 cluster.
 
-The server's ``qstatus`` prints what the test writes in ``queue.txt``; ``mkdir``, ``test`` and ``mv`` are
-one Python script (``FS``) that acts only inside the served folder and whose ``mv`` refuses a target
-that exists. The real ``ssh`` and ``rsync`` run with Lain's options: the folders are listed, the queue
-asked and the line run from the root, as on the cluster.
+The server (``trash_helpers.trash_server``) answers ``qstatus`` from ``queue.txt`` and runs ``mkdir``,
+``test`` and ``mv`` inside the served folder. The real ``ssh`` and ``rsync`` run with Lain's options: the
+folders are listed, the queue asked and the line run from the root, as on the cluster.
 """
 
 import shutil
-import sys
 from datetime import datetime
 
 import pytest
@@ -16,42 +14,11 @@ import pytest
 from qe_studio.core.config import parse_config
 from qe_studio.core.remote.trash import TrashBlocked, TrashDone, TrashPlan, plan_trash, run_trash
 
-from ssh_server import USER, LocalSSHServer
+from ssh_server import USER
+from trash_helpers import moves, queue, trash_server
 
 NOW = datetime(2026, 10, 30, 14, 2, 11)
 STAMP = "2026-10-30_14-02-11"
-FS = """\
-import os, sys
-from pathlib import Path
-
-ROOT = Path({root!r}).resolve()
-
-
-def inside(arg):
-    path = (Path.cwd() / arg).resolve()
-    if not path.is_relative_to(ROOT):
-        sys.exit("fs: outside the served folder: " + arg)
-    return path
-
-
-op, args = sys.argv[1], sys.argv[2:]
-if op == "mkdir" and args[:1] == ["-p"]:
-    for arg in args[1:]:
-        inside(arg).mkdir(parents=True, exist_ok=True)
-elif op == "test" and args[:2] == ["!", "-e"] and len(args) == 3:
-    sys.exit(1 if os.path.lexists(inside(args[2])) else 0)
-elif op == "mv" and len(args) == 2:
-    source, target = inside(args[0]), inside(args[1])
-    if os.path.lexists(target):
-        sys.exit("mv: target exists: " + args[1])
-    source.rename(target)
-else:
-    sys.exit("fs: not supported: " + " ".join(sys.argv[1:]))
-"""
-
-
-def queue(running: str = "") -> str:
-    return f"Running jobs:\n{running}\nWaiting jobs:\n"
 
 
 @pytest.fixture
@@ -60,34 +27,16 @@ def server(ssh_keys, tmp_path):
     and ``scf.in``; the queue has no job."""
     if shutil.which("rsync") is None or shutil.which("ssh") is None:
         pytest.skip("rsync and ssh are required")
-    root, workdir = tmp_path / "cluster", tmp_path / "ssh"
+    root = tmp_path / "cluster"
     pdos = root / "projeto" / "PDOS"
     (pdos / "orbitals").mkdir(parents=True)
     (pdos / "al.pdos_tot").write_text("pdos")
     (pdos / "orbitals" / "al.pdos_atm#1(Al)_wfc#1(s)").write_text("s")
     (root / "projeto" / "scf.in").write_text("&control /")
-    workdir.mkdir()
-    queue_file = tmp_path / "queue.txt"
-    queue_file.write_text(queue())
-    (tmp_path / "qstatus.py").write_text(
-        f"import sys\nsys.stdout.write(open({str(queue_file)!r}).read())\n"
-    )
-    (tmp_path / "fs.py").write_text(FS.format(root=str(root)))
-    fs = [sys.executable, str(tmp_path / "fs.py")]
-    commands = {
-        "qstatus": [sys.executable, str(tmp_path / "qstatus.py")],
-        "mkdir": [*fs, "mkdir"],
-        "test": [*fs, "test"],
-        "mv": [*fs, "mv"],
-    }
-    server = LocalSSHServer(root, ssh_keys, workdir, commands=commands)
+    server, queue_file = trash_server(ssh_keys, tmp_path, root)
     yield server, root, queue_file
     server.close()
     assert not (alive := server.alive_threads()), f"SSH server threads left running: {alive}"
-
-
-def moves(srv) -> list[str]:
-    return [command for command in srv.commands() if " mv " in command]
 
 
 def test_a_folder_goes_to_the_trash_with_its_content(server):

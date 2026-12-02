@@ -17,7 +17,7 @@ from .job_log import JOB_STDOUT
 TEXT_SUFFIXES = {
     ".in", ".inp", ".out", ".log", ".txt", ".dat", ".gnu", ".md", ".markdown", ".yaml", ".yml",
     ".json", ".xml", ".csv", ".py", ".sh", ".qsub", ".slurm", ".pbs", ".rap", ".xmgr", ".cif",
-    ".xsf", ".pwi", ".pwo", ".dos", ".upf", ".plot",
+    ".xsf", ".pwi", ".pwo", ".dos", ".upf", ".plot", ".win", ".wout", ".wpout",
 }  # fmt: skip
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp"}
 SVG_SUFFIXES = {".svg"}
@@ -72,12 +72,12 @@ def status_label(path: Path, size: int, sniff: FileSniff | None) -> tuple[str, s
     """(label, level) for a file's state, or None; the level is ``success``, ``warning`` or
     ``error``. Paint path: never reads the file.
 
-    QE outputs report whether the run finished. Queue logs are "SEM ERROS" when empty or when they
-    only list the job's machines (spec 85) and "ERRO" otherwise, unless they hold a redirected QE
-    output (then the QE label wins). A log with content not sniffed yet has no label, like a QE
-    output: a clean one must not flash "ERRO" until the detection ends.
+    QE and Wannier90 outputs report whether the run finished. Queue logs are "SEM ERROS" when empty
+    or when they only list the job's machines (spec 85) and "ERRO" otherwise, unless they hold such
+    an output, redirected (then its label wins). A log with content not sniffed yet has no label,
+    like an output: a clean one must not flash "ERRO" until the detection ends.
     """
-    if sniff is not None and sniff.is_output and sniff.job_done is not None:
+    if sniff is not None and sniff.has_run_state and sniff.job_done is not None:
         if not sniff.job_done:
             return N_("INCOMPLETO"), "warning"
         return (N_("AVISO"), "warning") if sniff.warnings else (N_("OK"), "success")
@@ -91,8 +91,8 @@ def status_label(path: Path, size: int, sniff: FileSniff | None) -> tuple[str, s
 
 
 STATE_TOOLTIPS = {
-    "OK": _("Execução concluída (JOB DONE)"),
-    "INCOMPLETO": _("Sem JOB DONE: job rodando ou interrompido"),
+    "OK": _("Execução concluída"),
+    "INCOMPLETO": _("Sem JOB DONE (ou All done): job rodando ou interrompido"),
     "ERRO": _("O job registrou mensagens de erro (o arquivo não é só a lista das máquinas do job)"),
     "SEM ERROS": _("O job não registrou erros (arquivo vazio ou só com as máquinas do job)"),
 }

@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.1.0\n"
+"Project-Id-Version: Lain: QE Studio 1.2.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-11-17 08:38-0400\n"
-"PO-Revision-Date: 2026-11-17 08:38-0400\n"
+"POT-Creation-Date: 2026-12-02 03:58-0400\n"
+"PO-Revision-Date: 2026-12-02 03:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -44,6 +44,11 @@ msgstr "Both"
 msgid "Arquivo"
 msgstr "File"
 
+#: core/detection.py core/sync/request.py
+#, python-brace-format
+msgid "Arquivo não encontrado: {path}"
+msgstr "File not found: {path}"
+
 #: ui/dialogs/calc_create/tabs_page.py ui/widgets/files/file_grid.py ui/widgets/plot/params_body.py
 msgid "Arquivos"
 msgstr "Files"
@@ -60,7 +65,7 @@ msgstr "Refresh (F5)"
 msgid "Bandas"
 msgstr "Bands"
 
-#: core/sync/_process.py ui/dialogs/sync_dialog.py
+#: core/sync/_process.py core/sync/push_files.py ui/dialogs/sync_dialog.py
 msgid "Cancelando…"
 msgstr "Cancelling…"
 
@@ -85,19 +90,12 @@ msgstr "Compare with…"
 msgid "Coordenação"
 msgstr "Coordination"
 
-#: ui/cluster/remote_controller.py ui/widgets/files/context_menu.py
-#, python-brace-format
-msgid "Copiado: {name}"
-msgid_plural "Copiados: {n} itens"
-msgstr[0] "Copied: {name}"
-msgstr[1] "Copied: {n} items"
-
-#: ui/widgets/files/context_menu.py ui/widgets/structure3d/measures.py
+#: ui/dialogs/run_details.py ui/widgets/files/context_menu.py ui/widgets/structure3d/measures.py
 #: ui/widgets/viewer/summary_view.py
 msgid "Copiar"
 msgstr "Copy"
 
-#: ui/cluster/remote_controller.py ui/widgets/files/breadcrumb.py ui/widgets/shell/workspace.py
+#: ui/widgets/files/breadcrumb.py ui/widgets/shell/workspace.py
 msgid "Copiar caminho"
 msgstr "Copy path"
 
@@ -116,6 +114,10 @@ msgstr "Cutoffs (Ry)"
 #: core/calc_create/types/slab_fields.py core/qe/summary/build.py
 msgid "Cálculo"
 msgstr "Calculation"
+
+#: ui/widgets/cluster/history_panel.py ui/widgets/files/view_controls.py
+msgid "Data"
+msgstr "Date"
 
 #: core/sync/preview.py ui/dialogs/sync_pages.py
 msgid "Data no cluster"
@@ -145,6 +147,10 @@ msgstr "Total energy (Ry)"
 msgid "Enviar pasta ao cluster…"
 msgstr "Upload folder to cluster…"
 
+#: ui/cluster/job_cancel.py ui/dialogs/run_details.py
+msgid "Envio"
+msgstr "Submitted"
+
 #: ui/files/project_controller.py ui/tools/adsorption_energy_controller.py
 #: ui/tools/calc_create_controller.py ui/tools/derive_controller.py ui/tools/structure3d_controller.py
 #, python-brace-format
@@ -155,11 +161,13 @@ msgstr "Unexpected error: {error}"
 msgid "Escuro"
 msgstr "Dark"
 
-#: core/calculations/pdos/params.py ui/widgets/structure3d/panel_atom.py
+#: core/calc_create/types/wannier90_folders.py core/calculations/pdos/params.py
+#: ui/widgets/structure3d/panel_atom.py
 msgid "Espécie"
 msgstr "Species"
 
-#: core/qe/summary/build.py ui/widgets/viewer/diff_view.py
+#: core/qe/summary/build.py ui/dialogs/run_details.py ui/widgets/cluster/history_panel.py
+#: ui/widgets/viewer/diff_view.py
 msgid "Estado"
 msgstr "Status"
 
@@ -171,8 +179,12 @@ msgstr "Style"
 msgid "Exportar"
 msgstr "Export"
 
+#: ui/dialogs/run_details.py ui/widgets/cluster/history_panel.py
+msgid "Falha"
+msgstr "Failed"
+
 #: ui/dialogs/about.py ui/dialogs/adsorption_energy.py ui/dialogs/grid_dialog.py
-#: ui/widgets/shell/workspace.py ui/widgets/viewer/search_bar.py
+#: ui/dialogs/run_details.py ui/widgets/shell/workspace.py ui/widgets/viewer/search_bar.py
 msgid "Fechar"
 msgstr "Close"
 
@@ -196,13 +208,25 @@ msgstr "Generate converged SCF"
 msgid "Grade"
 msgstr "Grid"
 
-#: core/qe/summary/build.py ui/cluster/job_cancel.py
+#: ui/widgets/cluster/history_panel.py ui/widgets/shell/bars.py
+msgid "Histórico"
+msgstr "History"
+
+#: core/qe/summary/build.py ui/cluster/job_cancel.py ui/dialogs/run_details.py
 msgid "Início"
 msgstr "Start"
 
-#: ui/dialogs/calc_create/scf_field.py ui/widgets/structure3d/measures.py
+#: ui/cluster/job_cancel.py ui/dialogs/run_details.py ui/widgets/cluster/history_panel.py
+msgid "Job"
+msgstr "Job"
+
+#: ui/dialogs/calc_create/read_field.py ui/dialogs/run_details.py ui/widgets/structure3d/measures.py
 msgid "Limpar"
 msgstr "Clear"
+
+#: ui/dialogs/run_details.py ui/widgets/cluster/history_panel.py
+msgid "Limpar histórico"
+msgstr "Clear history"
 
 #: core/calculations/relax.py core/calculations/scf.py ui/shell/excepthook.py
 #: ui/shell/help_controller.py
@@ -212,6 +236,10 @@ msgstr "Log"
 #: core/analysis/adsorption_report.py core/qe/summary/build.py ui/dialogs/adsorption_energy.py
 msgid "Malha k"
 msgstr "k-point mesh"
+
+#: core/structure3d/options.py ui/dialogs/choose_figures.py
+msgid "Nenhum"
+msgstr "None"
 
 #: ui/dialogs/grid_dialog.py ui/widgets/cluster/jobs_popup.py ui/widgets/cluster/remote_model.py
 #: ui/widgets/files/view_controls.py
@@ -227,10 +255,20 @@ msgstr "Note"
 msgid "Não foi possível gravar {name}: {value}"
 msgstr "Could not write {name}: {value}"
 
+#: core/calc_create/wannier/sources.py core/calculations/wannier90/figure_sources.py
+#: core/calculations/wannier90/own_files.py ui/dialogs/wannier_sources.py
+#, python-brace-format
+msgid "Não foi possível ler {name}: {error}"
+msgstr "Could not read {name}: {error}"
+
 #: core/calc_create/scf_info.py core/qe/scf_from_relax.py core/structure3d/source.py
 #, python-brace-format
 msgid "Não foi possível ler {name}: {value}"
 msgstr "Could not read {name}: {value}"
+
+#: ui/cluster/job_cancel.py ui/dialogs/run_details.py ui/widgets/cluster/jobs_popup.py
+msgid "Núcleos"
+msgstr "Cores"
 
 #: core/files/file_ops.py core/plotting/grid.py
 msgid "O nome não pode conter “/”."
@@ -239,6 +277,10 @@ msgstr "The name cannot contain “/”."
 #: core/analysis/adsorption_report.py ui/dialogs/adsorption_energy.py
 msgid "Ocupações"
 msgstr "Occupations"
+
+#: core/calc_create/types/wannier90_folders.py core/calculations/pdos/params.py
+msgid "Orbital"
+msgstr "Orbital"
 
 #: core/plotting/styles.py ui/dialogs/calc_create/mode_switch.py
 msgid "Padrão"
@@ -249,11 +291,24 @@ msgid "Parâmetros"
 msgstr "Parameters"
 
 #: core/calc_create/fingerprint.py ui/cluster/job_cancel.py ui/shell/palette_controller.py
+#: ui/widgets/cluster/history_panel.py
 msgid "Pasta"
 msgstr "Folder"
 
-#: core/calculations/base.py ui/cluster/remote_controller.py ui/dialogs/mapping.py
-#: ui/widgets/files/context_menu.py
+#: core/calculations/wannier90/other_folders.py core/qe/wannier90/sources.py
+msgid "Pasta de PDOS"
+msgstr "PDOS folder"
+
+#: core/calculations/wannier90/other_folders.py core/qe/wannier90/sources.py
+msgid "Pasta de bandas"
+msgstr "Bands folder"
+
+#: core/calc_create/types/wannier90_fields.py core/qe/wannier90/sources.py
+msgid "Pasta do thermo_pw (bulk)"
+msgstr "thermo_pw folder (bulk)"
+
+#: core/calculations/base.py ui/cluster/remote_controller.py ui/dialogs/choose_figures.py
+#: ui/dialogs/mapping.py ui/dialogs/wannier_sources.py ui/widgets/files/context_menu.py
 msgid "Plotar"
 msgstr "Plot"
 
@@ -281,6 +336,11 @@ msgstr "Rename"
 msgid "Restaurar padrões"
 msgstr "Restore defaults"
 
+#: core/calc_create/types/slab.py core/calc_create/types/wannier90_fields.py
+#: core/qe/wannier90/sources.py
+msgid "SCF do bulk"
+msgstr "Bulk SCF"
+
 #: core/sync/request.py ui/actions.py
 msgid "Sincronizar tudo"
 msgstr "Sync all"
@@ -298,6 +358,10 @@ msgstr "Size"
 msgid "Tipo de cálculo"
 msgstr "Calculation type"
 
+#: core/calculations/relax.py ui/dialogs/choose_figures.py
+msgid "Todos"
+msgstr "All"
+
 #: core/calculations/params.py ui/dialogs/grid_cells.py
 msgid "Título"
 msgstr "Title"
@@ -306,9 +370,22 @@ msgstr "Title"
 msgid "Use só letras sem acento, números, ponto, hífen e sublinhado no nome"
 msgstr "Use only unaccented letters, digits, dot, hyphen and underscore in the name"
 
+#: core/calc_create/fingerprint.py core/calculations/wannier90/quantities.py
+#: core/calculations/wannier90/quantities_layer.py
+msgid "Valor"
+msgstr "Value"
+
 #: ui/widgets/files/context_menu.py ui/widgets/structure3d/canvas.py ui/widgets/structure3d/window.py
 msgid "Visualização 3D"
 msgstr "3D view"
+
+#: ui/widgets/cluster/history_panel.py ui/widgets/plot/plot_params.py
+msgid "Voltar à árvore"
+msgstr "Back to the tree"
+
+#: core/calc_create/ibrav/__init__.py core/calculations/wannier90/quantities.py
+msgid "Volume por átomo"
+msgstr "Volume per atom"
 
 #: core/analysis/level_of_theory.py core/qe/summary/build.py
 msgid "colinear (nspin=2)"
@@ -326,7 +403,8 @@ msgstr[0] "nat = {nat}, but ATOMIC_POSITIONS has {count} line"
 msgstr[1] "nat = {nat}, but ATOMIC_POSITIONS has {count} lines"
 
 #: core/calc_create/surface/fixing.py core/calc_create/surface/merge.py
-#: core/calc_create/types/adsorption.py ui/shell/help_controller.py
+#: core/calc_create/types/adsorption.py core/calculations/wannier90/diagnostics.py
+#: ui/shell/help_controller.py
 msgid "nenhum"
 msgstr "none"
 
@@ -364,10 +442,15 @@ msgstr "{name} is not a pw.x input (no &SYSTEM)"
 msgid "{n} de {total}"
 msgstr "{n} of {total}"
 
-#: core/analysis/adsorption_report.py core/calc_create/types/adsorption.py
-#: core/calc_create/types/charge_diff.py core/calc_create/types/slab.py
-#: core/calc_create/types/supercell.py core/calculations/pdos/params.py ui/dialogs/adsorption_energy.py
-#: ui/widgets/structure3d/measures.py
+#: core/calc_create/types/wannier90_folders.py ui/widgets/structure3d/panel.py
+#: ui/widgets/structure3d/panel_atom.py
+msgid "Átomo"
+msgstr "Atom"
+
+#: core/analysis/adsorption_report.py core/calc_create/ibrav/__init__.py
+#: core/calc_create/types/adsorption.py core/calc_create/types/charge_diff.py
+#: core/calc_create/types/slab.py core/calc_create/types/supercell.py core/calculations/pdos/params.py
+#: ui/dialogs/adsorption_energy.py ui/widgets/structure3d/measures.py
 msgid "Átomos"
 msgstr "Atoms"
 

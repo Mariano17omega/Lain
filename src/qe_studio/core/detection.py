@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ..i18n import _
 from .calculations import (
@@ -23,6 +24,9 @@ from .plotting.plot_file import read_plot_file
 from .project.folder_memory import FolderMemory
 from .sniff import FileSniff
 from .sniff import sniff as default_sniff
+
+if TYPE_CHECKING:
+    from .qe.wannier90.sources import Sources
 
 
 def sniff_once(sniff: SniffFn) -> SniffFn:
@@ -218,6 +222,8 @@ class FolderTarget:
             raise LoadError(_("Pasta não encontrada: {folder}").format(folder=self.folder))
         results = detect_folder(self.folder, self.sniff, self.memory)
         found = next((r for r in results if r.kind == self.kind and r.plottable), None)
+        if found is None and (figure := figure_result(results, self.kind)) is not None:
+            return with_sources(figure, None, self.memory)  # a figure of a Wannier90 run (spec 114)
         if found is None:
             name = self.module.display_name.lower()
             raise LoadError(
@@ -226,6 +232,73 @@ class FolderTarget:
                 )
             )
         return found
+
+
+def figure_result(results: Iterable[DetectionResult], kind: str) -> DetectionResult | None:
+    """The result of the figure ``kind`` made from a detected result whose module lists it in
+    ``figures`` (spec 114): the same files and methods, no detection of its own; None without one."""
+    parent = next((r for r in results if kind in r.module.figures and r.complete), None)
+    if parent is None:
+        return None
+    return replace(
+        parent,
+        module=module_for(kind),
+        files={role: list(paths) for role, paths in parent.files.items()},
+        methods=dict(parent.methods),
+        missing=list(parent.missing),
+        warnings=list(parent.warnings),
+    )
+
+
+def with_sources(
+    result: DetectionResult, sources: Sources | None, memory: FolderMemory | None
+) -> DetectionResult:
+    """``result`` with the other folders its plot reads: ``sources`` as given, or (None) resolved
+    now from the user's choices and ``fingerprint.md``. Their warnings join the result's. Reads the
+    disk: worker only."""
+    if sources is None:
+        from .calculations.wannier90.figure_sources import resolve_sources
+
+        sources = resolve_sources(result.folder, memory).sources
+    result.sources = sources.mapping()
+    result.warnings = list(dict.fromkeys([*result.warnings, *sources.warnings]))
+    return result
+
+
+@dataclass(frozen=True)
+class FigureTarget:
+    """One figure of a result with ``figures`` (a Wannier90 run, spec 114), detected again in the
+    load worker with the sources "Gerar gráfico" resolved (None: resolved there)."""
+
+    folder: Path
+    kind: str
+    sources: Sources | None
+    sniff: SniffFn
+    memory: FolderMemory | None = None
+
+    @property
+    def module(self) -> CalculationModule:
+        return module_for(self.kind)
+
+    @property
+    def plot_target(self) -> Path:
+        return self.folder
+
+    @property
+    def plot_id(self) -> str:
+        return str(self.folder)
+
+    def build(self) -> DetectionResult:
+        if not self.folder.is_dir():
+            raise LoadError(_("Pasta não encontrada: {folder}").format(folder=self.folder))
+        found = figure_result(detect_folder(self.folder, self.sniff, self.memory), self.kind)
+        if found is None:
+            raise LoadError(
+                _("Nenhum cálculo de {name} completo em {name_2}.").format(
+                    name=self.module.display_name.lower(), name_2=self.folder.name
+                )
+            )
+        return with_sources(found, self.sources, self.memory)
 
 
 def ref_target(

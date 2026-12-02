@@ -174,3 +174,23 @@ def test_fortran_list(text, values):
 def test_fortran_list_bounds_a_repeat():
     assert len(fortran_list("999999999*0.5")) == 1024
     assert fortran_list("9" * 5000 + "*0.5") == [None]  # beyond what int() accepts: unreadable
+
+
+@pytest.mark.parametrize(
+    ("keys", "program"),
+    [
+        (["prefix", "outdir", "seedname"], "pw2wannier90"),
+        (["wan_mode"], "pw2wannier90"),
+        (["write_mmn"], "pw2wannier90"),
+        (["plot_num", "seedname"], "pw2wannier90"),
+        (["prefix", "outdir", "spin_component", "plot_num"], "pp"),
+        ([], "pp"),
+    ],
+)
+def test_deduce_program_reads_the_keys_of_inputpp(keys, program):
+    """Spec 107 R1: pw2wannier90.x reads the same ``&INPUTPP`` as pp.x."""
+    assert deduce_program(["inputpp"], {"inputpp": keys}) == program
+
+
+def test_deduce_program_of_thermo_pw():
+    assert deduce_program(["input_thermo"]) == "thermo"

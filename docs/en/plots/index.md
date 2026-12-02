@@ -1,6 +1,6 @@
 # Plots — overview
 
-Plots are made with matplotlib and meant for publication. There are five detectable types and two composed ones:
+Plots are made with matplotlib and meant for publication. There are five detectable types, the Wannier90 figures and two composed ones:
 
 | Type | Source | Page |
 |---|---|---|
@@ -9,6 +9,7 @@ Plots are made with matplotlib and meant for publication. There are five detecta
 | Bands + DOS | one bands folder + one PDOS folder | [Bands with DOS](bands-dos.md) |
 | Relax / vc-relax | `pw.x` output | [Relax](relax.md) |
 | SCF convergence | `pw.x` output | [SCF](scf.md) |
+| Wannier90 (BoltzWann), eleven figures | Wannier90 folder (+ bands, PDOS, thermo_pw) | [Wannier90](wannier90.md) · [how it is computed](../wannier90/plot-algorithm.md) |
 | Plot grid | plots already open | [Grids](grids.md) |
 
 ## How to plot

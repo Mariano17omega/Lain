@@ -150,3 +150,22 @@ def test_create_refuses_a_name_that_leaves_the_root_or_is_not_a_project(tmp_path
 def test_create_reports_an_unwritable_root(tmp_path):
     with pytest.raises(ProjectError):
         create_project(tmp_path / "missing", "ilita")
+
+
+METADATA_REASON = "Este nome é reservado: é a pasta de metadados do Lain"
+
+
+def test_lain_s_metadata_folder_is_not_a_project(tmp_path):
+    """Spec 118 R1.2: ``<root>/Metadados`` holds the run history; a project's own one changes nothing."""
+    make(tmp_path, "ilita/Metadados", "Metadados", "metadados")
+    assert names(tmp_path) == ["ilita"]
+
+
+@pytest.mark.parametrize("name", ["Metadados", "metadados", "METADADOS", " Metadados "])
+def test_metadados_is_reserved(name):
+    assert validate_project_name(name, []) == [METADATA_REASON]
+
+
+def test_renaming_an_item_of_the_root_to_metadados_is_refused(tmp_path):
+    assert root_name_error(tmp_path / "ilita", "metadados", tmp_path) == METADATA_REASON
+    assert root_name_error(tmp_path / "ilita" / "PDOS", "Metadados", tmp_path) is None

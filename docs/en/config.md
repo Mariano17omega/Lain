@@ -42,6 +42,8 @@ In order, the first that exists:
 | `jobs_rotate_seconds` | `5` | Time each of your jobs stays on the bar. |
 | `submit_command` | `qsub` | Program of "Submeter…". Empty turns the item off. |
 | `delete_command` | `qdel` | Cancel button of a job still **waiting**. Empty turns it off. |
+| `terminal` | `""` | Local terminal of "Abrir terminal aqui", with its run option (`konsole -e`, `gnome-terminal --`, `xterm -e`). Empty: the first found. |
+| `editor_command` | `nano` | Editor of "Abrir no cluster", run on the cluster (in the `PATH` of an interactive ssh). Empty turns the item off. |
 | `multiplex` | `true` | One shared ssh connection (`ControlMaster`). |
 
 !!! tip "PATH of a non-interactive ssh"
@@ -63,7 +65,8 @@ In order, the first that exists:
 
 `energy_min`/`energy_max` (energy window, eV), `shift_to_fermi`, and `export.formats` (`png`, `svg`, `pdf`) and
 `export.dpi` (72–2400; 300 or 600 in practice). The **look** of a new plot comes from the
-[plot styles](plots/index.md#styles), not from here.
+[plot styles](plots/index.md#styles), not from here. `ask_figures` (default `false`): for a calculation with several
+figures ([Wannier90](plots/wannier90.md)), `false` opens them all at once and `true` asks which to open.
 
 ## `ui`
 

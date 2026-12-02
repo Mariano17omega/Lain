@@ -1,0 +1,10 @@
+&PROJWFC
+  prefix = 'ilite'
+  outdir = './tmp/'
+  DeltaE = 0.01
+  filpdos = 'ilite.dat'
+  Emin = -25.0
+  Emax = 25.0
+  ngauss = 0
+  degauss = 0.01
+/

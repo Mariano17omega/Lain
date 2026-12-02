@@ -1,6 +1,6 @@
 # Gráficos — visão geral
 
-Os gráficos são feitos com matplotlib e pensados para publicação. Há cinco tipos detectáveis e dois compostos:
+Os gráficos são feitos com matplotlib e pensados para publicação. Há cinco tipos detectáveis, as figuras do Wannier90 e dois compostos:
 
 | Tipo | Origem | Página |
 |---|---|---|
@@ -9,6 +9,7 @@ Os gráficos são feitos com matplotlib e pensados para publicação. Há cinco 
 | Bandas + DOS | 1 pasta de bandas + 1 de PDOS | [Bandas com DOS](bands-dos.md) |
 | Relax / vc-relax | saída do `pw.x` | [Relax](relax.md) |
 | Convergência do SCF | saída do `pw.x` | [SCF](scf.md) |
+| Wannier90 (BoltzWann), onze figuras | pasta do Wannier90 (+ bandas, PDOS, thermo_pw) | [Wannier90](wannier90.md) · [como é calculado](../wannier90/plot-algorithm.md) |
 | Grid de gráficos | gráficos já abertos | [Grids](grids.md) |
 
 ## Como plotar

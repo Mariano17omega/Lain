@@ -5,19 +5,25 @@ Labels and values are Portuguese (user-facing); numbers keep QE's decimal point.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import NamedTuple
+
 from ....i18n import _, ngettext
 from ..lowdin import LowdinCharges
 from ..pw_output import PwOutput
 from ..relax import RelaxData
 from ..structure import format_formula
+from ..thermo_pw import DebyeThermal, ThermoOutput
 from .model import Level, OutputSummary, SummaryIssue, SummaryRow, SummarySection
 from .projections import projection_rows
 from .scan import Facts, Hit
 from .text import clock_text, duration_text, normalize_number
+from .thermo import thermo_sections
 
 RELAX_CALCULATIONS = ("relax", "vc-relax")
 PW_PROGRAM = "PWSCF"
 PROJWFC_PROGRAM = "PROJWFC"
+THERMO_PROGRAM = "THERMO_PW"
 
 
 def _row(
@@ -34,25 +40,60 @@ def _group(hit: Hit | None, index: int = 0) -> str | None:
     return hit.groups[index] if hit else None
 
 
+class _Parsed(NamedTuple):
+    """What was read besides the scanner's facts; each program uses its own."""
+
+    pw: PwOutput | None
+    relax: RelaxData | None
+    mesh: str | None
+    lowdin: LowdinCharges | None
+    thermo: ThermoOutput | None
+    thermal: DebyeThermal | None
+
+
+def _pw_sections(facts: Facts, parsed: _Parsed) -> list[SummarySection]:
+    return [
+        SummarySection(title, tuple(rows))
+        for title, rows in (
+            (_("Sistema"), _system(facts, parsed.pw, parsed.mesh)),
+            (_("Resultados"), _results(facts, parsed.pw, parsed.relax)),
+        )
+        if rows
+    ]
+
+
+def _projwfc_sections(facts: Facts, parsed: _Parsed) -> list[SummarySection]:
+    rows = projection_rows(parsed.lowdin, facts)
+    return [SummarySection(_("Resultados"), tuple(rows))] if rows else []
+
+
+def _thermo_sections(facts: Facts, parsed: _Parsed) -> list[SummarySection]:
+    return thermo_sections(parsed.thermo, parsed.thermal)
+
+
+# The sections of each program, between "Geral" and "Avisos e erros".
+_PROGRAM_SECTIONS: dict[str, Callable[[Facts, _Parsed], list[SummarySection]]] = {
+    PW_PROGRAM: _pw_sections,
+    PROJWFC_PROGRAM: _projwfc_sections,
+    THERMO_PROGRAM: _thermo_sections,
+}
+
+
 def build_summary(
     facts: Facts,
     pw: PwOutput | None,
     relax: RelaxData | None,
     mesh: str | None = None,
     lowdin: LowdinCharges | None = None,
+    thermo: ThermoOutput | None = None,
+    thermal: DebyeThermal | None = None,
 ) -> OutputSummary:
     """``mesh``: the k-point mesh of the input next to the output (``mesh.k_mesh_of``), if any;
-    ``lowdin``: the Löwdin block of a projwfc.x output (spec 99)."""
+    ``lowdin``: the Löwdin block of a projwfc.x output (spec 99); ``thermo`` and ``thermal``: a
+    thermo_pw output and the Debye file beside it (spec 110)."""
     sections = [SummarySection(_("Geral"), tuple(_general(facts)))]
-    if facts.program == PW_PROGRAM:
-        for title, rows in (
-            (_("Sistema"), _system(facts, pw, mesh)),
-            (_("Resultados"), _results(facts, pw, relax)),
-        ):
-            if rows:
-                sections.append(SummarySection(title, tuple(rows)))
-    elif facts.program == PROJWFC_PROGRAM and (rows := projection_rows(lowdin, facts)):
-        sections.append(SummarySection(_("Resultados"), tuple(rows)))
+    if builder := _PROGRAM_SECTIONS.get(facts.program or ""):
+        sections += builder(facts, _Parsed(pw, relax, mesh, lowdin, thermo, thermal))
     sections.append(SummarySection(_("Avisos e erros"), tuple(_issue_rows(facts.issues))))
     return OutputSummary(facts.program, tuple(sections), tuple(facts.issues))
 

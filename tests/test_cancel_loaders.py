@@ -10,6 +10,7 @@ from qe_studio.core.qe import projwfc
 from qe_studio.core.qe.bands_x import read_filband, read_gnu
 from qe_studio.core.qe.relax import read_relax
 from qe_studio.core.qe.summary import summarize, summarize_lines
+from qe_studio.core.qe.thermo_pw import parse_thermo_output, read_debye_thermal
 from qe_studio.core.tasks import run_task
 from qe_studio.core.viewer import textfile
 from qe_studio.core.viewer.text_preview import read_preview
@@ -19,6 +20,7 @@ from conftest import FIXTURES
 
 AL_GNU = FIXTURES / "al_bands/bands.dat.gnu"
 AL_FILBAND = FIXTURES / "al_bands/bands.dat"
+THERMAL = FIXTURES / "qe71_ilite_thermo/therm_files/output_therm.dat_debye.g1"
 
 
 class FlaggedToken:
@@ -48,6 +50,8 @@ LOADERS = {
     "summarize": lambda tmp: summarize(tmp["relax"]),
     "summarize_lines": lambda tmp: summarize_lines(["line\n"] * 25_000),
     "parse_relax": lambda tmp: read_relax(tmp["relax"]),
+    "parse_thermo_output": lambda tmp: parse_thermo_output(["line\n"] * 25_000),
+    "read_debye_thermal": lambda tmp: read_debye_thermal(THERMAL),
     "load_pdos": lambda tmp: projwfc.load_pdos(pdos_files()),
     "read_gnu": lambda tmp: read_gnu(AL_GNU),
     "read_filband": lambda tmp: read_filband(AL_FILBAND.read_text()),

@@ -14,7 +14,7 @@ values of other fields, and takes its default just the same while they hide it.
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -22,10 +22,9 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 from ....i18n import _
 from ...config import JobsConfig
 from ...qe.input_edit import InputEditor
-from ...qe.pw_input import fortran_float, fortran_int
-from ..kpath import KMesh, KPath
 from ..scf_info import ScfInfo
 from ..unit import apply_unit
+from .coerce import is_empty, resolve_all
 
 if TYPE_CHECKING:
     from .files import InputFile
@@ -51,7 +50,17 @@ __all__ = [
 ]
 
 FieldKind = Literal[
-    "int", "float", "text", "choice", "atom_choice", "bool", "kpath", "kmesh", "atoms", "scf_file"
+    "int",
+    "float",
+    "text",
+    "choice",
+    "atom_choice",
+    "bool",
+    "kpath",
+    "kmesh",
+    "atoms",
+    "scf_file",
+    "folder",  # a folder read in a worker by the reader in ``data`` (spec 112)
 ]
 FileKind = Literal["pw_input", "qe_input", "qsub", "notes", "report"]
 Mode = Literal["padrao", "avancado"]
@@ -83,6 +92,9 @@ class FormField:
     # An empty value is one the plan computes (``CalcPlan.auto``, spec 102): the window shows it filled
     # until the user types, and an emptied field goes back to it.
     auto: bool = False
+    # The key ``fingerprint.md`` writes the path of this field's file or folder under, in code, so a
+    # reader finds it in any language (spec 112 R5): "" lists it by its label only.
+    source_key: str = ""
 
 
 def is_visible(form_field: FormField, mode: Mode) -> bool:
@@ -115,7 +127,7 @@ def shown_fields(
         return visible
     ids = {form_field.id for form_field in visible}
     typed = {key: value for key, value in values.items() if key in ids}
-    resolved, __ = _resolve_all([f for f in fields if f.id in asked], typed)
+    resolved, __ = resolve_all([f for f in fields if f.id in asked], typed)
     return [
         form_field
         for form_field in visible
@@ -159,111 +171,18 @@ class CalcPlan:
         return next((planned for planned in self.files if planned.key == key), None)
 
 
-def is_empty(value: object) -> bool:
-    return value is None or (isinstance(value, str) and not value.strip())
-
-
-def _point(text: str) -> str:
-    """``text`` with a typed decimal comma read as a point (CLAUDE.md, Numbers)."""
-    return text.strip().replace(",", ".")
-
-
-def _coerce(form_field: FormField, value: Any) -> Any:
-    """``value`` as the field's kind holds it; raises ValueError (texts from a line edit are fine)."""
-    kind = form_field.kind
-    if kind == "int":
-        if isinstance(value, bool):
-            raise ValueError
-        if isinstance(value, int):
-            return value
-        number = fortran_int(_point(str(value)))
-        if number is None:
-            raise ValueError
-        return number
-    if kind == "float":
-        if isinstance(value, int | float) and not isinstance(value, bool):
-            return float(value)
-        number = fortran_float(_point(str(value)))
-        if number is None:
-            raise ValueError
-        return number
-    if kind == "bool":
-        if not isinstance(value, bool):
-            raise ValueError
-        return value
-    if kind == "choice":
-        text = str(value).strip()
-        if form_field.choices and text not in form_field.choices:
-            raise ValueError
-        return text
-    if kind == "kmesh":
-        mesh = value if isinstance(value, KMesh) else KMesh.parse(str(value))
-        if mesh is None:
-            raise ValueError
-        return mesh
-    if kind == "kpath":
-        if not isinstance(value, KPath):
-            raise ValueError
-        return value
-    if kind == "atoms":
-        # The picked atoms (1-based): empty is a value, whose problem the type says (``split_input``).
-        if isinstance(value, str | bytes) or not isinstance(value, Iterable):
-            raise ValueError
-        if any(isinstance(n, bool) or not isinstance(n, int) for n in value):
-            raise ValueError
-        return tuple(sorted(set(value)))
-    if kind == "scf_file":
-        # Another SCF, read by the window in a worker (spec 40 R1.1): the ``ScfInfo`` itself.
-        if not isinstance(value, ScfInfo):
-            raise ValueError
-        return value
-    return str(value).strip()
-
-
-def _resolve_one(form_field: FormField, value: Any) -> tuple[Any, str | None]:
-    """The field's value (an empty one → its default) and its problem, if any."""
-    if is_empty(value):
-        value = form_field.default
-    problem = None
-    if not is_empty(value):
-        try:
-            value = _coerce(form_field, value)
-        except (TypeError, ValueError):
-            problem = _("Valor inválido em {label}: {value}").format(
-                label=form_field.label, value=value
-            )
-            value = None
-    if is_empty(value):
-        value = None
-        if form_field.required and problem is None:
-            problem = _("Preencha {label}").format(label=form_field.label)
-    return value, problem
-
-
-def _resolve_all(
-    fields: Sequence[FormField], values: Mapping[str, Any]
-) -> tuple[dict[str, Any], dict[str, str]]:
-    resolved: dict[str, Any] = {}
-    problems: dict[str, str] = {}
-    for form_field in fields:
-        resolved[form_field.id], problem = _resolve_one(form_field, values.get(form_field.id))
-        if problem is not None:
-            problems[form_field.id] = problem
-    return resolved, problems
-
-
 def resolve(
     fields: Sequence[FormField], values: Mapping[str, Any]
 ) -> tuple[dict[str, Any], list[str]]:
     """Each field's value (an empty one → its default) and the errors: invalid values and
     required fields with neither."""
-    resolved, problems = _resolve_all(fields, values)
+    resolved, problems = resolve_all(fields, values)
     return resolved, list(problems.values())
 
 
 def field_problems(fields: Sequence[FormField], values: Mapping[str, Any]) -> dict[str, str]:
     """The problem of each field that has one, by field id (the window marks those fields)."""
-    return _resolve_all(fields, values)[1]
+    return resolve_all(fields, values)[1]
 
 
 @dataclass
@@ -345,7 +264,9 @@ class CalcType:
     input_templates: ClassVar[tuple[str, ...]] = ()  # the other templates it renders
     uses_name: ClassVar[bool] = False  # a standard file name takes the folder's name (spec 29)
     scf_label: ClassVar[str] = _("Input de SCF")  # what step 1 calls the SCF (spec 40 R1.4)
-    writes_report: ClassVar[bool] = False  # ``geracao.md`` after the inputs (spec 40 R1.5)
+    # ``geracao.md`` after the inputs in every plan (spec 40 R1.5). A type that writes it only now and
+    # then (Wannier90: with a folder, spec 112) leaves this False.
+    writes_report: ClassVar[bool] = False
     site_tag: ClassVar[bool] = (
         False  # the plan's ``folder_tag`` can end the folder's name (spec 77)
     )
@@ -367,7 +288,7 @@ class CalcType:
         files = self.input_files(scf, name, scfs)
         # A name that follows a choice (spec 95 R2) never also takes the folder's name or a list.
         assert not (self.uses_name or self.multi_scf) or not any(f.named_by for f in files)
-        names = [name_field(input_file, defaults) for input_file in files]
+        names = [name_field(input_file, defaults) for input_file in files if not input_file.fixed]
         return [*script_fields(self, scf, jobs), *names, *own]
 
     def input_files(
@@ -444,7 +365,7 @@ class CalcType:
 
         fields = self.fields(scf, jobs, name, scfs)
         shown = {form_field.id for form_field in shown_fields(fields, mode, values)}
-        resolved, problems = _resolve_all(
+        resolved, problems = resolve_all(
             fields, {key: value for key, value in values.items() if key in shown}
         )
         inputs = {input_file.key: input_file for input_file in self.input_files(scf, name, scfs)}

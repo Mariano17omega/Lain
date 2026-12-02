@@ -29,6 +29,8 @@ from .relax import RelaxType
 from .scf import ScfType
 from .slab import SlabType
 from .supercell import SupercellType
+from .thermo_pw import ThermoPwType
+from .wannier90 import Wannier90Type
 
 __all__ = [
     "DEFAULT_MODE",
@@ -50,8 +52,10 @@ __all__ = [
 REGISTRY: tuple[CalcType, ...] = (
     ScfType(),
     RelaxType(),
+    ThermoPwType(),
     BandasType(),
     PdosType(),
+    Wannier90Type(),
     ChargeType(),
     ChargeDiffType(),
     SlabType(),

@@ -40,6 +40,14 @@ _PARAMS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("Emin", "dos", "emin"),
         ("Emax", "dos", "emax"),
     ),
+    "pw2wannier90": (
+        ("seedname", "inputpp", "seedname"),
+        ("spin_component", "inputpp", "spin_component"),
+        ("write_mmn", "inputpp", "write_mmn"),
+        ("write_amn", "inputpp", "write_amn"),
+        ("write_unk", "inputpp", "write_unk"),
+    ),
+    "thermo": (("what", "input_thermo", "what"),),
 }
 # pw.x is the same shape; K_POINTS and nspin are special (below) and sit at their own slot.
 _PW_ORDER = (

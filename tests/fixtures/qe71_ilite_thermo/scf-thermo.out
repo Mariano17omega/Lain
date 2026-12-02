@@ -1,0 +1,1091 @@
+
+     Program THERMO_PW v.7.1 starts on 25Nov2026 at  0: 4:22 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on    64 processors
+
+     MPI processes distributed on     2 nodes
+     K-points division:     npool     =       8
+     R & G space division:  proc/nbgrp/npool/nimage =       8
+     114676 MiB available memory on the printing compute node when the environment starts
+ 
+     Reading input from _temporary_1
+     Message from routine latgen:
+     BEWARE: axis for ibrav=-13 changed, see documentation!
+     file Al.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file K.pbe-spn-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S renormalized
+     file O.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+     file Si.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+
+   Info: using nr1, nr2, nr3 values from input
+
+
+     Computing the elastic constants 
+
+     FFT mesh: (   72,   72,  135 )
+
+     Bravais lattice:
+
+     ibrav=-13: base centered monoclinic (b unique)
+     Cell parameters:
+
+     alat=   9.870210 a.u., b/a=   1.724937, c/a=   1.934775
+
+     cos(beta)=  -0.195550
+
+     beta= 101.276858
+
+
+     Starting primitive lattice vectors:
+     crystal axes: (cart. coord. in units of alat)
+
+               a(1) = (   0.500000   0.862469   0.000000 )  
+               a(2) = (  -0.500000   0.862469   0.000000 )  
+               a(3) = (  -0.378345   0.000000   1.897421 )  
+
+     Starting reciprocal lattice vectors:
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+
+               b(1) = (  1.000000  0.579731  0.199400 )  
+               b(2) = ( -1.000000  0.579731 -0.199400 )  
+               b(3) = (  0.000000  0.000000  0.527031 )  
+
+     Starting atomic positions in Cartesian axes:
+
+     site n.     atom                  positions (alat units)
+         1           Al  tau(   1) = (  -0.1891726   0.5822033   0.9487106  )
+         2           Al  tau(   2) = (  -0.1891726   1.1427338   0.9487106  )
+         3           K   tau(   3) = (   0.0000000   0.8624686   0.0000000  )
+         4           O   tau(   4) = (   0.1657818   0.8624686   1.5583210  )
+         5           O   tau(   5) = (  -0.5441271   0.8624686   0.3391003  )
+         6           O   tau(   6) = (  -0.1266411   1.2726758   1.5891374  )
+         7           O   tau(   7) = (  -0.1266411   0.4522614   1.5891374  )
+         8           O   tau(   8) = (  -0.2517042   1.2726758   0.3082838  )
+         9           O   tau(   9) = (  -0.2517042   0.4522614   0.3082838  )
+        10           O   tau(  10) = (  -0.3707575   0.3343924   1.1491787  )
+        11           O   tau(  11) = (  -0.3707575   1.3905447   1.1491787  )
+        12           O   tau(  12) = (  -0.0075878   0.3343924   0.7482426  )
+        13           O   tau(  13) = (  -0.0075878   1.3905447   0.7482426  )
+        14           O   tau(  14) = (  -0.2829375   0.8624686   1.1397348  )
+        15           O   tau(  15) = (  -0.0954077   0.8624686   0.7576865  )
+        16           Si  tau(  16) = (  -0.3654259   0.2946142   1.4538604  )
+        17           Si  tau(  17) = (  -0.3654259   1.4303229   1.4538604  )
+        18           Si  tau(  18) = (  -0.0129193   0.2946142   0.4435609  )
+        19           Si  tau(  19) = (  -0.0129193   1.4303229   0.4435609  )
+
+     Starting atomic positions in crystallographic axes:
+
+     site n.     atom                  positions (cryst. coord.)
+         1           Al  tau(   1) = (  0.3375215  0.3375215  0.5000000  )
+         2           Al  tau(   2) = (  0.6624785  0.6624785  0.5000000  )
+         3           K   tau(   3) = (  0.5000000  0.5000000  0.0000000  )
+         4           O   tau(   4) = (  0.9765106  0.0234894  0.8212836  )
+         5           O   tau(   5) = (  0.0234894  0.9765106  0.1787164  )
+         6           O   tau(   6) = (  0.9280424  0.5475775  0.8375248  )
+         7           O   tau(   7) = (  0.4524225  0.0719576  0.8375248  )
+         8           O   tau(   8) = (  0.5475775  0.9280424  0.1624752  )
+         9           O   tau(   9) = (  0.0719576  0.4524225  0.1624752  )
+        10           O   tau(  10) = (  0.0522461  0.3354693  0.6056529  )
+        11           O   tau(  11) = (  0.6645307  0.9477539  0.6056529  )
+        12           O   tau(  12) = (  0.3354693  0.0522461  0.3943471  )
+        13           O   tau(  13) = (  0.9477539  0.6645307  0.3943471  )
+        14           O   tau(  14) = (  0.4443253  0.5556747  0.6006757  )
+        15           O   tau(  15) = (  0.5556747  0.4443253  0.3993243  )
+        16           Si  tau(  16) = (  0.0952705  0.2463237  0.7662296  )
+        17           Si  tau(  17) = (  0.7536763  0.9047295  0.7662296  )
+        18           Si  tau(  18) = (  0.2463237  0.0952705  0.2337704  )
+        19           Si  tau(  19) = (  0.9047295  0.7536763  0.2337704  )
+
+     The point group  83 C_2h (2/m) is compatible with the Bravais lattice.
+
+     The rotation matrices with the order used inside thermo_pw are:
+
+      4 Sym. Ops., with inversion, found
+
+
+                          s                  frac. trans.
+
+      isym =  1     identity                                     
+
+ cryst.   s( 1) = (  1    0    0   )
+                  (  0    1    0   )
+                  (  0    0    1   )
+
+ cart.    s( 1) = (  1.000  0.000 -0.000 )
+                  (  0.000  1.000 -0.000 )
+                  (  0.000  0.000  1.000 )
+
+
+      isym =  2     180 deg rotation - cart. axis [0,1,0]        
+
+ cryst.   s( 2) = (  0    1    0   )
+                  (  1    0    0   )
+                  (  0    0   -1   )
+
+ cart.    s( 2) = ( -1.000  0.000  0.000 )
+                  (  0.000  1.000  0.000 )
+                  (  0.000  0.000 -1.000 )
+
+
+      isym =  3     inversion                                    
+
+ cryst.   s( 3) = ( -1    0    0   )
+                  (  0   -1    0   )
+                  (  0    0   -1   )
+
+ cart.    s( 3) = ( -1.000  0.000  0.000 )
+                  (  0.000 -1.000  0.000 )
+                  (  0.000  0.000 -1.000 )
+
+
+      isym =  4     inv. 180 deg rotation - cart. axis [0,1,0]   
+
+ cryst.   s( 4) = (  0   -1    0   )
+                  ( -1    0    0   )
+                  (  0    0    1   )
+
+ cart.    s( 4) = (  1.000  0.000 -0.000 )
+                  (  0.000 -1.000 -0.000 )
+                  (  0.000  0.000  1.000 )
+
+
+     point group C_2h (2/m) 
+     there are  4 classes
+     the character table:
+
+       E     C2    i     s_h  
+A_g    1.00  1.00  1.00  1.00
+B_g    1.00 -1.00  1.00 -1.00
+A_u    1.00  1.00 -1.00 -1.00
+B_u    1.00 -1.00 -1.00  1.00
+
+     the symmetry operations in each class and the name of the first element:
+
+     E        1
+          identity                                               
+     C2       2
+          180 deg rotation - cart. axis [0,1,0]                  
+     i        3
+          inversion                                              
+     s_h      4
+          inv. 180 deg rotation - cart. axis [0,1,0]             
+
+     Space group identification,   4 symmetries:
+
+     Bravais lattice -13  base centered monoclinic (b unique)     
+     Point group number  16 /  83  C_2h (2/m)
+
+     Nonsymmorphic operations not found: All fractional translations vanish
+     Symmetries of the point group in standard order
+
+        1       E   1
+        2      2y   3
+        3       i  33
+        4     i2y  35
+ 
+
+     Space group number   12
+
+     Space group C12/m1   (group number  12).
+     The origin coincides with the ITA tables.
+
+     The Laue class is C_2h (2/m) 
+
+     In this class the elastic tensor is
+
+     ( c11  c12  c13   .   c15   .  )
+     ( c12  c22  c23   .   c25   .  )
+     ( c13  c23  c33   .   c35   .  )
+     (  .    .    .   c44   .   c46 )
+     ( c15  c25  c35   .   c55   .  )
+     (  .    .    .   c46   .   c66 )
+
+     It requires all six strains.
+     for a total of 24 scf calculations
+
+     ----------------------------------------------------------------------
+     Ions are relaxed in each calculation
+     ----------------------------------------------------------------------
+
+     Total mass of this unit cell        397.3962 a.m.u.
+     Density of this solid                2829.98 kg/m^3         2.8300 g/cm^3
+     signal trapping enabled: kill the code with -SIGUSR1 to stop cleanly the simulation 
+
+  ----------------------------------------------------------------------------
+
+     Applying the following strain
+     (    -0.00750,     0.00000,     0.00000  )
+     (     0.00000,     0.00000,     0.00000  )
+     (     0.00000,     0.00000,     0.00000  )
+
+
+
+  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+     Doing work    1 /    24
+  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+     Current dimensions of program PWSCF are:
+     Max number of different atomic species (ntypx) = 10
+     Max number of k-points (npk) =  40000
+     Max angular momentum in pseudopotentials (lmaxx) =  4
+     Message from routine setup:
+     using ibrav=0 with symmetry is DISCOURAGED, use correct ibrav instead
+ 
+     K-points division:     npool     =       8
+     R & G space division:  proc/nbgrp/npool/nimage =       8
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+ 
+     Parallelization info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Min         399     198     57                34679    12244    1929
+     Max         401     199     58                34683    12249    1934
+     Sum        3197    1589    463               277437    97977   15463
+ 
+     Using Slab Decomposition
+ 
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =       9.8702  a.u.
+     unit-cell volume          =    1561.7690 (a.u.)^3
+     number of atoms/cell      =           19
+     number of atomic types    =            4
+     number of electrons       =       103.00
+     number of Kohn-Sham states=           65
+     kinetic-energy cutoff     =      60.0000  Ry
+     charge density cutoff     =     480.0000  Ry
+     scf convergence threshold =      1.0E-10
+     mixing beta               =       0.5000
+     number of iterations used =            8  plain     mixing
+     energy convergence thresh.=      1.0E-05
+     force convergence thresh. =      1.0E-04
+     Exchange-correlation= SLA  PW   PBX  PBC
+                           (   1   4   3   4   0   0   0)
+     nstep                     =          120
+
+
+     celldm(1)=   9.870210  celldm(2)=   1.724937  celldm(3)=   1.934775
+     celldm(4)=   0.000000  celldm(5)=  -0.195550  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   0.496250   0.862469   0.000000 )  
+               a(2) = (  -0.496250   0.862469   0.000000 )  
+               a(3) = (  -0.375508   0.000000   1.897421 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = (  1.007557  0.579731  0.199400 )  
+               b(2) = ( -1.007557  0.579731 -0.199400 )  
+               b(3) = (  0.000000  0.000000  0.527031 )  
+
+
+     PseudoPot. # 1 for Al read from file:
+     /home/seu_usuario/PSEUDO/Al.pbe-n-kjpaw_psl.1.0.0.UPF
+     MD5 check sum: 502b6b27b9c6270cab5dd1084b96fa6d
+     Pseudo is Projector augmented-wave + core cor, Zval =  3.0
+     Generated using &quot;atomic&quot; code by A. Dal Corso  v.6.3
+     Shape of augmentation charge: PSQ
+     Using radial grid of 1135 points,  6 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   2
+                l(6) =   2
+     Q(r) pseudized with 0 coefficients 
+
+
+     PseudoPot. # 2 for K  read from file:
+     /home/seu_usuario/PSEUDO/K.pbe-spn-kjpaw_psl.1.0.0.UPF
+     MD5 check sum: 34cc42130a09071ebe376fd42eb21491
+     Pseudo is Projector augmented-wave + core cor, Zval =  9.0
+     Generated using &quot;atomic&quot; code by A. Dal Corso  v.6.2.2
+     Shape of augmentation charge: PSQ
+     Using radial grid of 1165 points,  6 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   2
+                l(6) =   2
+     Q(r) pseudized with 0 coefficients 
+
+
+     PseudoPot. # 3 for O  read from file:
+     /home/seu_usuario/PSEUDO/O.pbe-n-kjpaw_psl.1.0.0.UPF
+     MD5 check sum: e99d9cef9b487d1ca56f5b95ecd0fd7a
+     Pseudo is Projector augmented-wave + core cor, Zval =  6.0
+     Generated using &quot;atomic&quot; code by A. Dal Corso  v.6.3
+     Shape of augmentation charge: PSQ
+     Using radial grid of 1095 points,  4 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+     Q(r) pseudized with 0 coefficients 
+
+
+     PseudoPot. # 4 for Si read from file:
+     /home/seu_usuario/PSEUDO/Si.pbe-n-kjpaw_psl.1.0.0.UPF
+     MD5 check sum: c39c59da582df4a0d9f10159256ea34e
+     Pseudo is Projector augmented-wave + core cor, Zval =  4.0
+     Generated using &quot;atomic&quot; code by A. Dal Corso  v.6.3
+     Shape of augmentation charge: PSQ
+     Using radial grid of 1141 points,  6 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   2
+                l(6) =   2
+     Q(r) pseudized with 0 coefficients 
+
+
+     atomic species   valence    mass     pseudopotential
+        Al             3.00    26.98154     Al( 1.00)
+        K              9.00    39.09830     K ( 1.00)
+        O              6.00    15.99940     O ( 1.00)
+        Si             4.00    28.08550     Si( 1.00)
+
+      4 Sym. Ops., with inversion, found
+
+
+
+   Cartesian axes
+
+     site n.     atom                  positions (alat units)
+         1           Al  tau(   1) = (  -0.1877538   0.5822033   0.9487106  )
+         2           Al  tau(   2) = (  -0.1877538   1.1427338   0.9487106  )
+         3           K   tau(   3) = (   0.0000000   0.8624686   0.0000000  )
+         4           O   tau(   4) = (   0.1645385   0.8624686   1.5583210  )
+         5           O   tau(   5) = (  -0.5400461   0.8624686   0.3391003  )
+         6           O   tau(   6) = (  -0.1256913   1.2726758   1.5891374  )
+         7           O   tau(   7) = (  -0.1256913   0.4522614   1.5891374  )
+         8           O   tau(   8) = (  -0.2498164   1.2726758   0.3082838  )
+         9           O   tau(   9) = (  -0.2498164   0.4522614   0.3082838  )
+        10           O   tau(  10) = (  -0.3679768   0.3343924   1.1491787  )
+        11           O   tau(  11) = (  -0.3679768   1.3905447   1.1491787  )
+        12           O   tau(  12) = (  -0.0075309   0.3343924   0.7482426  )
+        13           O   tau(  13) = (  -0.0075309   1.3905447   0.7482426  )
+        14           O   tau(  14) = (  -0.2808155   0.8624686   1.1397348  )
+        15           O   tau(  15) = (  -0.0946922   0.8624686   0.7576865  )
+        16           Si  tau(  16) = (  -0.3626852   0.2946142   1.4538604  )
+        17           Si  tau(  17) = (  -0.3626852   1.4303229   1.4538604  )
+        18           Si  tau(  18) = (  -0.0128224   0.2946142   0.4435609  )
+        19           Si  tau(  19) = (  -0.0128224   1.4303229   0.4435609  )
+
+     --------------------------------------------
+     DFT-D3 Dispersion Correction (3-body terms):
+     --------------------------------------------
+       Reference C6 values for interpolation: 
+
+         atom   Coordination number   C6
+         O          0.000            31.01
+         O          0.993            25.63
+         O          1.989            20.74
+         Al         0.000          1081.08
+         Al         0.965           875.51
+         Al         1.931           513.50
+         Al         2.915           307.19
+         Si         0.000           635.71
+         Si         0.951           540.53
+         Si         1.944           466.25
+         Si         2.941           443.01
+         Si         3.868           299.55
+         K          0.000          9967.00
+         K          0.977           676.04
+
+       Values used:
+
+         atom   Coordination number  R0_AB[au]  C6      C8
+         Al         8.374            3.789    307.19  29441.29
+         Al         8.374            3.789    307.19  29441.29
+         K         14.170            4.007    676.04 129074.98
+         O          3.149            2.345     20.74    418.58
+         O          3.149            2.345     20.74    418.58
+         O          3.358            2.345     20.74    418.58
+         O          3.358            2.345     20.74    418.58
+         O          3.358            2.345     20.74    418.58
+         O          3.358            2.345     20.74    418.58
+         O          2.990            2.345     20.74    418.58
+         O          2.990            2.345     20.74    418.58
+         O          2.990            2.345     20.74    418.58
+         O          2.990            2.345     20.74    418.58
+         O          2.093            2.345     20.78    419.32
+         O          2.093            2.345     20.78    419.32
+         Si         6.524            3.583    299.55  21425.58
+         Si         6.524            3.583    299.55  21425.58
+         Si         6.524            3.583    299.55  21425.58
+         Si         6.524            3.583    299.55  21425.58
+
+         Molecular C6 ( Ry / a.u.^6 ) =     32370.89
+
+
+     number of k points=   141  Gaussian smearing, width (Ry)=  0.0100
+
+     Number of k-points >= 100: set verbosity='high' to print them.
+
+     Dense  grid:   277437 G-vectors     FFT dimensions: (  72,  72, 135)
+
+     Smooth grid:    97977 G-vectors     FFT dimensions: (  50,  50,  96)
+
+     Estimated max dynamical RAM per process >      79.43 MB
+
+     Estimated total dynamical RAM >       4.50 GB
+
+     Initial potential from superposition of free atoms
+
+     starting charge     102.9743, renormalised to     103.0000
+     Starting wfcs are   80 randomized atomic wfcs
+     Checking if some PAW data can be deallocated... 
+
+     total cpu time spent up to now is        5.2 secs
+
+     Self-consistent Calculation
+
+     iteration #  1     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  1.00E-02,  avg # of iterations =  5.3
+
+     total cpu time spent up to now is       12.4 secs
+
+     total energy              =    -878.42184880 Ry
+     estimated scf accuracy    <       5.17252957 Ry
+
+     iteration #  2     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  5.02E-03,  avg # of iterations =  4.7
+
+     total cpu time spent up to now is       19.8 secs
+
+     total energy              =    -880.57351855 Ry
+     estimated scf accuracy    <       0.28673927 Ry
+
+     iteration #  3     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  2.78E-04,  avg # of iterations = 17.6
+
+     total cpu time spent up to now is       36.8 secs
+
+     total energy              =    -880.94342970 Ry
+     estimated scf accuracy    <       0.38519967 Ry
+
+     iteration #  4     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  2.78E-04,  avg # of iterations =  2.8
+
+     total cpu time spent up to now is       43.3 secs
+
+     total energy              =    -880.96977559 Ry
+     estimated scf accuracy    <       0.04882111 Ry
+
+     iteration #  5     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     c_bands:  1 eigenvalues not converged
+     c_bands:  2 eigenvalues not converged
+     c_bands:  2 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     c_bands:  2 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     ethr =  4.74E-05,  avg # of iterations = 18.4
+
+     total cpu time spent up to now is       62.3 secs
+
+     total energy              =    -881.00154479 Ry
+     estimated scf accuracy    <       0.18520287 Ry
+
+     iteration #  6     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  4.74E-05,  avg # of iterations =  4.7
+
+     total cpu time spent up to now is       70.4 secs
+
+     total energy              =    -881.00840161 Ry
+     estimated scf accuracy    <       0.02389753 Ry
+
+     iteration #  7     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  2.32E-05,  avg # of iterations =  6.3
+
+     total cpu time spent up to now is       80.2 secs
+
+     total energy              =    -881.02250719 Ry
+     estimated scf accuracy    <       0.00137785 Ry
+
+     iteration #  8     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     c_bands:  1 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     c_bands:  2 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     c_bands:  3 eigenvalues not converged
+     c_bands:  3 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     c_bands:  2 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     c_bands:  1 eigenvalues not converged
+     ethr =  1.34E-06,  avg # of iterations = 19.2
+
+     total cpu time spent up to now is       95.0 secs
+
+     total energy              =    -881.02353081 Ry
+     estimated scf accuracy    <       0.00021304 Ry
+
+     iteration #  9     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     c_bands:  1 eigenvalues not converged
+     ethr =  2.07E-07,  avg # of iterations =  8.2
+
+     total cpu time spent up to now is      106.5 secs
+
+     total energy              =    -881.02368329 Ry
+     estimated scf accuracy    <       0.00006832 Ry
+
+     iteration # 10     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  6.63E-08,  avg # of iterations =  3.0
+
+     total cpu time spent up to now is      113.1 secs
+
+     total energy              =    -881.02369017 Ry
+     estimated scf accuracy    <       0.00000774 Ry
+
+     iteration # 11     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  7.52E-09,  avg # of iterations =  5.7
+
+     total cpu time spent up to now is      122.7 secs
+
+     total energy              =    -881.02369795 Ry
+     estimated scf accuracy    <       0.00000090 Ry
+
+     iteration # 12     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  8.69E-10,  avg # of iterations =  4.9
+
+     total cpu time spent up to now is      131.0 secs
+
+     total energy              =    -881.02369842 Ry
+     estimated scf accuracy    <       0.00000015 Ry
+
+     iteration # 13     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  1.45E-10,  avg # of iterations =  4.7
+
+     total cpu time spent up to now is      139.5 secs
+
+     total energy              =    -881.02369849 Ry
+     estimated scf accuracy    <          6.2E-09 Ry
+
+     iteration # 14     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  6.03E-12,  avg # of iterations =  8.4
+
+     total cpu time spent up to now is      153.5 secs
+
+     total energy              =    -881.02369851 Ry
+     estimated scf accuracy    <          7.2E-09 Ry
+
+     iteration # 15     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  6.03E-12,  avg # of iterations =  2.0
+
+     total cpu time spent up to now is      158.9 secs
+
+     total energy              =    -881.02369851 Ry
+     estimated scf accuracy    <          1.0E-09 Ry
+
+     iteration # 16     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  1.02E-12,  avg # of iterations =  5.6
+
+     total cpu time spent up to now is      168.1 secs
+
+     total energy              =    -881.02369851 Ry
+     estimated scf accuracy    <          8.2E-10 Ry
+
+     iteration # 17     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  7.93E-13,  avg # of iterations =  2.0
+
+     total cpu time spent up to now is      173.4 secs
+
+     total energy              =    -881.02369851 Ry
+     estimated scf accuracy    <          2.6E-10 Ry
+
+     iteration # 18     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  2.56E-13,  avg # of iterations =  4.1
+
+     total cpu time spent up to now is      181.0 secs
+
+     End of self-consistent calculation
+
+     Number of k-points >= 100: set verbosity='high' to print the bands.
+
+     the Fermi energy is     5.3588 ev
+
+!    total energy              =    -881.02369851 Ry
+     total all-electron energy =     -6304.094112 Ry
+     estimated scf accuracy    <          1.3E-11 Ry
+     smearing contrib. (-TS)   =      -0.00556507 Ry
+     internal energy E=F+TS    =    -881.01813343 Ry
+
+     The total energy is F=E-TS. E is the sum of the following terms:
+     one-electron contribution =    -192.15839638 Ry
+     hartree contribution      =     157.75177531 Ry
+     xc contribution           =    -132.86672736 Ry
+     ewald contribution        =    -331.63479706 Ry
+     DFT-D3 Dispersion         =      -0.15823295 Ry
+     one-center paw contrib.   =    -381.95175500 Ry
+
+     convergence has been achieved in  18 iterations
+
+     Forces acting on atoms (cartesian axes, Ry/au):
+
+     atom    1 type  1   force =    -0.00000000    0.00203988    0.00000000
+     atom    2 type  1   force =    -0.00000000   -0.00203988   -0.00000000
+     atom    3 type  2   force =    -0.00000000   -0.00000000   -0.00000000
+     atom    4 type  3   force =     0.00080667   -0.00000000    0.00001318
+     atom    5 type  3   force =    -0.00080667    0.00000000   -0.00001318
+     atom    6 type  3   force =    -0.00213580   -0.00040575    0.00533895
+     atom    7 type  3   force =    -0.00213580    0.00040575    0.00533895
+     atom    8 type  3   force =     0.00213580   -0.00040575   -0.00533895
+     atom    9 type  3   force =     0.00213580    0.00040575   -0.00533895
+     atom   10 type  3   force =     0.00048865   -0.00079407    0.00141521
+     atom   11 type  3   force =     0.00048865    0.00079407    0.00141521
+     atom   12 type  3   force =    -0.00048865   -0.00079407   -0.00141521
+     atom   13 type  3   force =    -0.00048865    0.00079407   -0.00141521
+     atom   14 type  3   force =    -0.00159562   -0.00000000    0.00178534
+     atom   15 type  3   force =     0.00159562   -0.00000000   -0.00178534
+     atom   16 type  4   force =     0.00087590   -0.00680274   -0.00535418
+     atom   17 type  4   force =     0.00087590    0.00680274   -0.00535418
+     atom   18 type  4   force =    -0.00087590   -0.00680274    0.00535418
+     atom   19 type  4   force =    -0.00087590    0.00680274    0.00535418
+
+     Total force =     0.021641     Total SCF correction =     0.000009
+
+
+     Computing stress (Cartesian axis) and pressure
+
+          total   stress  (Ry/bohr**3)                   (kbar)     P=       12.18
+   0.00016649   0.00000000  -0.00000584           24.49        0.00       -0.86
+   0.00000000   0.00004996  -0.00000000            0.00        7.35       -0.00
+  -0.00000584   0.00000000   0.00003203           -0.86        0.00        4.71
+
+
+                    ----------------------------------------
+
+
+     Elastic constant     1    1
+
+          strain       stress (kbar)
+     -0.0075000000     14.6124710950
+     -0.0025000000      4.4706147883
+      0.0025000000     -5.7467814971
+      0.0075000000    -16.0544582576
+
+     Polynomial coefficients
+     a1= -0.426715095446E-05
+     a2= -0.138973019011E-01
+     a3= -0.112722453554E-01
+
+                    ----------------------------------------
+
+
+     Elastic constant     2    1
+
+          strain       stress (kbar)
+     -0.0075000000      4.2977242903
+     -0.0025000000      1.0183965591
+      0.0025000000     -2.4134552983
+      0.0075000000     -5.9343327522
+
+     Polynomial coefficients
+     a1= -0.463908193363E-05
+     a2= -0.463995170487E-02
+     a3= -0.164202164357E-01
+
+                    ----------------------------------------
+
+
+     Elastic constant     3    1
+
+          strain       stress (kbar)
+     -0.0075000000      1.5208832372
+     -0.0025000000      0.5481236476
+      0.0025000000     -0.2574887423
+      0.0075000000     -1.1058542676
+
+     Polynomial coefficients
+     a1=  0.934997112524E-06
+     a2= -0.118090075394E-02
+     a3=  0.845613663637E-02
+
+                    ----------------------------------------
+
+
+     Elastic constant     2    2
+
+          strain       stress (kbar)
+     -0.0075000000     17.4350500181
+     -0.0025000000      5.4295866222
+      0.0025000000     -6.8004826630
+      0.0075000000    -19.1135079161
+
+     Polynomial coefficients
+     a1= -0.452890825506E-05
+     a2= -0.165698892717E-01
+     a3= -0.209076301372E-01
+
+                    ----------------------------------------
+
+
+     Elastic constant     1    2
+
+          strain       stress (kbar)
+     -0.0075000000      4.2625046909
+     -0.0025000000      1.0432755020
+      0.0025000000     -2.3152813853
+      0.0075000000     -5.8829003259
+
+     Polynomial coefficients
+     a1= -0.417544104204E-05
+     a2= -0.459464381327E-02
+     a3= -0.236830539930E-01
+
+                    ----------------------------------------
+
+
+     Elastic constant     3    2
+
+          strain       stress (kbar)
+     -0.0075000000      1.5972589916
+     -0.0025000000      0.5970458644
+      0.0025000000     -0.3399327615
+      0.0075000000     -1.2499782221
+
+     Polynomial coefficients
+     a1=  0.835600466978E-06
+     a2= -0.128869653787E-02
+     a3=  0.612947340337E-02
+
+                    ----------------------------------------
+
+
+     Elastic constant     3    3
+
+          strain       stress (kbar)
+     -0.0075000000      5.6062983690
+     -0.0025000000      1.9660942202
+      0.0025000000     -1.6171344542
+      0.0075000000     -4.7828171529
+
+     Polynomial coefficients
+     a1=  0.984481935286E-06
+     a2= -0.472459218929E-02
+     a3=  0.322573125964E-01
+
+                    ----------------------------------------
+
+
+     Elastic constant     1    3
+
+          strain       stress (kbar)
+     -0.0075000000      0.7071816031
+     -0.0025000000     -0.1938620584
+      0.0025000000     -1.0627391792
+      0.0075000000     -1.8500604855
+
+     Polynomial coefficients
+     a1= -0.431941760636E-05
+     a2= -0.116115683766E-02
+     a3=  0.773068859142E-02
+
+                    ----------------------------------------
+
+
+     Elastic constant     2    3
+
+          strain       stress (kbar)
+     -0.0075000000      0.8658374531
+     -0.0025000000     -0.1656915397
+      0.0025000000     -1.1562672554
+      0.0075000000     -2.0736895043
+
+     Polynomial coefficients
+     a1= -0.454172674326E-05
+     a2= -0.133362582571E-02
+     a3=  0.775681880024E-02
+
+                    ----------------------------------------
+
+
+     Elastic constant     6    6
+
+          strain       stress (kbar)
+     -0.0075000000     10.4769681562
+     -0.0025000000      3.4721574710
+      0.0025000000     -3.4721510150
+      0.0075000000    -10.4769641861
+
+     Polynomial coefficients
+     a1=  0.229998480290E-10
+     a2= -0.949064522215E-02
+     a3= -0.168988944840E-06
+
+                    ----------------------------------------
+
+
+     Elastic constant     5    5
+
+          strain       stress (kbar)
+     -0.0075000000      3.2711719801
+     -0.0025000000      1.9975506210
+      0.0025000000      0.8012986231
+      0.0075000000     -0.4472662759
+
+     Polynomial coefficients
+     a1=  0.950244959393E-05
+     a2= -0.167928488850E-02
+     a3=  0.170330353871E-02
+
+                    ----------------------------------------
+
+
+     Elastic constant     4    4
+
+          strain       stress (kbar)
+     -0.0075000000      2.2641965274
+     -0.0025000000      0.8174713208
+      0.0025000000     -0.8173833890
+      0.0075000000     -2.2639531391
+
+     Polynomial coefficients
+     a1=  0.232825880701E-09
+     a2= -0.206917447939E-02
+     a3=  0.105677218330E-04
+
+                    ----------------------------------------
+
+
+     Elastic constant     1    5
+
+          strain       stress (kbar)
+     -0.0075000000      0.0723855670
+     -0.0025000000     -0.3758927621
+      0.0025000000     -0.8894986906
+      0.0075000000     -1.0528801546
+
+     Polynomial coefficients
+     a1= -0.442202123232E-05
+     a2= -0.528792497652E-03
+     a3=  0.193668952883E-01
+
+                    ----------------------------------------
+
+
+     Elastic constant     2    5
+
+          strain       stress (kbar)
+     -0.0075000000     -0.6465607097
+     -0.0025000000     -0.6560336602
+      0.0025000000     -0.7110356247
+      0.0075000000     -0.5255752570
+
+     Polynomial coefficients
+     a1= -0.472939467510E-05
+     a2=  0.418686284703E-04
+     a3=  0.132512976597E-01
+
+                    ----------------------------------------
+
+
+     Elastic constant     3    5
+
+          strain       stress (kbar)
+     -0.0075000000      0.4159990498
+     -0.0025000000      0.3196639108
+      0.0025000000     -0.0093104880
+      0.0075000000     -0.0088227927
+
+     Polynomial coefficients
+     a1=  0.101373307971E-05
+     a2= -0.217999261847E-03
+     a3=  0.658188250910E-02
+
+                    ----------------------------------------
+
+
+     Elastic constant     6    4
+
+          strain       stress (kbar)
+     -0.0075000000     -0.1263642838
+     -0.0025000000     -0.0401422197
+      0.0025000000      0.0401761828
+      0.0075000000      0.1263851025
+
+     Polynomial coefficients
+     a1=  0.121022781447E-09
+     a2=  0.114009192594E-03
+     a3= -0.893539134647E-06
+
+                    ----------------------------------------
+
+
+     Elastic constant     5    1
+
+          strain       stress (kbar)
+     -0.0075000000      1.6768566223
+     -0.0025000000      1.4506106345
+      0.0025000000      1.3055712251
+      0.0075000000      1.1342089424
+
+     Polynomial coefficients
+     a1=  0.934475350848E-05
+     a2= -0.241049794829E-03
+     a3=  0.373091844322E-02
+
+                    ----------------------------------------
+
+
+     Elastic constant     5    2
+
+          strain       stress (kbar)
+     -0.0075000000      1.3283165577
+     -0.0025000000      1.3279318347
+      0.0025000000      1.3842068651
+      0.0075000000      1.4334223439
+
+     Polynomial coefficients
+     a1=  0.919729863338E-05
+     a2=  0.505206744555E-04
+     a3=  0.337175318891E-02
+
+                    ----------------------------------------
+
+
+     Elastic constant     5    3
+
+          strain       stress (kbar)
+     -0.0075000000      1.5008467844
+     -0.0025000000      1.3760429138
+      0.0025000000      1.3265707412
+      0.0075000000      1.2000345796
+
+     Polynomial coefficients
+     a1=  0.918673311344E-05
+     a2= -0.129418888428E-03
+     a3= -0.117758741328E-03
+
+                    ----------------------------------------
+
+
+     Elastic constant     4    6
+
+          strain       stress (kbar)
+     -0.0075000000     -0.1073179203
+     -0.0025000000     -0.0283548569
+      0.0025000000      0.0282316484
+      0.0075000000      0.1073135543
+
+     Polynomial coefficients
+     a1= -0.469269500744E-09
+     a2=  0.952354516126E-04
+     a3=  0.807875512554E-05
+
+                    ----------------------------------------
+
+ 
+     Elastic constants C_ij (kbar) 
+    i j=        1           2           3           4           5           6
+    1  2044.36369   675.89544   170.81207     0.00000    38.89403     0.00000
+    2   682.56046  2437.51486   196.18313     0.00000    -3.07954     0.00000
+    3   173.71650   189.57381   695.01150     0.00000    16.03440     0.00000
+    4     0.00000     0.00000     0.00000   152.19304     0.00000    -7.00481
+    5    35.45965    -7.43185    19.03818     0.00000   123.51567     0.00000
+    6     0.00000     0.00000     0.00000    -8.38567     0.00000   698.06106
+
+     1 bar = 10^5 Pa; 10 kbar = 1 GPa; 1 atm = 1.01325 bar; 1 Pa = 1 N/m^2
+     1 Pa = 10 dyn/cm^2; 1 Mbar = 10^11 Pa
+     1 torr = 1 mm Hg = 1/760 bar = 7.5006 x 10^-3 Pa
+
+
+                    ----------------------------------------
+
+ 
+     Elastic compliances  S_ij (1/Mbar) 
+    i j=        1           2           3           4           5           6
+    1     0.54818    -0.14558    -0.08912     0.00000    -0.16468     0.00000
+    2    -0.14616     0.45841    -0.09539     0.00000     0.06984     0.00000
+    3    -0.09365    -0.09057     1.49197     0.00000    -0.16645     0.00000
+    4     0.00000     0.00000     0.00000     6.57424     0.00000     0.06597
+    5    -0.15174     0.08334    -0.21012     0.00000     8.17327     0.00000
+    6     0.00000     0.00000     0.00000     0.07897     0.00000     1.43333
+
+     1/Mbar = 1/10^{11} Pa; 1 Pa = 1 N/m^2
+
+                    ----------------------------------------
+
+
+     Voigt approximation:
+     Bulk modulus  B =    806.96348 kbar
+     Young modulus E =   1181.50715 kbar
+     Shear modulus G =    470.35391 kbar
+     Poisson Ratio n =      0.25598
+
+     Reuss approximation:
+     Bulk modulus  B =    543.95505 kbar
+     Young modulus E =    651.71036 kbar
+     Shear modulus G =    250.59666 kbar
+     Poisson Ratio n =      0.30032
+
+     Voigt-Reuss-Hill average of the two approximations:
+     Bulk modulus  B =    675.45927 kbar
+     Young modulus E =    916.60875 kbar
+     Shear modulus G =    360.47529 kbar
+     Poisson Ratio n =      0.27139
+
+     Voigt-Reuss-Hill average; sound velocities:
+
+     Compressional V_P =     6391.530 m/s
+     Bulk          V_B =     4885.489 m/s
+     Shear         V_G =     3568.997 m/s
+
+     The approximate Debye temperature is      506.888 K
+
+                    ----------------------------------------
+
+     Average Debye sound velocity =     3544.333 m/s
+
+     Debye temperature =      457.482 K
+
+  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+     Computing the thermodynamic properties from elastic constants
+     Writing on file therm_files/output_therm.dat_debye.g1
+  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+ 
+     THERMO_PW    :     16h59m CPU     19h 4m WALL
+
+ 
+   This run was terminated on:  19: 8:34  25Nov2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

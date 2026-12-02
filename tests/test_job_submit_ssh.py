@@ -17,6 +17,7 @@ import pytest
 
 from qe_studio.core.config import parse_config
 from qe_studio.core.remote import actions
+from qe_studio.core.remote import submit as submit_module
 from qe_studio.core.remote.submit import SubmitPlan, Submitted, plan_submit, submit
 from qe_studio.core.remote.submit_log import read_log
 from qe_studio.core.sync.askpass import SECRET_ENV
@@ -30,6 +31,12 @@ with open({record!r}, "w") as f:
     json.dump({{"cwd": os.getcwd(), "args": sys.argv[1:]}}, f)
 print('Your job 1 ("teste") has been submitted')
 """
+
+
+@pytest.fixture(autouse=True)
+def no_history(monkeypatch):
+    """The run history (spec 118) has tests of its own: here it is written nowhere."""
+    monkeypatch.setattr(submit_module, "record_submission", lambda *_args: "")
 
 
 @pytest.fixture

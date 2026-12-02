@@ -93,6 +93,7 @@ class FileActions(NamedTuple):
     structure: bool  # a pw.x input: "Visualização 3D" (spec 43)
     xcrysden: str | None = None  # the XCrySDen option that opens it (--pwi / --pwo, spec 45)
     scf_input: bool = False  # a pw.x input with calculation 'scf': "Gerar CIF" (spec 74)
+    thermo_output: bool = False  # a thermo_pw output: "Salvar resumo" (spec 110)
 
 
 def app_icon(app: DesktopApp) -> QIcon:
@@ -106,11 +107,12 @@ class ItemActions(QObject):
     rename_requested = pyqtSignal(Path)
     plot_file_requested = pyqtSignal(Path, str)  # file, kind of the module that plots it
     summary_requested = pyqtSignal(Path)  # "Resumo" of a QE output (spec 12)
+    save_summary_requested = pyqtSignal(Path)  # "Salvar resumo" of a thermo_pw output (spec 110)
     compare_requested = pyqtSignal(Path, Path)  # "Comparar" of two QE inputs (spec 16 R5.5)
     bands_dos_requested = pyqtSignal(Path, Path)  # bands folder, DOS folder (spec 22)
     scf_from_relax_requested = pyqtSignal(Path)  # "Gerar SCF convergido" of an output (spec 24)
     favorite_toggled = pyqtSignal(Path, bool)  # folder, now a favorite (spec 16 R4.1)
-    push_requested = pyqtSignal(Path)  # "Enviar ao cluster" of a folder (spec 27)
+    push_requested = pyqtSignal(list)  # "Enviar ao cluster" of a folder or files (specs 27, 117)
     structure_requested = pyqtSignal(Path)  # "Visualização 3D" of a pw.x input (spec 43)
     cif_requested = pyqtSignal(Path)  # "Gerar CIF" of an SCF input (spec 74)
     adsorption_requested = pyqtSignal(list)  # "Calcular adsorção…" of SCF outputs (spec 78)
@@ -125,9 +127,9 @@ class ItemActions(QObject):
         self.window = window
         self.service = service
         self.is_favorite = is_favorite
-        # "Enviar ao cluster" of a path: None hides it, "" enables it, else why it is disabled.
-        # The sync coordinator sets it (SyncCoordinator.bind_menu); without it there is no item.
-        self.push_state: Callable[[Path], str | None] = lambda path: None
+        # "Enviar ao cluster" of the selected paths: None hides it, "" enables it, else why it is
+        # disabled. The sync coordinator sets it (SyncCoordinator.bind_menu); without it, no item.
+        self.push_state: Callable[[list[Path]], str | None] = lambda paths: None
         # ``paths.xcrysden_path`` as it is now, read at every menu so a config reload applies at
         # once (spec 45). ``Structure3DController.for_window`` sets it: ``main_window.py`` is full.
         self.xcrysden_path: Callable[[], str | None] = lambda: None
@@ -150,12 +152,13 @@ class ItemActions(QObject):
                 can_rename=can_rename,
                 plot_kind=actions.plot_kind,
                 summary=actions.is_output,
+                thermo=actions.thermo_output,
                 structure=actions.structure,
                 xcrysden=actions.xcrysden,
                 cif=actions.scf_input,
                 favorite=favorite,
                 scf=self.scf_state(path),
-                push=self.push_state(path),
+                push=self.push_state([path]),
             )
         else:
             menu = self.multi_menu(paths)
@@ -178,6 +181,7 @@ class ItemActions(QObject):
             sniff.kind is FileKind.PW_IN,
             option_for(sniff.kind),
             sniff.kind is FileKind.PW_IN and sniff.calculation == "scf",
+            sniff.kind is FileKind.THERMO_OUT,
         )
 
     def scf_state(self, path: Path) -> str | None:
@@ -199,18 +203,22 @@ class ItemActions(QObject):
         structure: bool = False,
         xcrysden: str | None = None,
         cif: bool = False,
+        thermo: bool = False,
     ) -> QMenu:
         """``plot_kind``: the module that plots this file alone (spec 9); ``summary``: it is a QE
         output (spec 12); ``structure``: a pw.x input, "Visualização 3D" (spec 43); ``xcrysden``: the
         option XCrySDen opens it with, None hides the item (spec 45); ``scf``: see ``scf_state``
-        (spec 24); ``cif``: an SCF input, "Gerar CIF" (spec 74). They go on top, apart from the actions every item has. ``favorite``: for a folder,
-        whether it is one already (spec 16 R4.1); None for files. ``push``: see ``push_state``
-        (spec 27)."""
+        (spec 24); ``cif``: an SCF input, "Gerar CIF" (spec 74); ``thermo``: a thermo_pw output,
+        "Salvar resumo" (spec 110). They go on top, apart from the actions every item has.
+        ``favorite``: for a folder, whether it is one already (spec 16 R4.1); None for files.
+        ``push``: see ``push_state`` (spec 27)."""
         menu = QMenu(self.window)
         if plot_kind is not None:
             add_action(menu, _("Plotar"), lambda: self.plot_file_requested.emit(path, plot_kind))
         if summary:
             add_action(menu, _("Resumo"), lambda: self.summary_requested.emit(path))
+        if thermo:
+            add_action(menu, _("Salvar resumo"), lambda: self.save_summary_requested.emit(path))
         if structure:
             add_action(menu, _("Visualização 3D"), lambda: self.structure_requested.emit(path))
         if cif:
@@ -246,7 +254,7 @@ class ItemActions(QObject):
             add_action(
                 menu,
                 _("Enviar ao cluster"),
-                lambda: self.push_requested.emit(path),
+                lambda: self.push_requested.emit([path]),
                 enabled=not push,
                 tooltip=push,
             )
@@ -266,6 +274,15 @@ class ItemActions(QObject):
         menu.addSeparator()
         add_action(menu, _("Abrir local de origem"), lambda: self.reveal_all(paths))
         add_action(menu, _("Copiar"), lambda: self.copy_all(paths))
+        if (push := self.push_state(paths)) is not None:  # files of one folder (spec 117)
+            add_action(
+                menu,
+                _("Enviar ao cluster"),
+                lambda: self.push_requested.emit(list(paths)),
+                enabled=not push,
+                tooltip=push,
+            )
+            menu.setToolTipsVisible(True)
         pair = self.input_pair(paths)
         if pair is not None:
             add_action(menu, _("Comparar"), lambda: self.compare_requested.emit(*pair))

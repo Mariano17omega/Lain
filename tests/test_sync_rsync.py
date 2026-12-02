@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from qe_studio.core.config import parse_config
+from qe_studio.core.project.metadata_dir import METADATA_EXCLUDE
 from qe_studio.core.project.project_data import PROJECT_DATA_EXCLUDE
 from qe_studio.core.remote.failure import classify_failure
 from qe_studio.core.remote.scratch import SCRATCH_EXCLUDE
@@ -34,6 +35,8 @@ from qe_studio.core.sync.rsync import (
     transfer_command,
 )
 from qe_studio.core.sync.rsync_errors import (
+    SSH_FAILED,
+    STREAM_ERROR,
     cause_line,
     dry_run_gaps,
     explain_failure,
@@ -277,6 +280,13 @@ def test_parse_progress():
             "bash: rsync: command not found\nrsync: connection unexpectedly closed (0 bytes)",
             "rsync não está instalado",
         ),  # the real cause wins over rsync's last words
+        (  # ssh refused the login and had not exited yet when rsync looked: 12, not 255
+            12,
+            "me@h: Permission denied (publickey,password).\n"
+            "rsync: connection unexpectedly closed (0 bytes received so far) [Receiver]\n"
+            "rsync error: error in rsync protocol data stream (code 12)",
+            "Autenticação recusada",
+        ),
         (127, "sh: 1: rsync: not found", "rsync não está instalado"),  # dash
         (127, "rsync: Command not found.", "rsync não está instalado"),  # csh
         (12, "something odd\n", "código 12: something odd"),
@@ -323,12 +333,51 @@ def test_cause_line(stderr, lines):
         (255, "Host key verification failed.\nme@h: Permission denied", False),  # first cause wins
         (255, "ssh: connect to host h port 22: Connection timed out", False),
         (255, "", False),
+        (  # rsync's stream error with ssh's own refusal: the same login refused, by timing
+            12,
+            "me@h: Permission denied (publickey,keyboard-interactive).\n"
+            "rsync: connection unexpectedly closed (0 bytes received so far) [Receiver]",
+            True,
+        ),
+        (  # ... but a file rsync could not read is not, with that code either
+            12,
+            'rsync: [sender] opendir "/x" failed: Permission denied (13)\n'
+            "rsync: connection unexpectedly closed (0 bytes received so far) [Receiver]",
+            False,
+        ),
+        (12, "me@h: Permission denied\nrsync: connection unexpectedly closed", False),
         (23, 'rsync: [sender] opendir "/x" failed: Permission denied (13)', False),
         (11, 'rsync: mkstemp "/l/.a.XXXXXX" failed: Permission denied (13)', False),
     ],
 )
 def test_is_auth_failure(code, stderr, auth):
     assert is_auth_failure(code, stderr) is auth
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in for ssh is a POSIX shell script")
+@pytest.mark.parametrize("lingers", [False, True])
+def test_a_refused_login_is_one_verdict_whatever_code_rsync_ends_with(tmp_path, lingers):
+    """rsync collects ssh's exit code 255 only when ssh is already gone as the stream closes, and
+    ends with 12 otherwise (a busy machine): the verdict and the words are the same (real rsync)."""
+    ssh = tmp_path / "ssh_refusing.sh"
+    ssh.write_text(
+        "#!/bin/sh\n"
+        'echo "me@127.0.0.1: Permission denied (publickey,password)." >&2\n'
+        + ("exec 1>&- 0<&-\nsleep 0.4\n" if lingers else "")  # closes its stream, exits later
+        + "exit 255\n"
+    )
+    ssh.chmod(0o755)
+    done = subprocess.run(
+        ["rsync", "-e", str(ssh), "me@127.0.0.1:/nowhere/", str(tmp_path / "dst") + "/"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert done.returncode in (SSH_FAILED, STREAM_ERROR), done.stderr
+    assert is_auth_failure(done.returncode, done.stderr)
+    assert not is_connection_failure(done.returncode, done.stderr)
+    assert "Autenticação recusada" in explain_failure(done.returncode, done.stderr)
 
 
 def test_remote_dir_for(tmp_path):
@@ -511,6 +560,7 @@ def test_the_settings_folder_is_excluded_even_with_empty_lists():
             f"--exclude={PROJECT_DATA_EXCLUDE}",
             f"--exclude={SCRATCH_EXCLUDE}",
             f"--exclude={TRASH_EXCLUDE}",
+            f"--exclude={METADATA_EXCLUDE}",
         ]
     assert PROJECT_DATA_EXCLUDE == ".lain/"
 
@@ -651,3 +701,13 @@ def test_every_remote_path_is_quoted_for_the_cluster_s_shell(command):
         local = command(config(), Endpoint("~/x"), Path("/d"), version)
         assert "--protect-args" not in local and "--old-args" not in local
         assert "~/x/" in local
+
+
+def test_the_metadata_folder_is_left_out_only_at_the_root():
+    """Spec 118 R1.3: ``/Metadados/`` in a pull or push of the root; deeper, the folder is the user's."""
+    root = Endpoint("/scratch/me/sims", "10.0.0.1", "me")
+    deeper = Endpoint("/scratch/me/sims/proj", "10.0.0.1", "me")
+    for command in (dry_run_command, push_dry_run_command):
+        assert "--exclude=/Metadados/" in command(config(), root, Path("/data/sims"), (3, 2, 7))
+        argv = command(config(), deeper, Path("/data/sims/proj"), (3, 2, 7))
+        assert not [a for a in argv if "Metadados" in a]

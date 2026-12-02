@@ -8,8 +8,9 @@ Guidance for Claude Code in this repository.
   PDOS, relax/vc-relax, SCF convergence), generate new calculations ("Criar cálculo") and view structures in 3D.
 - Supported QE versions: **7.1 or newer**. No code or fixture handles older formats.
 - Requirements: `specs/Archived/spec_0-PRD.md` (code cites "PRD §x.y"). New work is `specs/spec_N-*.md`, indexed in
-  `specs/README.md` (written with the `spec-sdd` skill). Implemented specs move to `specs/Archived/`: they are the
-  detailed record of each feature, and code comments cite them as "spec N".
+  `specs/README.md` and `specs/registro/` (a roadmap per hundred specs, one file per round of ideas; written with the
+  `spec-sdd` skill). Implemented specs move to `specs/Archived/`: they are the detailed record of each feature, and
+  code comments cite them as "spec N".
 - The UI follows `Documentation/design system (UX)/`. The rest of `Documentation/` holds the user's reference
   scripts and reports, not project code (ruff excludes it).
 
@@ -61,7 +62,9 @@ CI = `ruff check`, `ruff format --check`, `pyright`, then the `not realdata and 
   favorites/recents) in `<local_root>/.lain/` (only `core/project/project_data.py` names that folder); plot settings
   (`<kind>.plot`, `view3d.plot`) and exports in `<simulation>/plots/`; the cluster's copy of a remote plot in
   `<mirror>/tmp_remote/`, with its exports and `.plot` in `tmp_remote/plots_remote/` (`core/remote/scratch.py`, spec 66);
-  the jobs Lain submitted in `<data_dir>/submitted_jobs.log` (`core/remote/submit_log.py`, spec 71);
+  the jobs Lain submitted in `<data_dir>/submitted_jobs.log` (`core/remote/submit_log.py`, spec 71) and their run
+  history in `<local_root>/Metadados/historico.sqlite` (`core/remote/history/`, spec 118; the reserved folder is named
+  only in `core/project/metadata_dir.py`);
   the log in `<data_dir>/lain.log`, limited by `log.max_size_mb`, and a native crash in `<data_dir>/lain.crash` until the
   next session logs it (`core/app/logs.py`, specs 89, 90);
   the look a new plot starts with in `resources/templates/plot_styles/*.yaml` (`core/plotting/styles.py`, spec 82),
@@ -70,10 +73,13 @@ CI = `ruff check`, `ruff format --check`, `pyright`, then the `not realdata and 
 - **Numbers:** a decimal **point** everywhere text is shown or written (`decimal()` in `surface/report.py`, `QLocale.c()` in spin boxes), as QE reads it, in both languages; a comma typed by the user is read as a point. The one exception is the CSV export (`core/plotting/table.py`: `;` and a decimal comma, for Excel/Origin in pt-BR); `tests/test_decimal_point.py` guards both.
 - **Data integrity:** never overwrite a user file without asking (`core/files/unique_names.py`, `_2` suffixes; the export
   asks first), **except** inside `tmp_remote/`, the scratch copy of a remote plot (spec 66), which a new copy
-  overwrites. Data files are written whole with `core/appdirs.py:atomic_write_text`.
+  overwrites. Data files are written whole with `core/appdirs.py:atomic_write_text`; the run history (SQLite) is the
+  one exception, kept consistent by SQLite's own transactions (spec 118).
 - **Two repositories:** `specs/`, `Documentation/` and `.claude/` exist only in the private development repository
   (`lain-dev`); the public `Lain` gets release snapshots without them. README, `docs/` and the CI never depend on
-  them: a test that reads the user's scripts in `Documentation/` carries `tests/reference_helpers.py:needs_reference`.
+  them: a test that reads the user's scripts in `Documentation/` carries `tests/reference_helpers.py:needs_reference`,
+  and one that needs QE's own reference outputs (its `.gitignore` keeps every `*.out` out of git, so no checkout has
+  them) carries `needs_qe_outputs`.
 
 ## Architecture
 
@@ -155,20 +161,26 @@ written decision.
 
 - Pull and push always go through a dry run and a preview of the plan. The copy of a remote plot into `tmp_remote/`
   (spec 66) has the dry run but shows the preview only for a file over 100 MB; `tmp_remote/` itself is never synced
-  (a fixed exclusion, like `.lain/` and, in a transfer of the root only, the cluster's `/trash/`, spec 84).
+  (a fixed exclusion, like `.lain/` and, in a transfer of the root only, the cluster's `/trash/`, spec 84, and
+  Lain's `/Metadados/`, spec 118, which no pull or push starts from).
 - Push only adds files the cluster does not have: it never overwrites or deletes anything remote, and never sends
-  into the cluster's trash (`prepare_push`, spec 84).
+  into the cluster's trash (`prepare_push`, spec 84). A push of files (`core/sync/push_files.py`, spec 117) first moves
+  the cluster's differing version into `<remote_root>/trash/` (`plan_trash`/`run_trash`, after the preview, with the
+  trash's checks); its transfer keeps `--ignore-existing`, and nothing is sent when the move does not end well.
 - Unknown host keys are always refused (`-o StrictHostKeyChecking=yes` is forced). Passwords reach ssh only via
   `SSH_ASKPASS` in the child env, never argv or logs (a master keeps that env while it lives: accepted, spec 72).
-- ssh options are built only in `core/sync/rsync.py:ssh_command`. With `cluster.multiplex` they end with a shared
+- ssh options are built only in `core/sync/rsync.py`: `ssh_command` and, for the user's own terminal on the cluster,
+  `terminal_ssh_command` (no `BatchMode`, `-t`, never a shared master: `ControlMaster=no`, `ControlPath=none`; spec
+  116). With `cluster.multiplex` the options of `ssh_command` end with a shared
   master (`ControlMaster=auto`, `ControlPersist=120`, `ControlPath` `<pid>-%C` in `core/sync/mux.py:control_dir()`:
   short, `0700`, the user's own, checked on every call). Each Lain process has its own masters, and the shutdown
   stops only those, with `ssh -O stop` (spec 72).
 - rsync children run with `LC_ALL=C.UTF-8`, `TZ=UTC` and `--no-h` (its output is parsed).
 - A remote command other than rsync is built only from programs named in `config.yaml` (`cluster.jobs_command`,
-  `cluster.submit_command`, `cluster.delete_command`) plus the fixed `cd`, `chmod a+x`, `touch`, `mkdir -p`,
-  `test ! -e` and `mv` (only into `<remote_root>/trash/`), in `core/remote/actions.py`, `core/remote/trash.py` and
-  `core/sync/command.py`, with the same ssh options; a value read from the cluster (a
+  `cluster.submit_command`, `cluster.delete_command`, `cluster.editor_command`) plus the fixed `cd`, `chmod a+x`,
+  `touch`, `mkdir -p`, `test ! -e`, `mv` (only into `<remote_root>/trash/`) and `exec "$SHELL" -l` (the terminal), in
+  `core/remote/actions.py`, `core/remote/trash.py`, `core/remote/terminal.py` and `core/sync/command.py`, with the
+  same ssh options; a value read from the cluster (a
   file or folder name, a `prefix`, a job-ID) enters only as an argument, after `checked_name` and `shlex.quote`
   (`paths.remote_root` is only quoted, a leading `~` left to the shell: `core/sync/remote_path.py`). A
   command that changes the cluster runs only after the user confirms it.
@@ -234,8 +246,19 @@ written decision.
   (the probe runs the window in its own process); `test_i18n_closing.py` proves that nothing persisted (`.lain/`, `.plot`,
   exports, QSettings) depends on the language. A new text means `update`, translate, `compile`: CI runs `scripts/i18n.py check`.
 
+## Graphify (knowledge graph)
+
+- `graphify-out/` holds a graph of **`src/` and `specs/` only**: not `tests/`, `scripts/`, `docs/` or
+  `Documentation/`. For architecture, dependencies, the impact of a change or which spec covers a feature, query it
+  first (`/graphify query`, `/graphify path`, `/graphify explain`; `graphify-out/GRAPH_REPORT.md` maps the
+  communities). For a trivial, local change it is optional.
+- Confirm in the code anything that matters: the graph may be stale and some edges are inferred (~11%). For
+  tests, scripts and docs, search the files directly.
+- Never rebuild the graph or re-extract documents without the user's permission (a full run costs ~1.5 M tokens).
+
 ## Keeping this file lean
 
-When a spec is implemented, move it to `specs/Archived/` and update `specs/README.md` (and `README.md` /
-`config.example.yaml` when users see the change). Add here only rules that hold for the whole project, never the
-description of a feature: that lives in the archived spec and the code.
+When a spec is implemented, move it to `specs/Archived/`, fix its link in `specs/registro/roadmap-*.md` and update
+the state in `specs/README.md` (and `README.md` / `config.example.yaml` when users see the change). Add here only
+rules that hold for the whole project, never the description of a feature: that lives in the archived spec and the
+code.

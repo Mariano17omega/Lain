@@ -70,6 +70,11 @@ class LayoutController(QObject):
         self.left = left
         # What "tree" shows: the explorer, or the cluster's tree in the cluster mode (spec 65).
         self.tree_page: QWidget | None = left.widget(0)
+        # The other pages of the left panel, by mode: "params", "history" (spec 119) …
+        self._pages: dict[str, QWidget] = {}
+        params = left.widget(PARAMS_PAGE)
+        if params is not None:
+            self._pages["params"] = params
         files = panels["grid"]
         assert isinstance(files, FilePanel)
         self.files = files
@@ -90,14 +95,35 @@ class LayoutController(QObject):
 
     def toggle_tree(self) -> None:
         """The sidebar "Árvore": hides the tree when it is in view, else shows it (spec 62 R1)."""
-        if self._tree_shown():
+        self.toggle_left("tree")
+
+    def toggle_left(self, mode: str) -> None:
+        """A sidebar button of a page ("Árvore", "Histórico"): hides the left panel when that page
+        is in view, else shows it there."""
+        if self.left_shown(mode):
             self.set_panel_visible("tree", False)
         else:
-            self.show_tree()
+            self.set_left_mode(mode)
 
-    def _tree_shown(self) -> bool:
-        """Is the tree page (not the plot parameters) in view in the left panel?"""
-        return not self.panels["tree"].isHidden() and self._on_tree_page()
+    def add_left_page(self, mode: str, page: QWidget) -> None:
+        """A page of the left panel, shown by ``set_left_mode(mode)`` (spec 119: "history")."""
+        if self.left.indexOf(page) < 0:
+            self.left.addWidget(page)
+        self._pages[mode] = page
+
+    def left_shown(self, mode: str) -> bool:
+        """Is the page of ``mode`` in view in the left panel?"""
+        return not self.panels["tree"].isHidden() and self.left_mode() == mode
+
+    def left_mode(self) -> str:
+        """The mode of the page the left panel is on ("" for none of them)."""
+        current = self.left.currentWidget()
+        if current is not None and current is self.tree_page:
+            return "tree"
+        return next((mode for mode, page in self._pages.items() if page is current), "")
+
+    def _page(self, mode: str) -> QWidget | None:
+        return self.tree_page if mode == "tree" else self._pages.get(mode)
 
     def _on_tree_page(self) -> bool:
         return self.left.currentWidget() is self.tree_page
@@ -113,11 +139,11 @@ class LayoutController(QObject):
             self.left.setCurrentWidget(page)
 
     def set_left_mode(self, mode: str) -> None:
-        """``tree`` (the tree page) or ``params`` (plot parameters) in the left panel, shown."""
-        page = self.left.widget(PARAMS_PAGE) if mode == "params" else self.tree_page
+        """``tree`` (the tree page), ``params`` (plot parameters) or another page added with
+        ``add_left_page`` in the left panel, shown."""
+        page = self._page(mode)
         if page is not None:
             self.left.setCurrentWidget(page)
-        self.activity.set_left_mode(mode)
         self.set_panel_visible("tree", True)
 
     def set_panel_visible(self, panel: str, visible: bool) -> None:
@@ -134,10 +160,13 @@ class LayoutController(QObject):
             self.activity.grid.blockSignals(True)
             self.activity.grid.setChecked(visible)
             self.activity.grid.blockSignals(False)
-        if panel == "tree":  # the sidebar button is on only while the tree page is in view
-            self.activity.tree.blockSignals(True)
-            self.activity.tree.setChecked(visible and self._on_tree_page())
-            self.activity.tree.blockSignals(False)
+        if panel == "tree":  # a sidebar button is on only while its page is in view
+            buttons = [b for b in (self.activity.tree, self.activity.history) if b is not None]
+            for button in buttons:
+                button.blockSignals(True)
+            self.activity.set_left_mode(self.left_mode() if visible else "")
+            for button in buttons:
+                button.blockSignals(False)
         if panel == "workspace":
             self.workspace_visibility_changed.emit(visible)
 

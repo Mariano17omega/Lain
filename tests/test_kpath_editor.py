@@ -323,3 +323,14 @@ def test_distribute_button_needs_a_cell_and_two_points(qtbot, theme, editor):
     assert unreadable.distribute_button.toolTip() == "Estrutura do SCF não legível"
     unreadable.distribute_by_length()  # a click that cannot happen does nothing
     assert unreadable.value() == AL_PATH
+
+
+def test_restaurar_shows_only_for_an_auto_path_and_empties_the_table(qtbot, editor):
+    """Spec 112: an ``auto`` path goes back to the plan's when emptied, and the button does it."""
+    assert editor.restore_button.isHidden()
+    editor.set_auto(True)
+    assert not editor.restore_button.isHidden()
+    editor.set_path(AL_PATH)
+    with qtbot.waitSignal(editor.changed) as blocker:
+        editor.restore_button.click()
+    assert blocker.args == [True] and editor.value().points == ()

@@ -1,0 +1,19 @@
+{# pw2wannier90.x reads pw.x's NSCF from outdir/prefix and writes the overlaps (<seedname>.mmn) and
+   projections (<seedname>.amn) that wannier90.x needs; seedname is the name of the .win without it.
+   With SCDM (spec 126), scdm holds mu and sigma in eV, already formatted: the .amn then comes from
+   the density matrix, each state weighted by 1/2 erfc((e - scdm_mu) / scdm_sigma). #}
+&inputpp
+   outdir = {{ outdir | fstr }}
+   prefix = {{ prefix | fstr }}
+   seedname = {{ seedname | fstr }}
+   spin_component = 'none'
+   write_mmn = .true.
+   write_amn = .true.
+   write_unk = .false.
+{% if scdm %}
+   scdm_proj = .true.
+   scdm_entanglement = 'erfc'
+   scdm_mu = {{ scdm.mu }}
+   scdm_sigma = {{ scdm.sigma }}
+{% endif %}
+/

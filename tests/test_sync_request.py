@@ -5,12 +5,20 @@ import pytest
 from qe_studio.core.config import parse_config
 from qe_studio.core.sync.request import (
     NOT_CONFIGURED,
+    PUSH_SCRATCH,
+    PUSH_TRASH,
+    SYNC_METADATA,
+    SYNC_OFF,
     Direction,
+    FilePushRequest,
     SyncRefusal,
     SyncRequest,
+    prepare_file_push,
     prepare_push,
     prepare_sync,
     push_availability,
+    push_files_availability,
+    push_menu_state,
     sync_scope,
 )
 from qe_studio.core.sync.rsync import Endpoint, remote_dir_for
@@ -92,3 +100,87 @@ def test_the_scope_says_the_cluster_side_of_its_folder(tmp_path):
     scope = sync_scope(config(tmp_path), tmp_path / "a")
     assert (scope.relative, scope.remote) == ("a", "me@hpc:/scratch/me/proj/a/")
     assert sync_scope(config(tmp_path), tmp_path / "..").remote == ""  # outside: no cluster side
+
+
+# -- a push of some files (spec 117 R1) -------------------------------------------------------------
+def files_in(folder, *names):
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (folder / name).write_text(name)
+    return [folder / name for name in names]
+
+
+def warning(text):
+    return SyncRefusal("warning", text)
+
+
+def test_files_of_one_folder_go_up_with_their_names(tmp_path):
+    files = files_in(tmp_path / "ilita" / "scf", "scf.in", "job.qsub")
+    request = prepare_file_push(config(tmp_path), files)
+    assert request == FilePushRequest(
+        tmp_path / "ilita" / "scf",
+        Endpoint("/scratch/me/proj/ilita/scf", "hpc", "me"),
+        False,
+        ("scf.in", "job.qsub"),
+    )
+    assert push_files_availability(config(tmp_path), files) == ""
+
+
+def test_a_file_of_the_root_or_of_a_project_may_go_up(tmp_path):
+    """Unlike a folder: one file is never "everything"."""
+    for folder in (tmp_path, tmp_path / "ilita"):
+        files = files_in(folder, "notes.txt")
+        assert isinstance(prepare_file_push(config(tmp_path), files), FilePushRequest)
+
+
+def test_each_refusal_of_a_file_push_says_why(tmp_path):
+    cfg = config(tmp_path)
+    bare = parse_config({"paths": {"local_root": str(tmp_path)}})
+    (scf,) = files_in(tmp_path / "ilita" / "scf", "scf.in")
+    (other,) = files_in(tmp_path / "ilita" / "relax", "relax.in")
+    assert prepare_file_push(bare, [scf]) == SyncRefusal("info", NOT_CONFIGURED)
+    assert push_files_availability(bare, [scf]) == SYNC_OFF
+    assert prepare_file_push(cfg, []) == warning("Selecione um arquivo para enviar.")
+    assert prepare_file_push(cfg, [scf, scf.parent]) == warning(
+        "Selecione só arquivos; uma pasta se envia pelo menu dela."
+    )
+    assert prepare_file_push(cfg, [scf, other]) == warning(
+        "Selecione arquivos de uma pasta só para enviar."
+    )
+    gone = scf.parent / "gone.in"
+    assert prepare_file_push(cfg, [gone]) == warning(f"Arquivo não encontrado: {gone}")
+    (trashed,) = files_in(tmp_path / "trash" / "ilita", "scf_2026-10-30_14-02-11.in")
+    assert prepare_file_push(cfg, [trashed]) == warning(PUSH_TRASH)
+    (scratch,) = files_in(tmp_path / "ilita" / "scf" / "tmp_remote", "scf.out")
+    assert prepare_file_push(cfg, [scratch]) == warning(PUSH_SCRATCH)
+    (settings,) = files_in(tmp_path / ".lain", "grids.json")
+    assert prepare_file_push(cfg, [settings]) == warning(
+        "As configurações do projeto (.lain) ficam neste computador e não são enviadas."
+    )
+
+
+def test_the_menu_state_of_a_selection(tmp_path):
+    cfg = config(tmp_path)
+    scf_in, scf_out = files_in(tmp_path / "ilita" / "scf", "scf.in", "scf.out")
+    folder, other = scf_in.parent, tmp_path / "ilita" / "relax"
+    other.mkdir()
+    assert push_menu_state(cfg, [folder]) == ""  # a folder push (spec 27)
+    assert push_menu_state(cfg, [scf_in]) == ""
+    assert push_menu_state(cfg, [scf_in, scf_out]) == ""
+    assert push_menu_state(cfg, [scf_in, folder]) is None  # a mix: no item
+    assert push_menu_state(cfg, [folder, other]) is None  # several folders: no item
+    assert push_menu_state(cfg, []) is None
+
+
+def test_the_metadata_folder_is_never_synced(tmp_path):
+    """Spec 118 R1.4: pull, push and a push of files refuse ``<root>/Metadados`` and what is in it;
+    a deeper ``Metadados`` is the user's."""
+    cfg = config(tmp_path)
+    (db,) = files_in(tmp_path / "Metadados", "historico.sqlite")
+    (inner,) = files_in(tmp_path / "Metadados" / "sub", "x.in")
+    for folder in (db.parent, inner.parent):
+        assert prepare_sync(cfg, folder) == warning(SYNC_METADATA)
+        assert prepare_push(cfg, folder) == warning(SYNC_METADATA)
+    assert prepare_file_push(cfg, [db]) == warning(SYNC_METADATA)
+    (own,) = files_in(tmp_path / "ilita" / "Metadados", "scf.in")
+    assert isinstance(prepare_sync(cfg, own.parent), SyncRequest)

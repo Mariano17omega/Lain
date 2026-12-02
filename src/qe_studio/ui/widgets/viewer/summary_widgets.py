@@ -9,10 +9,12 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidg
 from ....core.qe.summary import SummaryRow, SummarySection
 from ....i18n import _
 from ...theme.manager import ThemeManager
+from ...theme.scale import scaled
 from ..common import set_variant
 
 LABEL_WIDTH = 280
 INDENT = 18  # per nesting level; also the width of the expand button
+MATRIX_LABEL_WIDTH = 24  # the row number of a matrix (spec 110): its values take the room
 
 
 class _RowHead(QWidget):
@@ -27,11 +29,14 @@ class _RowHead(QWidget):
 
 
 class SummaryRowWidget(QWidget):
-    """One row. ``activated(line)`` on a double click when the row knows its line."""
+    """One row. ``activated(line)`` on a double click when the row knows its line. ``matrix_row``:
+    a line of a matrix, its label narrow and its values never wrapped (the view scrolls)."""
 
     activated = pyqtSignal(int)
 
-    def __init__(self, row: SummaryRow, theme: ThemeManager, depth: int = 0):
+    def __init__(
+        self, row: SummaryRow, theme: ThemeManager, depth: int = 0, matrix_row: bool = False
+    ):
         super().__init__()
         self.row = row
         self.theme = theme
@@ -55,11 +60,12 @@ class SummaryRowWidget(QWidget):
         else:
             head.addSpacing(INDENT + 6)
         self.label = set_variant(QLabel(row.label), "summaryLabel")
-        self.label.setFixedWidth(LABEL_WIDTH - depth * INDENT)
+        width = scaled(MATRIX_LABEL_WIDTH) if matrix_row else LABEL_WIDTH - depth * INDENT
+        self.label.setFixedWidth(width)
         self.label.setWordWrap(True)
         self.value = set_variant(QLabel(row.value), "summaryValue")
         self.value.setProperty("level", row.level or "")
-        self.value.setWordWrap(True)
+        self.value.setWordWrap(not matrix_row)
         self.value.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         head.addWidget(self.label, 0, Qt.AlignmentFlag.AlignTop)
         head.addWidget(self.value, 1)
@@ -76,7 +82,7 @@ class SummaryRowWidget(QWidget):
         details.setContentsMargins(0, 0, 0, 0)
         details.setSpacing(0)
         self.children_widgets = [
-            SummaryRowWidget(child, theme, depth + 1) for child in row.children
+            SummaryRowWidget(child, theme, depth + 1, row.matrix) for child in row.children
         ]
         for child in self.children_widgets:
             child.activated.connect(self.activated)

@@ -453,7 +453,7 @@ class TabsPage(QWidget):
             return None
         self._ask_real([root, *(s.path for s in found)])
         real = self._real
-        shown = [Source(source.label, real.get(source.path, source.path)) for source in found]
+        shown = [Source(s.label, real.get(s.path, s.path), s.key) for s in found]
         return fingerprint_text(
             self.calc_type, name, shown, real.get(root, root), datetime.now(), resolve=False
         )

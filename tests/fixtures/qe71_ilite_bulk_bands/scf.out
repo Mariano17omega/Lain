@@ -1,0 +1,153 @@
+
+     Program PWSCF v.7.1 starts on 13Jun2026 at 14:39:39 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on    64 processors
+
+     MPI processes distributed on     2 nodes
+     34745 MiB available memory on the printing compute node when the environment starts
+ 
+     Reading input from scf.in
+
+     Current dimensions of program PWSCF are:
+     Max number of different atomic species (ntypx) = 10
+     Max number of k-points (npk) =  40000
+     Max angular momentum in pseudopotentials (lmaxx) =  4
+     file Al.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file K.pbe-spn-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S renormalized
+     file O.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+     file Si.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     signal trapping enabled: kill the code with -SIGUSR1 to stop cleanly the simulation 
+     Found identity + (  0.5000  0.5000  0.0000) symmetry
+     This is a supercell, fractional translations are disabled
+     Message from routine setup:
+     using ibrav=0 with symmetry is DISCOURAGED, use correct ibrav instead
+ 
+     K-points division:     npool     =       8
+     R & G space division:  proc/nbgrp/npool/nimage =       8
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+ 
+     Parallelization info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Min         802     401    109                69871    24691    3535
+     Max         803     402    110                69875    24695    3537
+     Sum        6419    3215    879               558981   197543   28287
+ 
+     Using Slab Decomposition
+ 
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =       9.8702  a.u.
+     unit-cell volume          =    3147.1415 (a.u.)^3
+     number of atoms/cell      =           38
+     number of atomic types    =            4
+     number of electrons       =       206.00
+     number of Kohn-Sham states=          130
+     kinetic-energy cutoff     =      60.0000  Ry
+     charge density cutoff     =     480.0000  Ry
+     scf convergence threshold =      1.0E-12
+     mixing beta               =       0.5000
+     number of iterations used =            8  plain     mixing
+     Exchange-correlation= SLA  PW   PBX  PBC
+                           (   1   4   3   4   0   0   0)
+
+     celldm(1)=   9.870210  celldm(2)=   0.000000  celldm(3)=   0.000000
+     celldm(4)=   0.000000  celldm(5)=   0.000000  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   0.999999   0.000000  -0.001617 )  
+               a(2) = (   0.000000   1.724937   0.000000 )  
+               a(3) = (  -0.375277   0.000000   1.898030 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = (  1.000321  0.000000  0.197783 )  
+               b(2) = (  0.000000  0.579731  0.000000 )  
+               b(3) = (  0.000852  0.000000  0.527030 )  
+
+     number of k points=    78  Gaussian smearing, width (Ry)=  0.0100
+
+     End of self-consistent calculation
+
+
+     the Fermi energy is     5.2618 ev
+
+!    total energy              =   -1762.04989843 Ry
+     total all-electron energy =    -12608.190725 Ry
+     estimated scf accuracy    <          2.3E-13 Ry
+     smearing contrib. (-TS)   =      -0.01113254 Ry
+     internal energy E=F+TS    =   -1762.03876589 Ry
+
+     The total energy is F=E-TS. E is the sum of the following terms:
+     one-electron contribution =    -386.76865012 Ry
+     hartree contribution      =     316.17724803 Ry
+     xc contribution           =    -265.56283455 Ry
+     ewald contribution        =    -661.67902343 Ry
+     DFT-D3 Dispersion         =      -0.31448144 Ry
+     one-center paw contrib.   =    -763.89102437 Ry
+
+     convergence has been achieved in  32 iterations
+
+     Writing all to output data dir ./tmp/ilite.save/
+ 
+     init_run     :      9.63s CPU     10.04s WALL (       1 calls)
+     electrons    :    586.22s CPU    630.96s WALL (       1 calls)
+
+     Called by init_run:
+     wfcinit      :      4.88s CPU      5.10s WALL (       1 calls)
+     potinit      :      1.70s CPU      1.77s WALL (       1 calls)
+     hinit0       :      2.66s CPU      2.68s WALL (       1 calls)
+
+     Called by electrons:
+     c_bands      :    515.42s CPU    554.10s WALL (      32 calls)
+     sum_band     :     56.44s CPU     60.70s WALL (      32 calls)
+     v_of_rho     :      5.15s CPU      5.55s WALL (      33 calls)
+     newd         :      3.92s CPU      3.98s WALL (      33 calls)
+     PAW_pot      :      2.92s CPU      3.06s WALL (      33 calls)
+     mix_rho      :      0.54s CPU      0.55s WALL (      32 calls)
+     energy_dftd3 :      0.15s CPU      0.27s WALL (       1 calls)
+
+     Called by c_bands:
+     init_us_2    :      9.76s CPU      9.78s WALL (     650 calls)
+     init_us_2:cp :      9.75s CPU      9.78s WALL (     650 calls)
+     cegterg      :    453.79s CPU    467.46s WALL (     320 calls)
+
+     Called by *egterg:
+     cdiaghg      :     42.77s CPU     42.85s WALL (    2046 calls)
+     h_psi        :    240.68s CPU    254.08s WALL (    2056 calls)
+     s_psi        :     50.91s CPU     50.94s WALL (    2056 calls)
+     g_psi        :      1.70s CPU      1.70s WALL (    1726 calls)
+
+     Called by h_psi:
+     h_psi:calbec :     46.02s CPU     46.54s WALL (    2056 calls)
+     vloc_psi     :    140.24s CPU    153.05s WALL (    2056 calls)
+     add_vuspsi   :     50.27s CPU     50.31s WALL (    2056 calls)
+
+     General routines
+     calbec       :     61.18s CPU     61.82s WALL (    2376 calls)
+     fft          :      2.12s CPU      2.45s WALL (     427 calls)
+     ffts         :      0.15s CPU      0.25s WALL (      65 calls)
+     fftw         :    146.44s CPU    159.76s WALL (  277444 calls)
+     interpolate  :      0.28s CPU      0.31s WALL (      33 calls)
+ 
+     Parallel routines
+ 
+     PWSCF        :   9m57.99s CPU  11m 6.16s WALL
+
+ 
+   This run was terminated on:  14:50:45  13Jun2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

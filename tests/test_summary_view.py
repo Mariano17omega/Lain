@@ -246,3 +246,17 @@ def test_summary_survives_a_theme_change(qtbot, main_window, demo_project):
     main_window.toggle_theme()
     pseudos = row_of(view, "Pseudopotenciais")
     assert pseudos.toggle is not None and not pseudos.toggle.icon().isNull()
+
+
+def test_the_rows_of_a_matrix_never_wrap(qtbot, main_window, demo_project):
+    """Spec 110: six columns of a C_ij on one line; the other rows wrap as before."""
+    folder = copy_fixture("qe71_ilite_thermo", demo_project)
+    view = open_summary(qtbot, main_window, folder / "scf-thermo.out")
+    matrix = row_of(view, "C_ij (kbar)")
+    matrix.expand()
+    assert len(matrix.children_widgets) == 6
+    for child in matrix.children_widgets:
+        assert not child.value.wordWrap()
+        assert len(child.value.text().split()) == 6
+        assert child.label.width() < row_of(view, "Íons").label.width()
+    assert row_of(view, "Íons").value.wordWrap()

@@ -49,6 +49,15 @@ cluster:
   # never deleted, it is stopped by creating <prefix>.EXIT in its folder ("Cancelar simulação…" in
   # the cluster mode). Empty turns the button off.
   delete_command: qdel
+  # "Abrir terminal aqui" and "Abrir no cluster" in the cluster mode open a terminal on this computer
+  # that logs in to the cluster with ssh (you type the password or the key's passphrase there; Lain
+  # never passes its own). The terminal and the option that makes it run a command, e.g.
+  # "konsole -e", "gnome-terminal --", "xterm -e". Empty: the first found of x-terminal-emulator,
+  # konsole, gnome-terminal, xfce4-terminal and xterm.
+  terminal: ""
+  # "Abrir no cluster" opens a file of the cluster in this editor, which runs ON THE CLUSTER and must
+  # be in the PATH of an interactive ssh. Empty turns the item off.
+  editor_command: nano
   # One ssh connection shared by the actions in a row (listing, queue, submit, cancel, sync): one
   # login instead of one per command. It stays open 120 s after the last command, and closes when
   # Lain closes. The cluster's host key is checked as always. false: every ssh logs in by itself
@@ -97,6 +106,9 @@ plot:
   # The look of a new plot (figure size, line width, colors, background, legend) is not set here:
   # it comes from the plot styles in src/qe_studio/resources/templates/plot_styles/. padrao.yaml is
   # the default; copy it with another name to make a style, then pick it in "Estilo do gráfico".
+  # For a calculation with several figures (Wannier90): false opens them all at once; true asks
+  # which to open.
+  ask_figures: false
   export:
     # Any of: png, svg, pdf
     formats: [png, svg, pdf]

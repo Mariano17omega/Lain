@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+
 import pytest
 
 from qe_studio.core.qe import summary as summary_package
@@ -511,3 +513,95 @@ def test_number_and_clock_text():
     assert normalize_number("1.0E-05") == "1.0E-05"
     assert clock_text(" 7: 0: 9") == "7:00:09"
     assert clock_text("odd") == "odd"
+
+
+# -- thermo_pw (spec 110 R2) ------------------------------------------------------------------
+THERMO = FIXTURES / "qe71_ilite_thermo" / "scf-thermo.out"
+THERMO_TITLES = [
+    "Constantes elásticas",
+    "Compliâncias",
+    "Módulos elásticos (Voigt / Reuss / Hill)",
+    "Velocidades do som (Hill)",
+    "Debye",
+]
+
+
+def line_with(path, needle: str) -> int:
+    return next(n for n, line in enumerate(path.read_text().splitlines(), 1) if needle in line)
+
+
+def test_thermo_pw_output():
+    summary = summarize(THERMO)
+    assert summary.program == "THERMO_PW"
+    assert titles(summary) == ["Geral", *THERMO_TITLES, "Avisos e erros"]
+    assert rows(summary, "Geral")["Estado"].value == "Concluído"
+    elastic = rows(summary, "Constantes elásticas")
+    assert elastic["Íons"].value == "relaxados" and "Pressão estimada" not in elastic
+    c_ij = elastic["C_ij (kbar)"]
+    assert c_ij.matrix and [child.label for child in c_ij.children] == list("123456")
+    first = c_ij.children[0]
+    assert first.value.split() == [
+        "2044.36369",
+        "675.89544",
+        "170.81207",
+        "0.00000",
+        "38.89403",
+        "0.00000",
+    ]
+    assert first.line == line_with(THERMO, "2044.36369")
+    assert c_ij.line == line_with(THERMO, "Elastic constants C_ij")
+    s_ij = rows(summary, "Compliâncias")["S_ij (1/Mbar)"]
+    assert s_ij.matrix and s_ij.children[0].value.split()[0] == "0.54818"
+    moduli = rows(summary, "Módulos elásticos (Voigt / Reuss / Hill)")
+    assert list(moduli) == ["Volumétrico B", "Young E", "Cisalhamento G", "Poisson ν"]
+    bulk = moduli["Volumétrico B"]
+    assert bulk.value == "806.96348 / 543.95505 / 675.45927 kbar (67.55 GPa)"
+    assert bulk.line == line_with(THERMO, "675.45927")
+    assert moduli["Poisson ν"].value == "0.25598 / 0.30032 / 0.27139"
+    sound = rows(summary, "Velocidades do som (Hill)")
+    assert sound["Compressional V_P"].value == "6391.530 m/s"
+    assert sound["Volumétrica V_B"].value == "4885.489 m/s"
+    assert sound["Cisalhamento V_G"].value == "3568.997 m/s"
+    debye = rows(summary, "Debye")
+    assert debye["Temperatura de Debye"].value == "457.482 K"
+    assert debye["Temperatura de Debye aproximada"].value == "506.888 K"
+    assert debye["Velocidade média do som"].value == "3544.333 m/s"
+    zero = debye["Energia de ponto zero"]
+    assert zero.value == "0.06193 Ry/célula · 81.30441 kJ/(N·mol)"
+    # the table goes in steps of 3 K: the nearest row of each hundred, with its own T
+    sampled = [label for label in debye if label.startswith("T = ")]
+    assert sampled == [f"T = {t} K" for t in (100, 199, 301, 400, 499, 601, 700, 799)]
+    assert debye["T = 100 K"].value == "Cv 200.160 · entropia 94.206 J/(K·N·mol)"
+    assert debye["T = 100 K"].line is None
+    assert "2044.36369" in to_text(summary)
+
+
+def test_thermo_pw_without_the_thermal_file(tmp_path):
+    shutil.copy(THERMO, tmp_path / "scf-thermo.out")
+    debye = rows(summarize(tmp_path / "scf-thermo.out"), "Debye")
+    assert list(debye) == [
+        "Temperatura de Debye",
+        "Temperatura de Debye aproximada",
+        "Velocidade média do som",
+    ]
+
+
+def test_thermo_pw_with_a_thermal_file_of_another_format(tmp_path, caplog):
+    folder = copy_fixture("qe71_ilite_thermo", tmp_path)
+    (folder / "therm_files" / "output_therm.dat_debye.g1").write_text("not a table\n")
+    debye = rows(summarize(folder / "scf-thermo.out"), "Debye")
+    assert "Energia de ponto zero" not in debye and "Temperatura de Debye" in debye
+    assert "file: cannot read the thermal table" in caplog.text
+
+
+def test_thermo_pw_stopped_before_the_constants(tmp_path):
+    text = THERMO.read_text()
+    path = tmp_path / "cut.out"
+    path.write_text(text[: text.index("Elastic constant     1    1")])
+    assert titles(summarize(path)) == ["Geral", "Avisos e erros"]
+
+
+def test_thermo_pw_from_lines_alone():
+    summary = summarize_lines(THERMO.read_text().splitlines(keepends=True))
+    assert titles(summary) == ["Geral", *THERMO_TITLES, "Avisos e erros"]
+    assert "Energia de ponto zero" not in rows(summary, "Debye")

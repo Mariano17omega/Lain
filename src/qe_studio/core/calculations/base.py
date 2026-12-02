@@ -9,7 +9,6 @@ module and registering it in :mod:`qe_studio.core.calculations`.
 from __future__ import annotations
 
 import fnmatch
-import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -19,9 +18,10 @@ from typing import TYPE_CHECKING, Any, ClassVar, Generic, Protocol, TypeVar
 from ...i18n import N_, _
 from ..project.compounds import AtomChoices, CompoundStore
 from ..sniff import FileKind, FileSniff
-from .listing import IGNORED_SUBDIRS, FolderListing, is_pdos_name
+from .listing import FolderListing
 from .load_cache import CACHE
-from .params import CommonParams, ParamField, RenderInfo, SectionDef
+from .neighbours import NEIGHBOUR_PATTERN, neighbour_scf_folders
+from .params import CommonParams, ParamField, RenderInfo, SectionDef, common_automatic
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure, FigureBase
@@ -38,48 +38,6 @@ P = TypeVar("P", bound=CommonParams)  # the module's plot parameters
 AxesLimits = list[tuple[tuple[float, float], tuple[float, float]]]  # (xlim, ylim) per figure axes
 
 SniffFn = Callable[[Path], FileSniff]
-
-# Sibling folders ``infer_from_neighbours`` takes the SCF output from.
-NEIGHBOUR_PATTERN = "*scf*"
-
-
-def is_neighbour_scf(name: str, pattern: str = NEIGHBOUR_PATTERN) -> bool:
-    """Whether its siblings' detection reads a folder called ``name`` (shared by the two functions below)."""
-    return fnmatch.fnmatch(name.lower(), pattern)
-
-
-def neighbour_scf_folders(folder: Path, pattern: str = NEIGHBOUR_PATTERN) -> list[Path]:
-    """The sibling folders of ``folder`` (never itself) its detection takes an SCF output from."""
-    try:
-        return sorted(
-            p
-            for p in folder.parent.iterdir()
-            if p.is_dir() and p != folder and is_neighbour_scf(p.name, pattern)
-        )
-    except OSError:
-        return []
-
-
-def reads_from(key: Path, folder: Path) -> bool:
-    """Whether the detection of folder ``key`` may read files of ``folder`` (``folder`` has changed):
-    ``key`` lies inside it, or ``folder`` is a sibling SCF folder of ``key``. Pure: no disk, unlike
-    ``neighbour_scf_folders``, which it mirrors. See ``feeds_parent`` for the third reader."""
-    if key.is_relative_to(folder):
-        return True
-    return key != folder and key.parent == folder.parent and is_neighbour_scf(folder.name)
-
-
-def feeds_parent(folder: Path) -> bool:
-    """Whether the detection of ``folder.parent`` reads files of ``folder``: ``FolderListing.scan``
-    takes the PDOS files of the immediate subfolders that are not ignored (``<calc>/orbitals``).
-    Reads ``folder`` (one ``scandir``); one that cannot be read (gone, renamed: its files left
-    the parent) counts as feeding it."""
-    if IGNORED_SUBDIRS.match(folder.name):
-        return False
-    try:
-        return any(is_pdos_name(e.name) for e in os.scandir(folder) if e.is_file())
-    except OSError:
-        return True
 
 
 @dataclass(frozen=True)
@@ -158,6 +116,9 @@ class DetectionResult:
     parts: tuple[DetectionResult, ...] = ()
     # A figure that belongs to no folder names itself (a grid, spec 23): the name keys its tab.
     plot_name: str = ""
+    # Folders (or files) of other calculations the plot reads, by key (spec 113: the Wannier90 plot).
+    # None: not resolved yet (the load reads ``fingerprint.md``); {} resolved, none set (spec 114).
+    sources: dict[str, Path] | None = None
 
     @property
     def kind(self) -> str:
@@ -232,6 +193,8 @@ class CalculationModule(Generic[D, P]):
     roles: ClassVar[tuple[FileRole, ...]]
     plottable: ClassVar[bool] = False
     fallback: ClassVar[bool] = False  # informational badge, only when no primary kind matched
+    # A folder with a file of one of these kinds is another type's: never detected there on its own.
+    excluded_by: ClassVar[frozenset[FileKind]] = frozenset()
     # Theme token family ``badge_<token>_{bg,fg,border}``; None = the generic ``other`` colors.
     badge_token: ClassVar[str | None] = None
     # Parameters the plot toolbar's Reset restores from the defaults (axis limits).
@@ -254,6 +217,10 @@ class CalculationModule(Generic[D, P]):
     render_in_worker: ClassVar[bool] = False
     # ``table`` gives the plotted data: an export also writes a CSV of it (spec 32 R4).
     has_table: ClassVar[bool] = False
+    # The kinds "Gerar gráfico" opens for a result of this module instead of plotting it (spec 114).
+    figures: ClassVar[tuple[str, ...]] = ()
+    # The panel button that reopens the dialog of the other folders a plot reads; "" = no button.
+    sources_label: ClassVar[str] = ""
 
     def role(self, role_id: str) -> FileRole:
         return next(r for r in self.roles if r.id == role_id)
@@ -287,6 +254,9 @@ class CalculationModule(Generic[D, P]):
         # A mapping that lost files proves nothing: an anchor must be found, as in any detection.
         mapped = [role_id for role_id, paths in (forced or {}).items() if paths]
         whole = bool(mapped) and all(result.methods.get(r) is Method.MANUAL for r in mapped)
+        # The user's mapping wins over the exclusion, while one of its files exists.
+        if not result.files and any(s.kind in self.excluded_by for s in sniffs.values()):
+            return None
         for role in self.roles:
             if role.id in result.files:
                 continue
@@ -423,6 +393,11 @@ class CalculationModule(Generic[D, P]):
         """Color of every series, for modules with a ``"series"`` parameter field."""
         return {}
 
+    def automatic_values(self, dataset: D, params: P, style: PlotStyle) -> dict[str, Any]:
+        """What each parameter left automatic (an empty title, an optional number at None) is in the
+        figure; the panel shows it in the field, never in the ``.plot`` (spec 121)."""
+        return common_automatic(params)
+
     def default_labels(self, dataset: D) -> list[str]:
         """Labels shown as the placeholder of a ``"labels"`` parameter field."""
         return []
@@ -439,6 +414,12 @@ class CalculationModule(Generic[D, P]):
 
     def save_stored(self, dataset: D, params: P, name: str, stores: Stores) -> None:
         """The user edited ``name``, a parameter kept in ``stores``: save it there."""
+
+    def run_action(self, name: str, dataset: D, params: P, folder: Path) -> Path:
+        """Worker: the panel's button ``name`` (a field of kind ``"action"``) for the plot of
+        ``folder``; returns the file it wrote. Raises ``OSError`` or ``ValueError`` with the cause,
+        which the field's ``PanelAction.failed`` shows."""
+        raise NotImplementedError
 
     def load_cached(self, result: DetectionResult, sniff: SniffFn) -> D:
         """``load`` memoized on the files' (mtime, size), within a memory budget and loaded once

@@ -1,0 +1,25 @@
+# Saída e site
+site/
+graphify-out/
+
+# Documentação e imagens
+docs/
+screenshots/
+
+# Código-fonte de referência de terceiros
+Documentation/
+
+# Dependências e artefatos
+uv.lock
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Binários e dados grandes
+*.png
+*.jpg
+*.jpeg
+*.svg
+*.pdf
+*.pptx

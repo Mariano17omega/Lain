@@ -4,7 +4,7 @@
    `paths.remote_root` and the `cluster:` section — see [Configuration](config.md) and [SSH](ssh.md).
 2. Run `uv run lain` (or `lain`).
 3. In the tree on the left, pick a simulation folder. The **badges** show what was detected: `BANDS`, `PDOS`, `RELAX`,
-   `SCF`, `CALC`; outputs show `OK` / `INCOMPLETO` (*incomplete*).
+   `SCF`, `TPW`, `W90`, `CALC`; outputs show `OK` / `INCOMPLETO` (*incomplete*).
 4. Click **Plot** in the activity bar (or **Ctrl+G**). The plot opens in a tab and the left panel switches to the
    tuning panel; **Árvore** (*Tree*) goes back.
 5. Tune it and export with **Exportar** (**Ctrl+E**): figures go to the simulation's `plots/` folder.

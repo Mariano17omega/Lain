@@ -124,8 +124,29 @@ def test_fields_of_the_standard_mode():
     assert {t.id: shown(t.id, al()) for t in REGISTRY} == {
         "scf": [],
         "relax": ["calculation", "nstep"],
+        "thermo_pw": ["more_steps", "nstep"],  # nstep shows with the box checked (spec 109)
         "bandas": ["kpath"],
         "pdos": ["e_min", "e_max"],
+        "wannier90": [  # the energies come from al.scf.out's E_F (spec 111)
+            "nbnd",
+            "kmesh",
+            "bands_dir",  # the folders that fill the .win (spec 112)
+            "pdos_dir",
+            "thermo_dir",
+            "boltz_2d_dir",
+            "bulk_scf",  # by mode only: its shown_when (a slab's direction) is not applied here
+            "num_wann",
+            "kpath",
+            "boltz_mu_min",
+            "boltz_mu_max",
+            "dis_froz_min",
+            "dis_froz_max",
+            "dis_win_min",
+            "dis_win_max",
+            "projections",  # spec 126; μ and σ by mode only, as bulk_scf (SCDM shows them)
+            "scdm_mu",
+            "scdm_sigma",
+        ],
         "charge": [],
         "charge_diff": ["atoms"],
         "slab": [

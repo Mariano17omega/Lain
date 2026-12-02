@@ -15,7 +15,9 @@ MYEMAIL="{{ myemail }}"
 NK={{ nk }}
 
 # QE executable
+{% block qe_command %}
 QE_COMMAND="/opt/espresso-7.1/bin/pw.x -nk $NK"
+{% endblock %}
 {% block programs %}{% endblock %}
 
 

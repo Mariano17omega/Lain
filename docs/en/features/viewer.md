@@ -36,5 +36,24 @@ basis leaves out; yellow above 5 %) and the **Löwdin charges** of each atom, pe
 the polarization (↑−↓) when the run has spin. If projwfc.x wrote them to another file (`filowdin`) or ran with
 `pawproj`, the row says they are not in the output.
 
+For a thermo_pw output (elastic constants), the summary holds:
+
+- **Constantes elásticas** (elastic constants) and **Compliâncias** (compliances): the 6×6 matrices C_ij (kbar) and
+  S_ij (1/Mbar) as thermo_pw prints them (open the matrix row), whether the ions were relaxed or frozen, and the
+  estimated pressure when there is one;
+- **Módulos elásticos** (elastic moduli): B, E, G and ν in the Voigt, Reuss and Hill approximations, in kbar (Hill in
+  GPa too), and the Pugh ratio and longitudinal modulus when the version prints them;
+- **Velocidades do som** (sound velocities) of the Hill average, with thermo_pw's own sentence when the system is
+  unstable;
+- **Debye**: both temperatures (exact and approximate) and the average sound velocity. With the file
+  `therm_files/output_therm.dat_debye.g1` in the output's folder, also the zero-point energy and Cv and entropy in
+  J/(K·N·mol), N being the formula units of the cell, near each hundred from 100 to 800 K (the nearest row of the
+  table, with its temperature).
+
+An output that stopped before the elastic constants shows only the state and the messages. In the context menu,
+**Salvar resumo** (save summary) writes the same content to `<output>_resumo.md` (`_2`, `_3`… if it exists), in the
+interface language, with the matrices as tables.
+
 Code: `ui/widgets/viewer/`, `core/viewer/`, `core/qe/input_lexer.py`, `input_lint.py`, `input_semantics.py`, `input_diff.py`,
-`core/qe/summary/`, `core/qe/lowdin.py`.
+`core/qe/summary/`, `core/qe/lowdin.py`,
+`core/qe/thermo_pw.py`.

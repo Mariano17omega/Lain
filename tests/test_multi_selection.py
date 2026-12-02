@@ -83,7 +83,7 @@ def test_menu_of_three_items(main_window, bands, menus):
     paths = select_names(files, "bands.in", "bands.out", "scf.out")
     main_window._show_item_menu(paths, QPoint())
     menu = menus[0]
-    assert menu_texts(menu) == ["3 itens", "Abrir local de origem", "Copiar"]
+    assert menu_texts(menu) == ["3 itens", "Abrir local de origem", "Copiar", "Enviar ao cluster"]
     assert not menu.actions()[0].isEnabled()  # a title, not an action
 
 
@@ -121,7 +121,13 @@ def test_compare_needs_exactly_two_inputs(qtbot, main_window, bands, menus):
     window.set_panel_visible("workspace", False)
     window._show_item_menu(select_names(files, "bands2.in", "bands.in"), QPoint())
     menu = menus[-1]
-    assert menu_texts(menu) == ["2 itens", "Abrir local de origem", "Copiar", "Comparar"]
+    assert menu_texts(menu) == [
+        "2 itens",
+        "Abrir local de origem",
+        "Copiar",
+        "Enviar ao cluster",
+        "Comparar",
+    ]
     next(a for a in menu.actions() if a.text() == "Comparar").trigger()
     assert window.workspace.widget_for(diff_key(first, second)) is not None  # path order
     assert not window.workspace.isHidden()

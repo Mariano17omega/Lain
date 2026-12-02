@@ -24,6 +24,7 @@ from ...i18n import _
 from .. import cancel
 from ..appdirs import atomic_write_text, cache_dir
 from ..config import AppConfig, ClusterConfig
+from ..project.metadata_dir import METADATA_EXCLUDE
 from ..project.project_data import PROJECT_DATA_EXCLUDE
 from ..remote.scratch import SCRATCH_EXCLUDE
 from ..remote.trash_dir import TRASH_EXCLUDE
@@ -62,12 +63,9 @@ def remote_dir_of(folder: Path, root: Path, remote_root: str) -> str:
     return str(remote.joinpath(*relative.parts)) if relative.parts else str(remote)
 
 
-def ssh_command(cluster: ClusterConfig, ssh_binary: str) -> list[str]:
-    """``ssh`` with the options Lain needs. ``StrictHostKeyChecking=yes`` is ours, not the user's
-    ssh config: a ``-o`` on the command line wins over ``~/.ssh/config``, so an unknown or changed
-    host key is always refused, whatever the config says for that host (spec 27-3 R1). The shared
-    connection (``mux.options``, spec 72) comes last, and its master is born with them all."""
-    argv = [
+def _common_options(cluster: ClusterConfig, ssh_binary: str) -> list[str]:
+    """What every ssh of Lain has: the port, the host key always checked, the time limits."""
+    return [
         *shlex.split(ssh_binary),
         "-p",
         str(cluster.port),
@@ -80,13 +78,42 @@ def ssh_command(cluster: ClusterConfig, ssh_binary: str) -> list[str]:
         "-o",
         "ServerAliveCountMax=3",
     ]
+
+
+def _key_options(cluster: ClusterConfig) -> list[str]:
+    if cluster.auth == "key" and cluster.key_path:
+        return ["-i", str(cluster.key_path), "-o", "IdentitiesOnly=yes"]
+    return []
+
+
+def ssh_command(cluster: ClusterConfig, ssh_binary: str) -> list[str]:
+    """``ssh`` with the options Lain needs. ``StrictHostKeyChecking=yes`` is ours, not the user's
+    ssh config: a ``-o`` on the command line wins over ``~/.ssh/config``, so an unknown or changed
+    host key is always refused, whatever the config says for that host (spec 27-3 R1). The shared
+    connection (``mux.options``, spec 72) comes last, and its master is born with them all."""
+    argv = _common_options(cluster, ssh_binary)
     if cluster.auth == "key":
-        argv += ["-o", "BatchMode=yes"]
-        if cluster.key_path:
-            argv += ["-i", str(cluster.key_path), "-o", "IdentitiesOnly=yes"]
+        argv += ["-o", "BatchMode=yes", *_key_options(cluster)]
     else:
         argv += ["-o", "NumberOfPasswordPrompts=1"]
     return argv + mux.options(cluster)
+
+
+def terminal_ssh_command(cluster: ClusterConfig, ssh_binary: str) -> list[str]:
+    """The ssh of a terminal of the user's own (spec 116): the options of ``ssh_command`` but for
+    ``BatchMode`` and ``NumberOfPasswordPrompts`` (the user types the password or the key's
+    passphrase there), with a tty (``-t``: the shell, ``nano``) and no shared connection at all,
+    neither Lain's master nor one of ``~/.ssh/config``: the ``ssh -O stop`` of Lain's shutdown
+    never ends the user's session."""
+    return [
+        *_common_options(cluster, ssh_binary),
+        *_key_options(cluster),
+        "-t",
+        "-o",
+        "ControlMaster=no",
+        "-o",
+        "ControlPath=none",
+    ]
 
 
 def askpass_program() -> str:
@@ -156,11 +183,11 @@ def fixed_excludes(config: AppConfig, remote: Endpoint) -> list[str]:
     settings folder (spec 48 R5) and the scratch copies of remote plots (spec 66 R2.2), at any
     depth, and the cluster's trash (spec 84), only in a transfer of ``paths.remote_root`` itself:
     elsewhere a folder named ``trash`` is the user's, and an item inside the trash is downloaded
-    by its own path."""
+    by its own path. Lain's metadata folder (spec 118) is left out the same way, only at the root."""
     fixed = [PROJECT_DATA_EXCLUDE, SCRATCH_EXCLUDE]
     root = config.paths.remote_root
     if root and PurePosixPath(remote.path) == PurePosixPath(root):
-        fixed.append(TRASH_EXCLUDE)
+        fixed += [TRASH_EXCLUDE, METADATA_EXCLUDE]
     return fixed
 
 

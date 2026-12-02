@@ -1,4 +1,4 @@
-"""Quantum ESPRESSO input files (pw.x, bands.x, projwfc.x, dos.x).
+"""Quantum ESPRESSO input files (pw.x, bands.x, projwfc.x, dos.x, pp.x, pw2wannier90.x, thermo_pw).
 
 Namelists are read with ASE's ``read_fortran_namelist``, which keeps trailing ``!`` comments
 on card lines — that is where users put high-symmetry labels (``0.0 0.5 0.0 20 ! Y``).
@@ -11,7 +11,7 @@ import functools
 import io
 import math
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -25,6 +25,7 @@ PROGRAM_NAMELISTS: dict[str, frozenset[str]] = {
     "projwfc": frozenset({"projwfc"}),
     "dos": frozenset({"dos"}),
     "pp": frozenset({"inputpp", "plot"}),
+    "thermo": frozenset({"input_thermo"}),
 }
 PW_NAMELISTS = PROGRAM_NAMELISTS["pw"]
 # The namelists that identify a program when it reads more than it names: a bare ``&PLOT`` is also
@@ -32,11 +33,23 @@ PW_NAMELISTS = PROGRAM_NAMELISTS["pw"]
 DECIDING_NAMELISTS: dict[str, frozenset[str]] = {"pp": frozenset({"inputpp"})}
 
 
-def deduce_program(names: Iterable[str]) -> str | None:
-    """``pw``, ``bands``, ``projwfc``, ``dos``, ``pp`` or None, from lowercase namelist names."""
+def _is_pw2wannier90_key(key: str) -> bool:
+    """A key of ``&INPUTPP`` that pp.x does not read (it would stop on it)."""
+    return key in {"seedname", "wan_mode"} or key.startswith("write_")
+
+
+def deduce_program(names: Iterable[str], keys: Mapping[str, Iterable[str]] = {}) -> str | None:
+    """``pw``, ``bands``, ``projwfc``, ``dos``, ``pp``, ``thermo``, ``pw2wannier90`` or None, from
+    lowercase namelist names.
+
+    pw2wannier90.x reads the same ``&INPUTPP`` as pp.x: only its ``keys`` (lowercase, by namelist)
+    tell them apart, so without them the answer is ``pp``.
+    """
     present = set(names)
     for program, known in PROGRAM_NAMELISTS.items():
         if present & DECIDING_NAMELISTS.get(program, known):
+            if program == "pp" and any(map(_is_pw2wannier90_key, keys.get("inputpp", ()))):
+                return "pw2wannier90"
             return program
     return None
 
@@ -75,8 +88,8 @@ class QEInput:
 
     @property
     def program(self) -> str | None:
-        """``pw``, ``bands``, ``projwfc``, ``dos``, ``pp`` or None."""
-        return deduce_program(self.namelists)
+        """What ``deduce_program`` says of the namelists and their keys."""
+        return deduce_program(self.namelists, self.namelists)
 
     @property
     def calculation(self) -> str | None:

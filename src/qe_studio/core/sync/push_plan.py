@@ -1,6 +1,8 @@
 """Pure planning of a push (spec 27 R2): rsync's dry run from the local folder to the cluster →
 what goes up. Only new files are sent; a file the cluster already has (different or not) is
-listed as "exists" and never touched, so there is nothing to resolve (PRD §7 data integrity)."""
+listed as "exists" and never touched, so there is nothing to resolve (PRD §7 data integrity). A
+push of some files (spec 117) plans with ``replace``: a file the cluster has that differs is
+"replace", its cluster version moved to the trash before the transfer (``push_files``)."""
 
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ from .rsync import DryRunItem
 
 class PushAction(StrEnum):
     NEW = "enviar"
+    REPLACE = "substituir"  # differs on the cluster: that version goes to the trash, then this one
     EXISTS = "já existe"  # on the cluster already: informative, never sent
 
 
@@ -42,6 +45,7 @@ class PushItem:
 @dataclass
 class PushPlan:
     items: list[PushItem] = field(default_factory=list)
+    trash: str = ""  # where the replaced versions go (``trash_of``), for the preview's note
 
     def _with(self, action: PushAction) -> list[PushItem]:
         return [item for item in self.items if item.action is action]
@@ -49,6 +53,15 @@ class PushPlan:
     @property
     def new(self) -> list[PushItem]:
         return self._with(PushAction.NEW)
+
+    @property
+    def replaced(self) -> list[PushItem]:
+        return self._with(PushAction.REPLACE)
+
+    @property
+    def sent(self) -> list[PushItem]:
+        """What the transfer sends: the new files and the replaced ones."""
+        return [item for item in self.items if item.action in (PushAction.NEW, PushAction.REPLACE)]
 
     @property
     def exists(self) -> list[PushItem]:
@@ -62,7 +75,7 @@ class PushPlan:
     @property
     def total_bytes(self) -> int:
         """What the push sends."""
-        return sum(item.size for item in self.new)
+        return sum(item.size for item in self.sent)
 
 
 def is_new(code: str) -> bool:
@@ -70,9 +83,13 @@ def is_new(code: str) -> bool:
     return len(code) > 2 and set(code[2:]) == {"+"}
 
 
-def build_push_plan(records: Iterable[DryRunItem], local_dir: Path) -> PushPlan:
+def build_push_plan(
+    records: Iterable[DryRunItem], local_dir: Path, replace: bool = False
+) -> PushPlan:
     """Sizes and dates come from the local files (one stat each, in a worker); a file gone since
-    the dry run is left out."""
+    the dry run is left out. ``replace``: a file the cluster has is "replace", not "exists" (spec
+    117); the push of a folder never asks for it."""
+    kept = PushAction.REPLACE if replace else PushAction.EXISTS
     plan = PushPlan()
     for record in cancel.checked(records, CHECK_EVERY_FILES):
         if not record.is_file:
@@ -81,6 +98,6 @@ def build_push_plan(records: Iterable[DryRunItem], local_dir: Path) -> PushPlan:
             local = (Path(local_dir) / record.path).stat()
         except OSError:
             continue
-        action = PushAction.NEW if is_new(record.code) else PushAction.EXISTS
+        action = PushAction.NEW if is_new(record.code) else kept
         plan.items.append(PushItem(record.path, action, local.st_size, local.st_mtime))
     return plan

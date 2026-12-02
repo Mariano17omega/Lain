@@ -86,10 +86,11 @@ class ShutdownSequence:
 
 def steps_for(window: MainWindow) -> list[Step]:
     """The steps of closing ``window``, in order (cancel, sync, ssh, exports, ``.plot``, 3D views,
-    state, workers)."""
+    summaries, state, workers)."""
 
     def cancel(_ms: int) -> None:
         window.plot_workflow.cancel_loads()
+        window.figure_choice.cancel()
         window.workspace.cancel_loads()
         window.grids.loader.cancel_all()
         window.derive.cancel()
@@ -100,6 +101,7 @@ def steps_for(window: MainWindow) -> list[Step]:
         window.jobs.cancel()  # the query's ssh is killed (spec 64 R6.5)
         window.remote.cancel()  # the listings' ssh too (spec 65 R6)
         window.job_actions.cancel()  # a submission's ssh as well (spec 69 R4.6), or a mv (84)
+        window.run_history.cancel()  # an evaluation's listing and copy (spec 118 R7.1)
 
     def close_ssh(ms: int) -> bool:
         # Even with multiplex off: only this process's masters (one opened before a reload).
@@ -120,6 +122,10 @@ def steps_for(window: MainWindow) -> list[Step]:
         Step(".plot", window.plot_settings.close),
         # the views of the 3D windows ``close_dialogs`` closed, queued for writing (spec 47 R3)
         Step("vistas 3D", window.structure3d.shutdown),
+        # the "Salvar resumo" files being written (spec 110)
+        Step("resumos", window.summary_export.shutdown),
+        # the files of the panel's buttons, "Salvar grandezas" (spec 122)
+        Step("ações do painel", window.panel_actions.shutdown),
         Step("estado", save_state),
         Step("detecção", window.service.shutdown, cap_ms=DETECTION_MS),
         # last: the panels' filters stop (``current_folder`` needs them above)
@@ -134,7 +140,14 @@ def close_dialogs(window: MainWindow) -> bool:
     The one that can refuse comes first: when the user keeps it, the others are not touched; the 3D
     windows (spec 43) last.
     """
-    dialogs = (window.calc_create, window.grids, window.help, window.adsorption, window.structure3d)
+    dialogs = (
+        window.calc_create,
+        window.grids,
+        window.help,
+        window.adsorption,
+        window.run_history,  # "Detalhes…" of the run history (spec 119)
+        window.structure3d,
+    )
     return all(c.close_dialog() for c in dialogs)
 
 

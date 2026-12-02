@@ -8,7 +8,7 @@ from typing import cast
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure, FigureBase
 
-from ..calculations.params import CommonParams
+from ..calculations.params import LEGEND_SCALE, CommonParams
 from .style import PlotStyle
 
 DASHED = (0, (5, 3))  # threshold lines
@@ -118,7 +118,7 @@ def add_legend(ax: Axes, params: CommonParams, handles: list | None = None) -> N
         return
     kwargs = {
         "frameon": params.legend_frame,
-        "fontsize": _size(params.legend_size, params.font_size * 0.85),
+        "fontsize": _size(params.legend_size, params.font_size * LEGEND_SCALE),
         "framealpha": 1.0 - _unit(params.legend_transparency, 0.2),
     }
     dx, dy = _offset(params.legend_dx), _offset(params.legend_dy)

@@ -114,9 +114,18 @@ def test_the_item_comes_after_the_job_items(window, monkeypatch):
     for items in ([SCRIPT], [FILE], [FILE, SCRIPT]):
         window.remote.show_menu(items, QPoint())
     assert shown == [
-        ["Baixar", "-", "Submeter…", "Cancelar simulação…", DELETE, "-", "Copiar caminho"],
-        ["Baixar", "-", DELETE, "-", "Copiar caminho"],
-        ["Baixar", "-", DELETE, "-", "Copiar caminho"],
+        [
+            "Baixar",
+            "-",
+            "Submeter…",
+            "Cancelar simulação…",
+            DELETE,
+            "-",
+            "Abrir terminal aqui",
+            "Abrir no cluster",
+        ],
+        ["Baixar", "-", DELETE, "-", "Abrir terminal aqui", "Abrir no cluster"],
+        ["Baixar", "-", DELETE],  # two items: no terminal (spec 116)
     ]
     assert items_of(window, monkeypatch, [FILE, SCRIPT])[DELETE][0]  # enabled
 

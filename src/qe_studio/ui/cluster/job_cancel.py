@@ -1,10 +1,13 @@
-""" "Cancelar simulação…" in the cluster mode and the cancel buttons of the queue popup (spec 70 R4–R5).
+""" "Cancelar simulação…" in the cluster mode and the cancel buttons of the queue popup (spec 70 R4–R5,
+spec 120 R3).
 
 The method is never chosen, it follows where the user clicked: a folder (or a ``.qsub``, its folder)
 stops the user's job running there with ``<prefix>.EXIT``, one per prefix of its SCF, relax and
 vc-relax inputs (spec 71 R2); a button of the popup deletes a job still waiting with ``qdel``. That
 button is disabled only when ``cluster.delete_command`` is empty: an action in progress is checked
-when it is clicked, with a toast (spec 71 R6). ``core/remote/job_cancel.py`` checks a fresh queue
+when it is clicked, with a toast (spec 71 R6). The button of a running job that Lain submitted
+(its folder from the run history, spec 120) starts the same stop as the folder's item, with every
+check: the history's folder is only where it looks. ``core/remote/job_cancel.py`` checks a fresh queue
 before the dialog and again right before acting; the dialog shows the job, the method and the exact
 command, "Voltar" by default. The pool, the password, the LED and the listing again are
 ``ui/cluster/job_actions.py``'s: one action on the cluster at a time, submitting included.
@@ -12,6 +15,7 @@ command, "Voltar" by default. The pool, the password, the LED and the listing ag
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from pathlib import PurePosixPath
 
@@ -22,6 +26,7 @@ from ...core.config import AppConfig
 from ...core.remote.actions import checked_dir
 from ...core.remote.cluster_jobs import Job
 from ...core.remote.failure import RemoteFailure
+from ...core.remote.history.store import Run
 from ...core.remote.job_cancel import (
     Done,
     NotRunning,
@@ -40,6 +45,8 @@ from ..widgets.toast import Toast
 from .job_actions import SCRIPT_SUFFIX, WAIT, JobActionsController
 from .jobs_controller import JobsController
 from .remote_controller import RemoteController
+
+log = logging.getLogger(__name__)
 
 CANCEL = _("Cancelar simulação…")
 CHECKING = _("Conferindo o job no cluster…")
@@ -97,6 +104,8 @@ class JobCancelController(QObject):
         popup = window.jobs.popup
         popup.cancel_requested.connect(controller.cancel_waiting)
         popup.cancel_reason = controller.waiting_blocked
+        popup.stop_requested.connect(controller.stop_from_queue)
+        popup.stop_reason = controller.running_blocked
         return controller
 
     # -- a running job: the menu of a folder -----------------------------------------------------
@@ -139,6 +148,24 @@ class JobCancelController(QObject):
         self.actions.run(
             CHECKING, plan_stop, config, folder, password, on_done=self._on_stop_planned
         )
+
+    # -- a running job: the button of the queue popup (spec 120 R3) ---------------------------------
+    def running_blocked(self, run: Run) -> str:
+        """Why the stop button of ``run``'s job is disabled; "" when it is not. An action in
+        progress is not a reason here, as for a waiting job."""
+        reason = self.stop_blocked(run.remote_dir)
+        return "" if reason == WAIT else reason
+
+    def stop_from_queue(self, run: Run) -> None:
+        """The popup closes; then the stop of the folder the history gave, as its menu item does
+        (the queue and its ``.o<id>`` decide). What keeps it from starting is a toast."""
+        self.jobs.popup.hide()
+        reason = self.stop_blocked(run.remote_dir)
+        if reason:
+            self.toast.show_message(reason, "warning")
+            return
+        log.info("action: stop job %s from the queue popup", run.job_id)
+        self.start_stop(run.remote_dir)
 
     def _on_stop_planned(self, result: StopPlan | NotRunning | RemoteFailure) -> None:
         pending, self._pending = self._pending, None

@@ -1,0 +1,64 @@
+&CONTROL
+  calculation = 'relax'
+  outdir = './tmp'
+  prefix = 'ilite'
+  pseudo_dir='/home/seu_usuario/PSEUDO/'
+
+
+  tstress = .true.           ! o algoritmo 'standard' do thermo_pw usa a tensao
+  tprnfor = .true.
+  nstep = 120
+  etot_conv_thr = 1.0D-5
+  forc_conv_thr = 1.0D-4
+/
+&SYSTEM
+  ibrav = -13   ! monoclínica base-centrada (eixo unico b); grupo C2/m (no 12); convertido de ibrav=0 por ibrav0_para_ibrav.py (symprec 0.001 A)
+  celldm(1) = 9.8702104707   ! a = 5.2230904479 A
+  celldm(2) = 1.7249371088   ! b/a
+  celldm(3) = 1.9347745448   ! c/a
+  celldm(5) = -0.1955500516   ! cos(ac)
+  nat = 19   ! 38/2 (celula primitiva)
+  ntyp = 4
+  ecutwfc =   60
+  ecutrho =   480 
+  vdw_corr = 'grimme-d3'
+  occupations ='smearing'
+  smearing ='gauss'
+  degauss = 0.01
+  nbnd = 65
+/
+&ELECTRONS
+  conv_thr =   1.0d-10
+  electron_maxstep = 80
+  mixing_beta =   0.5
+/
+&IONS
+/
+ATOMIC_SPECIES
+Al     26.981538 Al.pbe-n-kjpaw_psl.1.0.0.UPF
+K      39.0983   K.pbe-spn-kjpaw_psl.1.0.0.UPF
+O      15.9994   O.pbe-n-kjpaw_psl.1.0.0.UPF
+Si     28.0855   Si.pbe-n-kjpaw_psl.1.0.0.UPF
+ATOMIC_POSITIONS crystal
+Al       0.3375214784     0.3375214784     0.5000000000
+Al       0.6624785216     0.6624785216     0.5000000000
+K        0.5000000000     0.5000000000     0.0000000000
+O        0.9765105881     0.0234894119     0.8212836209
+O        0.0234894119     0.9765105881     0.1787163791
+O        0.9280424035     0.5475774908     0.8375248417
+O        0.4524225092     0.0719575965     0.8375248417
+O        0.5475774908     0.9280424035     0.1624751583
+O        0.0719575965     0.4524225092     0.1624751583
+O        0.0522461445     0.3354693357     0.6056528979
+O        0.6645306643     0.9477538555     0.6056528979
+O        0.3354693357     0.0522461445     0.3943471021
+O        0.9477538555     0.6645306643     0.3943471021
+O        0.4443252788     0.5556747212     0.6006756644
+O        0.5556747212     0.4443252788     0.3993243356
+Si       0.0952704749     0.2463236563     0.7662296324
+Si       0.7536763437     0.9047295251     0.7662296324
+Si       0.2463236563     0.0952704749     0.2337703676
+Si       0.9047295251     0.7536763437     0.2337703676
+
+K_POINTS automatic
+10 10 5 0 0 0

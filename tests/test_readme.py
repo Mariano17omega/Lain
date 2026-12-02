@@ -13,6 +13,8 @@ DEV_ONLY = ("specs/", "Documentation/", ".claude/")
 DOCS = [
     ROOT / "README.md",
     *[doc for doc in [ROOT / "specs" / "README.md"] if doc.is_file()],
+    # the roadmap and the rounds: their links break when a spec moves to Archived/
+    *sorted((ROOT / "specs" / "registro").rglob("*.md")),
     ROOT / "tests" / "fixtures" / "README.md",
 ]
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")

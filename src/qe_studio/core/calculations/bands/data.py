@@ -236,7 +236,7 @@ def _eigenvalues(
         return up[0], down, up[1]
     if (bands_out := result.file("bands_out")) is not None:
         try:
-            data, down = _bands_from_pw_output(bands_out, pw)
+            data, down = bands_from_pw_output(bands_out, pw)
             warnings.append(_("autovalores lidos da saída do pw.x (bands.x não encontrado)"))
             return data, down, "pw"
         except LoadError as exc:
@@ -407,7 +407,7 @@ def spin_band_edges(dataset: BandsDataset, pw: PwOutput) -> None:
         dataset.insulating = _count_backs_spin_gap(dataset, pw)
 
 
-def _bands_from_pw_output(
+def bands_from_pw_output(
     path: Path, pw: PwOutput | None
 ) -> tuple[bands_x.BandData, bands_x.BandData | None]:
     """Last-resort eigenvalues from a pw.x bands run (only printed for < 100 k-points).

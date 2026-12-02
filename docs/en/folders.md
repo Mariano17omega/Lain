@@ -8,7 +8,8 @@ detection, sync and "Criar cálculo" work with no extra configuration.
 - `paths.local_root` is the root. **Each first-level folder is a project** (a system/compound under study).
 - Inside a project, the **simulation units** (a folder with the inputs and outputs of one calculation) live at any
   depth; they need no mark.
-- `trash` is a reserved name at the root (it cannot be a project name).
+- `trash` and `Metadados` are reserved names at the root (they cannot be project names). `Metadados/` holds Lain's
+  run history (`historico.sqlite`): it is not a project and is never synced.
 
 ```text
 ~/qe_simulations/                  ← paths.local_root
@@ -59,7 +60,8 @@ Mirror the local tree under `paths.remote_root`:
 | Local copy of a remote plot + its exports | `<folder>/tmp_remote/` and `tmp_remote/plots_remote/` |
 | Interface state (QSettings) | `<paths.data>/settings.ini` or `~/.config/qe-studio/` |
 | Log, instance lock, `submitted_jobs.log` | `<paths.data>` or `~/.local/share/qe-studio/` |
+| History of the jobs Lain submitted | `<local_root>/Metadados/historico.sqlite` |
 | Cluster trash | `<remote_root>/trash/` |
 
-`.lain/`, `tmp_remote/` and `trash/` (at the root) are **never** synced; `plots/` and `*.plot` never go up to the
+`.lain/`, `tmp_remote/`, and `trash/` and `Metadados/` (at the root) are **never** synced; `plots/` and `*.plot` never go up to the
 cluster. Nothing else is written inside simulation folders.

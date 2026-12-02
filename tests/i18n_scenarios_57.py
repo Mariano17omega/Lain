@@ -28,7 +28,7 @@ MOLECULE = KAO / "scf-H3CHg.in"
 MOLECULE_FIELD = "molecule"  # surface_fields.MOLECULE: the field of the second SCF
 # The ids of ``calc_create.types.REGISTRY``, in its order (a test keeps them equal).
 TYPE_IDS = (
-    *("scf", "relax", "bandas", "pdos", "charge", "charge_diff"),
+    *("scf", "relax", "thermo_pw", "bandas", "pdos", "wannier90", "charge", "charge_diff"),
     *("slab", "supercell", "adsorption", "ads_energy"),
 )
 
@@ -40,8 +40,12 @@ TYPED: dict[str, dict[str, object]] = {
     "scf": {"job_name": "job de teste", "name:scf": "scf al.in", "np": "0"},
     # The vc-relax first (spec 95): its &CELL fields are checked only then.
     "relax": {"calculation": "vc-relax", "nstep": "abc", "press": "x", "np": "64", "nk": "7"},
+    # The box first: nstep is read only with it. A tolerance spglib never sees (spec 109).
+    "thermo_pw": {"more_steps": True, "nstep": "0", "symprec": "2", "forc_conv_thr": "x"},
     "bandas": {"name:bands": "bands", "nk": "0"},
     "pdos": {"e_min": "30", "degauss": "abc"},
+    # num_wann out of range, a mesh of 2 numbers and an outer window inside the frozen one (spec 111).
+    "wannier90": {"num_wann": "0", "boltz_kmesh": "60 60", "dis_win_min": "0"},
     "charge": {
         "plot_num": "-1",
         "fileout": "/tmp/al.xsf",

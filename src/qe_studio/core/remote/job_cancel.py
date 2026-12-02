@@ -171,8 +171,9 @@ def waiting_check(snapshot: JobsSnapshot, job: Job, user: str) -> Job | Refused:
     is ``user``'s; why not otherwise. Compared by ID: names repeat."""
     if any(other.job_id == job.job_id for other in snapshot.running):
         message = _(
-            "O job {job_id} começou a rodar: o qdel não é usado em jobs em execução. Cancele pela "
-            "pasta dele, no modo cluster (Cancelar simulação…)."
+            "O job {job_id} começou a rodar: o qdel não é usado em jobs em execução. Cancele pelo "
+            "botão dele na fila do cluster, quando o Lain o submeteu, ou pela pasta dele no modo "
+            "cluster (Cancelar simulação…)."
         )
         return Refused(message.format(job_id=job.job_id))
     same = [other for other in snapshot.waiting if other.job_id == job.job_id]

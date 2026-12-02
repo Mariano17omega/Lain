@@ -20,6 +20,7 @@ from ....core.plotting.session import PlotSession
 from ....i18n import _
 from ...theme.manager import ThemeManager
 from ..common import IconButton, PanelHeader, set_variant
+from .figure_choice import FigureChoiceSection
 from .params_body import ParamsBody
 
 
@@ -36,6 +37,9 @@ class ParamsPanel(QWidget):
     remap_requested = pyqtSignal()
     generate_requested = pyqtSignal()
     restore_requested = pyqtSignal()
+    sources_requested = pyqtSignal()  # the other folders of the current plot (spec 114)
+    action_requested = pyqtSignal(object, str)  # a panel button: session, field name (spec 122)
+    figure_chosen = pyqtSignal(str)  # "Tipo de gráfico" (spec 121): a figure's kind, "" = all
 
     def __init__(
         self,
@@ -76,6 +80,10 @@ class ParamsPanel(QWidget):
         bar_layout.setContentsMargins(10, 8, 10, 4)
         bar_layout.addWidget(self.generate_button)
         layout.addWidget(bar)
+        # Which figure "Gerar Plot" makes of a calculation with several (spec 121): built the first
+        # time the selected folder is one (``FigureChoiceController``), between the button and the
+        # bodies; a window that never shows it does not have it.
+        self.figure_choice: FigureChoiceSection | None = None
         self.stack = QStackedWidget()
         layout.addWidget(self.stack, 1)
         self._placeholder_page = self._placeholder()
@@ -86,6 +94,21 @@ class ParamsPanel(QWidget):
         """The widget on screen: the current plot's body, or the "generate a plot" hint."""
         body = self._bodies.get(self.session.key) if self.session is not None else None
         return body if body is not None else self._placeholder_page
+
+    # -- "Tipo de gráfico" (spec 121) -----------------------------------------------------------
+    def show_figure_choice(self, rows: list[tuple[str, str, str]], chosen: str | None) -> None:
+        """The section with ``rows`` (``(kind, name, reason)``) and ``chosen`` selected."""
+        if self.figure_choice is None:
+            self.figure_choice = FigureChoiceSection(self.theme, self.settings)
+            self.figure_choice.figure_chosen.connect(self.figure_chosen)
+            layout = self.layout()
+            if isinstance(layout, QVBoxLayout):
+                layout.insertWidget(layout.indexOf(self.stack), self.figure_choice)
+        self.figure_choice.show_figures(rows, chosen)
+
+    def hide_figure_choice(self) -> None:
+        if self.figure_choice is not None:
+            self.figure_choice.hide()
 
     # -- binding --------------------------------------------------------------------------------
     def bind(self, session: PlotSession[Dataset, CommonParams] | None) -> None:
@@ -146,6 +169,8 @@ class ParamsPanel(QWidget):
         body.changed.connect(self.changed)
         body.remap_requested.connect(self.remap_requested)
         body.restore_requested.connect(self.restore_requested)
+        body.sources_requested.connect(self.sources_requested)
+        body.action_requested.connect(self.action_requested)
         scroll = QScrollArea()
         scroll.setObjectName("paramsScroll")
         scroll.setWidgetResizable(True)

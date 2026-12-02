@@ -176,7 +176,8 @@ def test_the_menu_plots_folders(qtbot, window, monkeypatch, demo_project):
     window.remote.show_menu([RemotePath(f"{BANDS}/bands.out", False)], QPoint())
     folders = [RemotePath(f"{PROJECT}/{name}", True) for name in ("01_relax", "02_scf", "03_bands")]
     window.remote.show_menu(folders, QPoint())
-    assert [text for text, _on, _tip in menus[0]] == ["Baixar", "Apagar…", "Copiar caminho"]  # file
+    file = ["Baixar", "Apagar…", "Abrir terminal aqui", "Abrir no cluster"]
+    assert [text for text, _on, _tip in menus[0]] == file
     assert menus[1][1] == ("Plotar", False, PICK)
     with monkeypatch.context() as busy:
         busy.setattr(type(window.sync), "running", property(lambda self: True))

@@ -8,7 +8,8 @@ O Lain não exige nomes de arquivos, mas segue convenções de **estrutura**. Se
 - `paths.local_root` é a raiz. **Cada pasta de primeiro nível é um projeto** (um sistema/composto de estudo).
 - Dentro do projeto, as **unidades de simulação** (uma pasta com inputs e saídas de um cálculo) ficam em qualquer
   profundidade; não precisam de marca.
-- `trash` é nome reservado na raiz (não pode ser nome de projeto).
+- `trash` e `Metadados` são nomes reservados na raiz (não podem ser nome de projeto). `Metadados/` guarda o
+  histórico de execuções do Lain (`historico.sqlite`): não é projeto e nunca é sincronizada.
 
 ```text
 ~/qe_simulations/                  ← paths.local_root
@@ -59,7 +60,8 @@ Espelhe a árvore local sob `paths.remote_root`:
 | Cópia local de um gráfico remoto + exportações | `<pasta>/tmp_remote/` e `tmp_remote/plots_remote/` |
 | Estado da interface (QSettings) | `<paths.data>/settings.ini` ou `~/.config/qe-studio/` |
 | Log, trava de instância, `submitted_jobs.log` | `<paths.data>` ou `~/.local/share/qe-studio/` |
+| Histórico dos jobs que o Lain submeteu | `<local_root>/Metadados/historico.sqlite` |
 | Lixeira do cluster | `<remote_root>/trash/` |
 
-`.lain/`, `tmp_remote/` e `trash/` (na raiz) **nunca** são sincronizados; `plots/` e `*.plot` nunca sobem ao
+`.lain/`, `tmp_remote/`, e `trash/` e `Metadados/` (na raiz) **nunca** são sincronizados; `plots/` e `*.plot` nunca sobem ao
 cluster. Nada além disso é escrito dentro das pastas de simulação.

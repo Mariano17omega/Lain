@@ -144,6 +144,8 @@ class RelaxModule(CalculationModule[RelaxDataset, RelaxParams]):
     display_name: ClassVar[str] = _("Otimização estrutural")
     description: ClassVar[str] = _("Saída de relax/vc-relax do pw.x (BFGS ou dinâmica amortecida)")
     plottable: ClassVar[bool] = True
+    # thermo_pw reads a ``relax`` input of its own, which never gets a pw.x output.
+    excluded_by: ClassVar[frozenset[FileKind]] = frozenset({FileKind.THERMO_IN})
     single_file_role: ClassVar[str | None] = "relax_out"
     plot_file_label: ClassVar[str] = _("Plotar relaxamento")
     plot_file_tip: ClassVar[str] = _("Plotar os passos do relaxamento do arquivo aberto")

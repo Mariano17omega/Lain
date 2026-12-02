@@ -5,12 +5,24 @@ from pathlib import Path
 import pytest
 
 from qe_studio.core.calculations import Method
+from qe_studio.core.calculations.base import LoadError
 from qe_studio.core.calculations.listing import FolderListing
-from qe_studio.core.detection import Chosen, detect_folder, plot_choice
+from qe_studio.core.detection import (
+    Chosen,
+    FigureTarget,
+    FolderTarget,
+    detect_folder,
+    figure_result,
+    plot_choice,
+    ref_target,
+)
+from qe_studio.core.plotting.grid import PlotRef
 from qe_studio.core.project.folder_memory import FolderMemory
+from qe_studio.core.qe.wannier90.sources import Sources
 from qe_studio.core.sniff import SniffCache
 
 from conftest import FIXTURES, copy_fixture
+from wannier_helpers import wannier_project, write_fingerprint
 
 
 def detect(folder, **kwargs):
@@ -316,3 +328,88 @@ def test_a_whole_mapping_of_roles_without_an_anchor_still_holds(tmp_path):
     mapping = {"scf_out": [folder / "al.scf.out"], "filband": [folder / "bands.dat"]}
     (result,) = detect(folder, memory=remembering(tmp_path, folder, "bands", mapping))
     assert result.kind == "bands" and result.methods["filband"] is Method.MANUAL
+
+
+# -- thermo_pw and Wannier90 (spec 107) --------------------------------------------------------
+def test_a_wannier90_folder_is_only_wannier90(tmp_path):
+    folder = copy_fixture("qe71_ilite_wannier", tmp_path)
+    shutil.copy(AL_SCF, folder / "scf.out")  # the real folder has one: the fallback SCF goes
+    (result,) = detect(folder)
+    assert (result.kind, result.badge, result.badge_token) == ("wannier90", "W90", None)
+    # Plottable through its figures (spec 114), never one of them nor offered for mapping.
+    assert result.complete and result.plottable and len(result.module.figures) == 11
+    assert not result.module.selectable
+    assert names(result, "win") == ["ilite.win"]
+    assert names(result, "wout") == ["ilite.wout"]
+    assert names(result, "wpout") == ["ilite.wpout"]
+    assert sorted(names(result, "boltz")) == [
+        "ilite_boltzdos.dat",
+        "ilite_elcond.dat",
+        "ilite_kappa.dat",
+        "ilite_seebeck.dat",
+        "ilite_sigmas.dat",
+    ]
+
+
+def test_boltzwann_data_alone_is_wannier90(tmp_path):
+    folder = tmp_path / "transport"
+    folder.mkdir()
+    shutil.copy(FIXTURES / "qe71_ilite_wannier" / "ilite_seebeck.dat", folder)
+    assert [r.kind for r in detect(folder)] == ["wannier90"]
+
+
+def test_a_thermo_pw_folder_is_not_an_incomplete_relax():
+    (result,) = detect(FIXTURES / "qe71_ilite_thermo")
+    assert (result.kind, result.badge, result.complete) == ("thermo_pw", "TPW", True)
+    assert names(result, "thermo_in") == ["thermo_control"]
+    assert result.file("pw_in") is not None
+
+
+def test_a_relax_folder_stays_a_relax():
+    assert [r.kind for r in detect(FIXTURES / "si_relax")] == ["relax"]
+
+
+def test_a_mapped_relax_wins_over_the_thermo_pw_exclusion(tmp_path):
+    folder = copy_fixture("qe71_ilite_thermo", tmp_path)
+    memory = remembering(tmp_path, folder, "relax", {"relax_in": [folder / "scf.in"]})
+    assert [r.kind for r in detect(folder, memory=memory)] == ["relax", "thermo_pw"]
+    (folder / "scf.in").unlink()  # a mapping that lost its files decides nothing
+    assert [r.kind for r in detect(folder, memory=memory)] == ["thermo_pw"]
+
+
+# -- the figures of a Wannier90 run (spec 114) --------------------------------------------------
+def test_a_figure_result_is_the_wannier90_result_with_its_module(tmp_path):
+    folder = copy_fixture("qe71_ilite_wannier", tmp_path)
+    results = detect(folder)
+    assert isinstance(plot_choice(results), Chosen)
+    figure = figure_result(results, "w90_sigma")
+    assert figure is not None and figure.kind == "w90_sigma" and figure.badge == "W90"
+    assert figure.files == results[0].files and figure.files is not results[0].files
+    assert figure.methods == results[0].methods and figure.sources is None
+    assert figure_result(results, "bands") is None
+    assert figure_result(detect(FIXTURES / "al_bands"), "w90_sigma") is None
+
+
+def test_a_figure_target_takes_the_sources_given_or_resolves_them(tmp_path):
+    proj = wannier_project(tmp_path / "raiz")
+    folder = proj / "7_w90"
+    write_fingerprint(folder)
+    sniff = SniffCache().sniff
+    given = FigureTarget(folder, "w90_k", Sources(bands=proj / "5_bands"), sniff).build()
+    assert given.kind == "w90_k" and given.sources == {"bands": proj / "5_bands"}
+    memory = FolderMemory(tmp_path / "memory.json", root=tmp_path / "raiz")
+    memory.set_sources(folder, {"pdos": proj / "5_bands"}, {"thermo_pw"})
+    resolved = FigureTarget(folder, "w90_k", None, sniff, memory).build()
+    assert resolved.sources == {"bands": proj / "5_bands", "pdos": proj / "5_bands"}
+    with pytest.raises(LoadError, match="5_bands"):
+        FigureTarget(proj / "5_bands", "w90_k", None, sniff).build()
+
+
+def test_a_grid_cell_reopens_a_figure_of_a_wannier90_folder(tmp_path):
+    proj = wannier_project(tmp_path / "raiz")
+    write_fingerprint(proj / "7_w90")
+    target = ref_target(PlotRef(proj / "7_w90", "w90_sigma"), SniffCache().sniff)
+    assert isinstance(target, FolderTarget)
+    result = target.build()
+    assert result.kind == "w90_sigma" and result.sources is not None
+    assert result.sources["thermo_pw"] == proj / "thermo"

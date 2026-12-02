@@ -1,0 +1,38 @@
+{% extends "qsub/_base.qsub.j2" %}
+{% block programs %}
+W90_COMMAND="/opt/espresso-7.1/bin/wannier90.x"
+PW2WAN_COMMAND="/opt/espresso-7.1/bin/pw2wannier90.x"
+POSTW90_COMMAND="/opt/espresso-7.1/bin/postw90.x"
+{% endblock %}
+{% block body %}
+# Lain: wannier90.x and postw90.x print no "JOB DONE": each of their steps is read by the line it
+# writes last when it ends well. Their error messages go to <seed>.werr.
+check_w90() {  # check_w90 <status> <file> <text>
+    local status=$1
+    if [ "$status" -eq 0 ] && grep -qF "$3" "$2"; then
+        return 0
+    fi
+    [ "$status" -ne 0 ] || status=1
+    echo "Job failed: $2 (status $status)"
+    sendMail "Job failed: $2" "$status"
+    exit 1
+}
+
+{% for input, output in pw_runs %}
+${MPICOMMAND} ${QE_COMMAND} -i "{{ input }}" > "{{ output }}"
+check_step $? "{{ output }}"
+
+{% endfor %}
+{# -pp: wannier90.x only writes <seed>.nnkp, the k-point neighbours pw2wannier90.x computes for. #}
+${MPICOMMAND} ${W90_COMMAND} -pp "{{ seed }}.win"
+check_w90 $? "{{ seed }}.wout" ".nnkp written"
+
+${MPICOMMAND} ${PW2WAN_COMMAND} -i "{{ pw2wan[0] }}" > "{{ pw2wan[1] }}"
+check_step $? "{{ pw2wan[1] }}"
+
+${MPICOMMAND} ${W90_COMMAND} "{{ seed }}.win"
+check_w90 $? "{{ seed }}.wout" "All done: wannier90 exiting"
+
+${MPICOMMAND} ${POSTW90_COMMAND} "{{ seed }}.win"
+check_w90 $? "{{ seed }}.wpout" "All done: postw90 exiting"
+{% endblock %}

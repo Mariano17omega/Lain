@@ -241,3 +241,66 @@ def test_push_scope_wording(tmp_path):
     assert pull.title == "Baixar do cluster: a (e subpastas)" and pull.available
     off = sync_scope(parse_config({}), tmp_path, direction=Direction.PUSH)
     assert off.tooltip == SYNC_OFF and not off.available
+
+
+# -- a push of some files (spec 117) ----------------------------------------------------------------
+def test_replace_turns_what_exists_into_replace_and_only_then(tmp_path):
+    local_file(tmp_path, "scf.in", 3)
+    local_file(tmp_path, "new.in", 5)
+    records = [
+        DryRunItem("<f.st......", 7, T0, "scf.in"),
+        DryRunItem("<f+++++++++", 5, T0, "new.in"),
+    ]
+    kept = build_push_plan(records, tmp_path)
+    assert [(i.path, i.action) for i in kept.items] == [
+        ("scf.in", PushAction.EXISTS),
+        ("new.in", PushAction.NEW),
+    ]
+    assert kept.replaced == [] and kept.total_bytes == 5
+    replacing = build_push_plan(records, tmp_path, replace=True)
+    assert [(i.path, i.action) for i in replacing.items] == [
+        ("scf.in", PushAction.REPLACE),
+        ("new.in", PushAction.NEW),
+    ]
+    assert [i.path for i in replacing.replaced] == ["scf.in"] and replacing.exists == []
+    assert [i.path for i in replacing.sent] == ["scf.in", "new.in"]
+    assert replacing.total_bytes == 8
+
+
+def test_the_preview_has_a_replace_section_with_the_trash():
+    plan = PushPlan(
+        [
+            PushItem("new.in", PushAction.NEW, 900, T0),
+            PushItem("scf.in", PushAction.REPLACE, 2048, T0),
+        ],
+        trash="/scratch/me/trash",
+    )
+    preview = describe_plan(plan)
+    assert [s.title for s in preview.sections] == [
+        "Serão enviados (1 · 900 B)",
+        "Substituir no cluster (1 · 2.0 KB)",
+    ]
+    section = preview.sections[1]
+    assert section.note == "A versão do cluster vai para /scratch/me/trash antes do envio"
+    assert section.expanded and not section.dimmed
+    assert [row.note for group in section.groups for row in group.rows] == ["vai para a lixeira"]
+    assert preview.summary == "1 arquivo a enviar (900 B) · 1 a substituir no cluster (2.0 KB)"
+
+
+def test_file_push_report_says_what_went_to_the_trash():
+    remote = Endpoint("/scratch/me/proj/scf", "hpc", "me")
+    moved = [("scf.in", "trash/scf/scf_2026-11-29_10-00-00.in")]
+    done = PushReport(
+        SyncStatus.DONE, Path("/l"), remote, transferred=["scf.in", "new.in"], replaced=moved
+    )
+    assert done.message == "2 arquivos enviados; 1 versão anterior na lixeira do cluster."
+    assert "scf.in → trash/scf/scf_2026-11-29_10-00-00.in" in done.details
+    blocked = PushReport(
+        SyncStatus.FAILED, Path("/l"), remote, error="um job roda aqui.", nothing_sent=True
+    )
+    assert blocked.message == "Nada foi enviado: um job roda aqui."
+    failed = PushReport(SyncStatus.FAILED, Path("/l"), remote, error="rede", replaced=moved)
+    assert failed.message.splitlines() == [
+        "Falha no envio: rede",
+        "A versão anterior de scf.in está em trash/scf/scf_2026-11-29_10-00-00.in",
+    ]

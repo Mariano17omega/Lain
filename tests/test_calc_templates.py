@@ -298,3 +298,13 @@ def test_every_step_is_checked(scf):
         assert script.count("check_step() {") == 1, calc_type.id
         function = script.index("check_step() {")
         assert script.index('sendMail "Running ..."') < function < script.index(lines[steps[0][0]])
+
+
+def test_only_thermo_pw_runs_another_program_as_qe_command():
+    """Spec 109 R1.4: the ``qe_command`` block of the common header leaves the other scripts alone."""
+    for calc_type in REGISTRY:
+        script = calc_type.plan(al(), {"kpath": AL_PATH}, JOBS).files[0].text
+        program = "thermo_pw.x" if calc_type.id == "thermo_pw" else "pw.x"
+        line = f'# QE executable\nQE_COMMAND="/opt/espresso-7.1/bin/{program} -nk $NK"\n'
+        assert script.count(line) == 1, calc_type.id
+        assert script.count("QE_COMMAND=") == 1, calc_type.id

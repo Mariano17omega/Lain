@@ -2,9 +2,12 @@
 ``ParamsBody`` does for ``ParamField``.
 
 Each field opens with its default (from the SCF when it has the value); an emptied field goes back
-to it, which the placeholder says ("vazio = 8"). An ``auto`` field (the pools, spec 102) has no default:
-the plan computes its value and the window shows it, until the user types one. What the plan warns about
-a field (``CalcPlan.advice``, spec 105) is a line under it, which never blocks. The mode (spec 28) only
+to it, which the placeholder says ("vazio = 8"). An ``auto`` field (the pools, spec 102; the mesh of a
+converted SCF, spec 109) has no default: the plan computes its value and the window shows it, until the
+user types one; an ``auto`` band path (spec 112) shows the plan's path until the user edits it, and
+"Restaurar o calculado" (or emptying the table) goes back to it. A check box with a ``hint`` has it as
+a line under it. What the plan warns about a field (``CalcPlan.advice``, spec 105) is a line under it,
+which never blocks. The mode (spec 28) only
 shows or hides rows: a hidden field keeps what was typed. The window knows no type: the kinds of field are the only cases
 here.
 """
@@ -19,7 +22,7 @@ from typing import Any
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QCheckBox, QComboBox, QLabel, QLineEdit, QVBoxLayout, QWidget
 
-from ....core.calc_create.kpath import KMesh
+from ....core.calc_create.kpath import KMesh, KPath
 from ....core.calc_create.preview import field_text
 from ....core.calc_create.types import CalcPlan, FormField
 from ....core.qe.lattice import Crystal
@@ -30,9 +33,11 @@ from ...widgets.common import set_variant
 from ...widgets.no_wheel import NoWheelComboBox
 from ...widgets.plot.atom_table import NOTE_HEADER, AtomRow, AtomTable
 from ...widgets.plot.param_widgets import Section
+from .folder_field import FolderField
 from .kmesh import KMeshEditor
 from .kpath_editor import KPathEditor
 from .labels import repolish
+from .read_field import ReadField
 from .scf_field import ScfFileField
 
 TITLE = _("Parâmetros")
@@ -62,6 +67,21 @@ def atom_rows(atoms: Any) -> list[AtomRow]:
     ]
 
 
+def with_legend(widget: QWidget, text: str) -> QWidget:
+    """``widget`` with the line ``text`` right under it, in one cell of the form."""
+    cell = QWidget()
+    column = QVBoxLayout(cell)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.setSpacing(2)
+    legend = set_variant(QLabel(text), "dialogText")
+    legend.setWordWrap(True)
+    column.addStretch(1)  # the pair stays together in a row taller than it
+    column.addWidget(widget)
+    column.addWidget(legend)
+    column.addStretch(1)
+    return cell
+
+
 def fill_choices(combo: QComboBox, choices: Any) -> None:
     """The options of an ``atom_choice`` field (``text`` shown as it is, ``value``); the first alone
     leaves nothing to choose, so the combo is off."""
@@ -69,6 +89,17 @@ def fill_choices(combo: QComboBox, choices: Any) -> None:
     for choice in choices or ():
         combo.addItem(choice.text, choice.value)
     combo.setEnabled(combo.count() > 1)
+
+
+def show_path(editor: KPathEditor, path: KPath) -> None:
+    """Show the path the plan computed, as no edit (it emits nothing: no new plan)."""
+    if editor.value() == path:
+        return
+    editor.blockSignals(True)
+    try:
+        editor.set_path(path)
+    finally:
+        editor.blockSignals(False)
 
 
 class FieldForm(QWidget):
@@ -115,34 +146,56 @@ class FieldForm(QWidget):
         label = form_field.label + (" *" if form_field.required else "")
         kind = form_field.kind
         if kind == "kpath":
-            editor = KPathEditor(self.theme, self.crystal.cell if self.crystal else None)
-            editor.setAccessibleName(form_field.label)
-            editor.setToolTip(form_field.tooltip)
-            editor.changed.connect(self.changed)
-            self.kpath_editor = editor
-            title = set_variant(QLabel(label), "fieldLabel")
-            title.setToolTip(form_field.tooltip)
-            self.section.add_full(title)
-            self.section.add_full(editor)
-            self.widgets[form_field.id] = editor
-            self.rows[form_field.id] = (title, editor)
+            self._add_kpath(form_field, label)
             return
         if kind == "atoms":
             self._add_atoms(form_field, label)
             return
         widget = self._widget(form_field)
-        self.section.add_row(label, widget, form_field.tooltip)
+        cell = widget
+        if kind == "bool" and form_field.hint:  # a check box has no placeholder to say it in
+            cell = with_legend(widget, form_field.hint)
+            widget.setToolTip(form_field.tooltip)
+            widget.setAccessibleName(form_field.label)
+        self.section.add_row(label, cell, form_field.tooltip)
         item = self.section.grid.itemAtPosition(self.section.grid.rowCount() - 1, 0)
         text = item.widget() if item is not None else None
         if isinstance(text, QLabel):
             text.setWordWrap(True)  # long labels such as "forc_conv_thr" keep the 40/60 grid
         self.widgets[form_field.id] = widget
-        self.rows[form_field.id] = (widget,) if text is None else (text, widget)
+        row = (widget,) if cell is widget else (widget, cell)
+        self.rows[form_field.id] = row if text is None else (text, *row)
+        self._add_advice(form_field.id)
+
+    def _add_kpath(self, form_field: FormField, label: str) -> None:
+        """The band path's table under its label; an ``auto`` one with its hint and "Restaurar"."""
+        editor = KPathEditor(self.theme, self.crystal.cell if self.crystal else None)
+        editor.setAccessibleName(form_field.label)
+        editor.setToolTip(form_field.tooltip)
+        if form_field.auto:
+            editor.set_auto(True)
+            editor.changed.connect(self._auto_changed)  # before the plan is asked again
+        editor.changed.connect(self.changed)
+        self.kpath_editor = editor
+        title = set_variant(QLabel(label), "fieldLabel")
+        title.setToolTip(form_field.tooltip)
+        shown: tuple[QWidget, ...] = (title, editor)
+        if form_field.hint:
+            hint = set_variant(QLabel(form_field.hint), "dialogText")
+            hint.setWordWrap(True)
+            shown = (title, hint, editor)
+        for widget in shown:
+            self.section.add_full(widget)
+        self.widgets[form_field.id] = editor
+        self.rows[form_field.id] = shown
+        self._add_advice(form_field.id)
+
+    def _add_advice(self, field_id: str) -> None:
         advice = set_variant(QLabel(), "warning")
         advice.setWordWrap(True)
         advice.hide()  # until a plan says something
         self.section.add_full(advice)
-        self._advice[form_field.id] = advice
+        self._advice[field_id] = advice
 
     def _add_atoms(self, form_field: FormField, label: str) -> None:
         """The table of atoms (``FormField.data``: ``AtomRows``) under the label and the legend. The
@@ -247,12 +300,17 @@ class FieldForm(QWidget):
         if kind == "kmesh":
             mesh = default if isinstance(default, KMesh) else None
             editor = KMeshEditor(mesh, mesh, empty=form_field.hint)
+            if form_field.auto:
+                editor.changed.connect(self._auto_changed)  # before the plan is asked again
             editor.changed.connect(self._edited)
             return editor
-        if kind == "scf_file":
-            field = ScfFileField(
-                self.start, not form_field.required, form_field.label, form_field.hint
-            )
+        if kind in ("scf_file", "folder"):
+            if kind == "folder":  # the bands and PDOS runs are usually the SCF folder's siblings
+                field = FolderField(self.start.parent, form_field.data, form_field.label)
+            else:
+                field = ScfFileField(
+                    self.start, not form_field.required, form_field.label, form_field.hint
+                )
             field.changed.connect(self._edited)
             field.started.connect(self.reading_started)
             return field
@@ -263,15 +321,24 @@ class FieldForm(QWidget):
             edit.textChanged.connect(self._auto_changed)
         return edit
 
-    def _auto_changed(self, _text: str) -> None:
-        """A text of an ``auto`` field changed: typed (or set by a caller) when it holds something, back
-        to the plan's when emptied. The window's own filling is neither."""
+    def _auto_changed(self, *_args) -> None:
+        """The ``auto`` field that sent this changed: typed (or set by a caller) when it holds
+        something, back to the plan's when emptied. The window's own filling is neither, and the other
+        fields stay as they were: what they show may be the plan's."""
         if self._filling:
             return
+        changed = self.sender()
         for field_id in self._auto:
             widget = self.widgets.get(field_id)
+            if widget is not changed:
+                continue
             if isinstance(widget, QLineEdit):
-                (self._typed.add if widget.text().strip() else self._typed.discard)(field_id)
+                filled = bool(widget.text().strip())
+            elif isinstance(widget, KPathEditor):
+                filled = bool(widget.value().points)  # an emptied table goes back to the plan's
+            else:
+                filled = isinstance(widget, KMeshEditor) and widget.value() is not None
+            (self._typed.add if filled else self._typed.discard)(field_id)
 
     def _edited(self, *_args) -> None:
         self.changed.emit(True)
@@ -297,26 +364,26 @@ class FieldForm(QWidget):
         """What the fields hold, for ``CalcType.plan`` (an empty text is the default)."""
         out: dict[str, Any] = {}
         for field_id, widget in self.widgets.items():
+            shown = field_id in self._auto and field_id not in self._typed
             if isinstance(widget, QLineEdit):
-                shown = field_id in self._auto and field_id not in self._typed
                 out[field_id] = "" if shown else widget.text()  # what the plan shows is not a value
             elif isinstance(widget, QComboBox):
                 out[field_id] = widget.currentData() or None
             elif isinstance(widget, QCheckBox):
                 out[field_id] = widget.isChecked()
-            elif isinstance(widget, KMeshEditor | KPathEditor | AtomTable | ScfFileField):
-                out[field_id] = widget.value()
+            elif isinstance(widget, KMeshEditor | KPathEditor | AtomTable | ReadField):
+                out[field_id] = None if shown else widget.value()
         return out
 
     @property
     def reading(self) -> bool:
         """A field is still reading its file in a worker: the plan does not have it yet."""
-        return any(isinstance(w, ScfFileField) and w.reading for w in self.widgets.values())
+        return any(isinstance(w, ReadField) and w.reading for w in self.widgets.values())
 
     def shutdown(self) -> None:
         """The window is done: the fields that read files in a worker drop them."""
         for widget in self.widgets.values():
-            if isinstance(widget, ScfFileField):
+            if isinstance(widget, ReadField):
                 widget.shutdown()
 
     def show_plan(self, plan: CalcPlan) -> None:
@@ -327,9 +394,15 @@ class FieldForm(QWidget):
         auto = plan.auto
         for form_field in self.fields:
             widget = self.widgets[form_field.id]
-            if not form_field.auto or not isinstance(widget, QLineEdit):
+            if not form_field.auto:
                 continue
             value = auto.get(form_field.id)
+            if isinstance(widget, KMeshEditor) and form_field.id not in self._typed:
+                widget.set_value(value if isinstance(value, KMesh) else None)  # emits nothing
+            if isinstance(widget, KPathEditor) and form_field.id not in self._typed:
+                show_path(widget, value if isinstance(value, KPath) else KPath(()))
+            if not isinstance(widget, QLineEdit):
+                continue
             shown = field_text(value)
             if value is not None:
                 widget.setPlaceholderText(_("vazio = {default} (automático)").format(default=shown))
@@ -361,7 +434,7 @@ class FieldForm(QWidget):
         for form_field in self.fields:
             widget = self.widgets[form_field.id]
             target = widget.table if isinstance(widget, KPathEditor | AtomTable) else widget
-            if isinstance(widget, ScfFileField):
+            if isinstance(widget, ReadField):
                 target = widget.edit
             problem = problems.get(form_field.id)
             if bool(target.property("invalid")) != bool(problem):

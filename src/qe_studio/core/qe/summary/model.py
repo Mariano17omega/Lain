@@ -15,6 +15,7 @@ class SummaryRow:
     level: Level | None = None  # colors the value
     line: int | None = None  # 1-based line of the output the value comes from
     children: tuple[SummaryRow, ...] = ()  # expandable sub-rows (stress, pseudopotentials…)
+    matrix: bool = False  # the children are the rows of a matrix, their values its columns
 
 
 @dataclass(frozen=True)

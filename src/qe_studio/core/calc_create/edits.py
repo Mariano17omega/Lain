@@ -15,12 +15,14 @@ from .render import fortran_number
 __all__ = [
     "ensure_disk_io",
     "ensure_smearing",
+    "is_true",
     "put_comment",
     "put_mesh",
     "put_number",
     "put_path",
     "put_string",
     "put_text",
+    "put_true",
 ]
 
 DEFAULT_SMEARING = "gaussian"
@@ -30,6 +32,7 @@ DEFAULT_DEGAUSS = 0.01
 # but no ``wfc*.dat``, which bands.x and projwfc.x read (L-14).
 DISK_IO_NO_CHARGE = frozenset({"minimal", "none"})
 DISK_IO_NO_WFC = frozenset({"nowf", "minimal", "none"})
+TRUE = frozenset({".true.", ".t.", "t"})  # how a Fortran logical reads as true
 
 
 def _quote(editor: InputEditor, namelist: str, key: str) -> str:
@@ -62,6 +65,19 @@ def put_number(editor: InputEditor, namelist: str, key: str, value: int | float)
     if number is not None and number == float(value):
         return False
     editor.set(namelist, key, fortran_number(value))
+    return True
+
+
+def is_true(text: str | None) -> bool:
+    """A Fortran logical that reads as true (``.true.``, ``.T.``, ``t``)."""
+    return text is not None and text.strip().lower() in TRUE
+
+
+def put_true(editor: InputEditor, namelist: str, key: str) -> bool:
+    """The logical ``key = .true.``, unless the input already has it true in any spelling."""
+    if is_true(editor.get(namelist, key)):
+        return False
+    editor.set(namelist, key, ".true.")
     return True
 
 

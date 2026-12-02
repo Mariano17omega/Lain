@@ -155,9 +155,13 @@ class SyncReport:
 @dataclass
 class PushReport(SyncReport):
     """A push: ``transferred`` are the files sent, ``existing`` the ones the cluster already had
-    (left as they were). Never LOCAL_NEWER, never skipped conflicts."""
+    (left as they were). Never LOCAL_NEWER, never skipped conflicts. A push of some files (spec
+    117) also says which cluster versions went to the trash (``replaced``: file, target relative
+    to ``paths.remote_root``) and, when the move was refused or failed, that nothing was sent."""
 
     existing: list[str] = field(default_factory=list)
+    replaced: list[tuple[str, str]] = field(default_factory=list)
+    nothing_sent: bool = False  # the move to the trash stopped the push before any transfer
 
     @property
     def changes_local(self) -> bool:
@@ -172,13 +176,33 @@ class PushReport(SyncReport):
         ).format(count=len(self.transferred))
 
     @property
+    def _trash_lines(self) -> list[str]:
+        """Where each cluster version moved by a push that did not end well is (spec 117 R3.2)."""
+        line = _("A versão anterior de {name} está em {target}")
+        return [line.format(name=name, target=target) for name, target in self.replaced]
+
+    @property
     def message(self) -> str:
         if self.status is SyncStatus.FAILED:
-            return self._failure_lines(_("Falha no envio: {error}").format(error=self.error))
+            if self.nothing_sent:
+                first = _("Nada foi enviado: {error}").format(error=self.error)
+                return "\n".join([first, *self._trash_lines])
+            first = _("Falha no envio: {error}").format(error=self.error)
+            return "\n".join([self._failure_lines(first), *self._trash_lines])
         if self.status is SyncStatus.CANCELLED:
-            return _("Envio cancelado.")
+            return "\n".join([_("Envio cancelado."), *self._trash_lines])
         if self.status is SyncStatus.UP_TO_DATE:
             lines = [_("Nada a enviar.")]
+        elif self.replaced:
+            sent = ngettext(
+                "{count} arquivo enviado;", "{count} arquivos enviados;", len(self.transferred)
+            ).format(count=len(self.transferred))
+            trashed = ngettext(
+                "{count} versão anterior na lixeira do cluster.",
+                "{count} versões anteriores na lixeira do cluster.",
+                len(self.replaced),
+            ).format(count=len(self.replaced))
+            lines = [f"{sent} {trashed}"]
         else:
             lines = [
                 ngettext(
@@ -207,6 +231,7 @@ class PushReport(SyncReport):
         ]
         for title, paths in (
             (_("Enviados"), self.transferred),
+            (_("Na lixeira do cluster"), [f"{name} → {target}" for name, target in self.replaced]),
             (_("Já existiam no cluster (não alterados)"), self.existing),
             (_("Não lidos (ficaram de fora)"), list(self.not_read)),
         ):

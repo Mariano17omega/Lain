@@ -36,19 +36,38 @@ nav:
       - plots/bands-dos.md
       - plots/relax.md
       - plots/scf.md
+      - plots/wannier90.md
       - plots/grids.md
   - Create calculation:
       - create-calc/index.md
       - create-calc/scf.md
       - create-calc/relax.md
+      - create-calc/thermo-pw.md
       - create-calc/bands.md
       - create-calc/pdos.md
+      - create-calc/wannier90.md
       - create-calc/charge.md
       - create-calc/charge-diff.md
       - create-calc/slab.md
       - create-calc/supercell.md
       - create-calc/adsorption.md
       - create-calc/adsorption-energy.md
+  - Wannier90:
+      - wannier90/index.md
+      - Create the calculation:
+          - wannier90/create.md
+          - wannier90/windows.md
+          - wannier90/projections.md
+      - Figures:
+          - wannier90/plot-algorithm.md
+          - wannier90/fig-bands.md
+          - wannier90/fig-dos.md
+          - wannier90/fig-transport.md
+          - wannier90/fig-derived.md
+          - wannier90/fig-kappa-l.md
+          - wannier90/layer-2d.md
+      - wannier90/quality.md
+      - wannier90/references.md
   - Cluster:
       - ssh.md
       - remote-mode.md
@@ -93,12 +112,17 @@ markdown_extensions:
   - md_in_html
   - toc: {permalink: true}
   - pymdownx.details
+  - pymdownx.arithmatex: {generic: true}
   - pymdownx.tabbed: {alternate_style: true}
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 plugins:
   - search
@@ -116,6 +140,8 @@ plugins:
             Features: Funcionalidades
             Plots: Gráficos
             Create calculation: Criar cálculo
+            Create the calculation: Criar o cálculo
+            Figures: Figuras
             Cluster: Cluster
             Architecture: Arquitetura
             Development: Desenvolvimento

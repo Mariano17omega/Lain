@@ -116,6 +116,9 @@ class ClusterConfig(_Section):
     submit_command: str = "qsub"
     # The queue popup's cancel button, for a waiting job only (spec 70); empty turns it off.
     delete_command: str = "qdel"
+    # "Abrir terminal aqui" (spec 116): the local terminal and its option that runs a command.
+    terminal: str = ""  # empty: the first one found (``core/remote/terminal.py``)
+    editor_command: str = "nano"  # "Abrir no cluster", run on the cluster; empty turns it off
     # One ssh connection shared by the actions on the cluster (spec 72); false: every ssh logs in.
     multiplex: bool = True
 
@@ -124,7 +127,9 @@ class ClusterConfig(_Section):
     def _expand(cls, value: Path | None) -> Path | None:
         return None if value is None else Path(os.path.expandvars(str(value))).expanduser()
 
-    @field_validator("jobs_command", "submit_command", "delete_command")
+    @field_validator(
+        "jobs_command", "submit_command", "delete_command", "terminal", "editor_command"
+    )
     @classmethod
     def _strip_command(cls, value: str) -> str:
         return value.strip()
@@ -183,6 +188,8 @@ class PlotConfig(_Section):
     energy_max: float = 5.0
     shift_to_fermi: bool = True
     export: ExportConfig = Field(default_factory=ExportConfig)
+    # A calculation with several figures (Wannier90, spec 114): all at once, or a dialog asks which.
+    ask_figures: bool = False
 
     @model_validator(mode="after")
     def _energy_window(self) -> PlotConfig:

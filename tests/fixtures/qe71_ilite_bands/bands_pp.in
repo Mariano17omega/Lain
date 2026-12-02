@@ -1,0 +1,5 @@
+&bands
+  prefix = 'ilite_001_mehg'
+  outdir = './tmp/'
+  filband = './band'
+/

@@ -18,6 +18,7 @@ from ....i18n import _, ngettext
 from ...qe.input_edit import InputEditor
 from ...qe.pw_input import fortran_float
 from ..edits import put_number, put_text
+from ..ibrav.symmetry import symprec_problem
 from ..naming import site_tag as tag_of_sites
 from ..scf_info import ScfInfo
 from ..surface import SurfaceError
@@ -224,7 +225,7 @@ class AdsorptionType(RelaxType):
         clearance = check_positive(work, "h_clearance", _("A folga mínima"), True)
         vacuum = check_positive(work, "vacuum_min", _("O vácuo mínimo"), True)
         scale = check_positive(work, BOND_SCALE, _("A tolerância de ligação"))
-        check_positive(work, "symprec", _("A tolerância de simetria"))
+        _check_symprec(work)
         # None: an invalid text, already marked on its field.
         reference, x, y = (values[field_id] for field_id in (DISTANCE_FROM, *SHIFT_FIELDS))
         if (
@@ -348,11 +349,18 @@ class AdsorptionType(RelaxType):
         )
 
 
+def _check_symprec(work: Work) -> None:
+    """Marks the field outside ``0 < symprec <= 0.1`` Å, which spglib must not see (spec 115)."""
+    symprec = work.values.get("symprec")
+    if symprec is not None and (problem := symprec_problem(symprec, _("A tolerância de simetria"))):
+        work.problem("symprec", problem)
+
+
 def _groups(work: Work, request: SiteRequest) -> dict[int, str]:
     """The symmetry group of each candidate (1-based), for the report; {} when it cannot say."""
     values = work.values
     symprec, scale = values["symprec"], values[BOND_SCALE]
-    if not symprec or symprec <= 0 or not scale or scale <= 0:
+    if symprec is None or symprec_problem(symprec, "") or not scale or scale <= 0:
         return {}
     try:
         found = candidates_for(work.scf, request.species, request.window, symprec, scale)

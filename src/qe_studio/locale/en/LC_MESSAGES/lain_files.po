@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.1.0\n"
+"Project-Id-Version: Lain: QE Studio 1.2.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-11-17 08:38-0400\n"
-"PO-Revision-Date: 2026-11-17 08:38-0400\n"
+"POT-Creation-Date: 2026-12-02 03:58-0400\n"
+"PO-Revision-Date: 2026-12-02 03:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -76,6 +76,13 @@ msgstr "Calculate adsorption…"
 msgid "Comparar"
 msgstr "Compare"
 
+#: ui/widgets/files/context_menu.py
+#, python-brace-format
+msgid "Copiado: {name}"
+msgid_plural "Copiados: {n} itens"
+msgstr[0] "Copied: {name}"
+msgstr[1] "Copied: {n} items"
+
 #: ui/files/navigation_controller.py
 #, python-brace-format
 msgid "Copiado: {path}"
@@ -84,10 +91,6 @@ msgstr "Copied: {path}"
 #: ui/files/project_controller.py
 msgid "Criando projeto…"
 msgstr "Creating project…"
-
-#: ui/widgets/files/view_controls.py
-msgid "Data"
-msgstr "Date"
 
 #: core/files/xcrysden.py
 msgid "Defina paths.xcrysden_path no config.yaml para abrir com o XCrysDen."
@@ -135,9 +138,13 @@ msgstr "This name is reserved: the folder would not show up as a project"
 msgid "Este nome é reservado: é a lixeira do cluster"
 msgstr "This name is reserved: it is the cluster's trash"
 
+#: core/project/projects.py
+msgid "Este nome é reservado: é a pasta de metadados do Lain"
+msgstr "This name is reserved: it is Lain's metadata folder"
+
 #: core/files/file_kinds.py
-msgid "Execução concluída (JOB DONE)"
-msgstr "Run finished (JOB DONE)"
+msgid "Execução concluída"
+msgstr "Run finished"
 
 #: core/files/file_kinds.py
 msgid "Execução concluída com avisos"
@@ -373,9 +380,13 @@ msgstr "Summary"
 msgid "SEM ERROS"
 msgstr "NO ERRORS"
 
+#: ui/widgets/files/context_menu.py
+msgid "Salvar resumo"
+msgstr "Save summary"
+
 #: core/files/file_kinds.py
-msgid "Sem JOB DONE: job rodando ou interrompido"
-msgstr "No JOB DONE: job running or interrupted"
+msgid "Sem JOB DONE (ou All done): job rodando ou interrompido"
+msgstr "No JOB DONE (or All done): job running or interrupted"
 
 #: ui/widgets/files/file_grid.py
 msgid "Subir uma pasta"

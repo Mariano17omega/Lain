@@ -1,0 +1,66 @@
+
+     Program BANDS v.7.1 starts on 13Jun2026 at 15:32:45 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on     1 processors
+
+     MPI processes distributed on     1 nodes
+     16703 MiB available memory on the printing compute node when the environment starts
+ 
+
+     Reading xml data from directory:
+
+     ./tmp/ilite.save/
+     file Al.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file K.pbe-spn-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S renormalized
+     file O.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+     file Si.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+
+     IMPORTANT: XC functional enforced from input :
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Any further DFT definition will be discarded
+     Please, verify this is what you really want
+
+ 
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum        6419    3215    881               558981   197543   28575
+ 
+     Using Slab Decomposition
+ 
+     Reading collected, re-writing distributed wavefunctions
+     high-symmetry point:  0.0000 0.0000 0.0000   x coordinate   0.0000
+     high-symmetry point:  0.0000 0.2899 0.0000   x coordinate   0.2899
+     high-symmetry point:  0.0004 0.2899 0.2635   x coordinate   0.5534
+     high-symmetry point:  0.0004 0.0000 0.2635   x coordinate   0.8432
+     high-symmetry point:  0.0000 0.0000 0.0000   x coordinate   1.1068
+     high-symmetry point: -0.4997 0.0000 0.1646   x coordinate   1.6329
+     high-symmetry point: -0.4997 0.2899 0.1646   x coordinate   1.9228
+     high-symmetry point:  0.0000 0.2899 0.0000   x coordinate   2.4489
+     high-symmetry point: -0.5002 0.2899-0.0989   x coordinate   2.9588
+     high-symmetry point: -0.5002 0.0000-0.0989   x coordinate   3.2486
+     high-symmetry point:  0.0000 0.0000 0.0000   x coordinate   3.7585
+
+     Plottable bands (eV) written to file ./band.gnu
+     Bands written to file ./band
+
+ **************************************************************************
+ 
+     BANDS        :      1h 9m CPU      1h22m WALL
+
+ 
+   This run was terminated on:  16:55:41  13Jun2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

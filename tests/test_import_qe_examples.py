@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from reference_helpers import needs_reference
+from reference_helpers import needs_qe_outputs, needs_reference
 
 from conftest import QE_EXAMPLES
 
@@ -127,7 +127,7 @@ def test_says_when_the_sources_are_missing(tmp_path, capsys):
     assert "not found" in capsys.readouterr().out
 
 
-@needs_reference
+@needs_qe_outputs
 def test_the_corpus_is_what_the_importer_writes(tmp_path):
     importer.build(importer.SOURCE, tmp_path)
 
@@ -148,7 +148,7 @@ def test_the_selection_covers_every_combination_of_the_sources():
     assert every - chosen == set()
 
 
-@needs_reference
+@needs_qe_outputs
 def test_the_lists_name_real_runs():
     known = {case.relative_output(importer.SOURCE) for case in importer.catalog(importer.SOURCE)}
     chosen = {*importer.COVERAGE, *importer.POST_PROCESSING, *importer.KNOWN_LIMITS}

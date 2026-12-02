@@ -1,6 +1,6 @@
 [project]
 name = "lain"
-version = "1.1.0"
+version = "1.2.0"
 description = "Lain: QE Studio — desktop manager and plotter for Quantum ESPRESSO simulations"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -80,7 +80,9 @@ known-local-folder = [
     "ssh_server",
     "surface_helpers",
     "sync_helpers",
+    "trash_helpers",
     "viewer_helpers",
+    "wannier_helpers",
 ]
 
 [tool.pyright]

@@ -1,0 +1,32 @@
+/* The "Histórico" page of the left panel (spec 119): the runs Lain submitted. The state's colour is
+   set per row by HistoryPanel (job_queued_fg, job_running_fg, success, error, text_muted). */
+#historyPanel {
+    background: ${panel};
+}
+#historyList {
+    background: ${panel};
+    color: ${text};
+    border: none;
+    outline: none;
+    font-size: 12px;
+}
+#historyList QHeaderView::section {
+    background: ${panel};
+    color: ${text_muted};
+    border: none;
+    border-bottom: 1px solid ${border};
+    padding: 4px 6px;
+    font-family: "Inter";
+    font-size: 11px;
+}
+#historyList::item {
+    height: ${row_h};
+    border: none;
+    padding: 0 2px;
+}
+#historyList::item:hover {
+    background: ${hover};
+}
+#historyList::item:selected {
+    background: ${accent_soft};
+}

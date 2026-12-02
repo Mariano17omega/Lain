@@ -249,9 +249,21 @@ class JobActionsController(QObject):
                 job_id=result.job_id, name=result.name
             )
             self.message.emit(text, "info", 10000)
+            more = []
             if result.log_error:
-                more = _("O registro de jobs submetidos não pôde ser gravado ({error}).")
-                self.toast.show_message(f"{text} {more.format(error=result.log_error)}", "warning")
+                more.append(
+                    _("O registro de jobs submetidos não pôde ser gravado ({error}).").format(
+                        error=result.log_error
+                    )
+                )
+            if result.history_error:  # spec 118 R3.2
+                more.append(
+                    _("O histórico de execuções não pôde ser gravado ({error}).").format(
+                        error=result.history_error
+                    )
+                )
+            if more:
+                self.toast.show_message(" ".join((text, *more)), "warning")
             else:
                 self.toast.show_message(text, "info")
         elif isinstance(result, SubmitBlocked):

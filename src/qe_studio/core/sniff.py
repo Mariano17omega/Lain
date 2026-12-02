@@ -1,4 +1,4 @@
-"""Content-based identification of Quantum ESPRESSO files.
+"""Content-based identification of the files of Quantum ESPRESSO, thermo_pw and Wannier90.
 
 File names are unreliable (``bands.in`` is a pw.x input in some runs and a bands.x input in
 others), so every file is classified by what it contains. Results are cached per
@@ -32,6 +32,9 @@ INPUT_READ_LIMIT = 2 * 1024 * 1024
 # come from the head, which must hold the site list of big systems; the last ones from the tail.
 PW_HEAD_BYTES = 256 * 1024
 PW_TAIL_BYTES = 1024 * 1024
+# wannier90.x and postw90.x share the banner: the section that names postw90 comes after the system
+# description, whose size grows with the number of atoms.
+W90_HEAD_BYTES = 64 * 1024
 
 SKIP_SUFFIXES = {
     ".png", ".jpg", ".jpeg", ".svg", ".pdf", ".eps", ".ps", ".gif", ".ipynb", ".py", ".sh",
@@ -51,6 +54,13 @@ class FileKind(StrEnum):
     DOS_OUT = "dos_out"
     PP_IN = "pp_in"
     PP_OUT = "pp_out"
+    PW2WAN_IN = "pw2wan_in"
+    THERMO_IN = "thermo_in"
+    THERMO_OUT = "thermo_out"
+    W90_WIN = "w90_win"
+    W90_OUT = "w90_out"
+    POSTW90_OUT = "postw90_out"
+    BOLTZ_DATA = "boltz_data"
     OTHER_OUT = "other_out"
     GNU_DATA = "gnu_data"
     FILBAND = "filband"
@@ -80,20 +90,39 @@ class FileSniff:
             FileKind.PROJWFC_OUT,
             FileKind.DOS_OUT,
             FileKind.PP_OUT,
+            FileKind.THERMO_OUT,
             FileKind.OTHER_OUT,
         }
+
+    @property
+    def has_run_state(self) -> bool:
+        """Whether ``job_done`` says if a run finished: a QE output, or one of Wannier90, which the
+        summary of a QE output (``is_output``) cannot read."""
+        return self.is_output or self.kind in {FileKind.W90_OUT, FileKind.POSTW90_OUT}
 
 
 # The program name of the banner: pp.x announces itself as ``POST-PROC`` (``postproc.f90:299``), with
 # a hyphen. ``qe/summary/scan.py`` reads the same banner.
 _PROGRAM = re.compile(r"^\s*Program\s+([A-Z0-9_.-]+)\s+v\.", re.M)
 _NAMELIST = re.compile(r"^\s*&(\w+)", re.M)
+_W90_BANNER = re.compile(r"^[ \t]*\|[ \t]+WANNIER90[ \t]+\|", re.M)
+_POSTW90_SECTION = re.compile(r"^[ \t]*\*-+ POSTW90 -+\*", re.M)
+# A ``.win`` has no namelist: ``num_wann`` (``=``, ``:`` or a blank before the number) and a block
+# of its format. Both are anchored at the line start, so a ``!`` or ``#`` comment never counts.
+_W90_NUM_WANN = re.compile(r"^[ \t]*num_wann(?:[ \t]*[=:]|[ \t]+\d)", re.M | re.I)
+_W90_BLOCK = re.compile(
+    r"^[ \t]*begin[ \t]+"
+    r"(?:unit_cell_cart|atoms_cart|atoms_frac|projections|kpoints|kpoint_path)\b",
+    re.M | re.I,
+)
+_BOLTZ_HEADER = "# Written by the BoltzWann module of the Wannier90 code."
 _OUTPUT_KINDS = {
     "PWSCF": FileKind.PW_OUT,
     "BANDS": FileKind.BANDSX_OUT,
     "PROJWFC": FileKind.PROJWFC_OUT,
     "DOS": FileKind.DOS_OUT,
     "POST-PROC": FileKind.PP_OUT,
+    "THERMO_PW": FileKind.THERMO_OUT,
 }
 _INPUT_KINDS = {
     "pw": FileKind.PW_IN,
@@ -101,6 +130,8 @@ _INPUT_KINDS = {
     "projwfc": FileKind.PROJWFC_IN,
     "dos": FileKind.DOS_IN,
     "pp": FileKind.PP_IN,
+    "pw2wannier90": FileKind.PW2WAN_IN,
+    "thermo": FileKind.THERMO_IN,
 }
 
 
@@ -174,6 +205,8 @@ def _sniff_uncached(path: Path, size: int) -> FileSniff:
     program = _PROGRAM.search(head[:2048])
     if program:
         return _sniff_output(path, size, program.group(1))
+    if _W90_BANNER.search(head[:2048]):
+        return _sniff_wannier(path, size)
     if filband := bands_x.read_filband_header(head):
         nbnd, nks = filband
         return FileSniff(path, FileKind.FILBAND, shape=(nbnd, nks))
@@ -186,6 +219,10 @@ def _sniff_uncached(path: Path, size: int) -> FileSniff:
         except bands_x.BandsFormatError:
             return FileSniff(path, FileKind.UNKNOWN)
         return FileSniff(path, FileKind.GNU_DATA, shape=shape)
+    if head.startswith(_BOLTZ_HEADER):
+        return FileSniff(path, FileKind.BOLTZ_DATA)
+    if _W90_NUM_WANN.search(head) and _W90_BLOCK.search(head):
+        return FileSniff(path, FileKind.W90_WIN)
     # Only a head that is the whole file can show that a log holds nothing else.
     clean = size <= HEAD_BYTES and clean_job_log(path, head)
     return FileSniff(path, FileKind.UNKNOWN, clean_job_log=clean)
@@ -223,6 +260,22 @@ def _sniff_output(path: Path, size: int, program: str) -> FileSniff:
     return FileSniff(
         path, kind, program=program, bandsx=bandsx, job_done=job_done, warnings=warnings
     )
+
+
+def _sniff_wannier(path: Path, size: int) -> FileSniff:
+    """A ``.wout`` of wannier90.x or a ``.wpout`` of postw90.x, and whether the run finished."""
+    head, tail = _read_head_tail(
+        path, size, W90_HEAD_BYTES + TAIL_BYTES, W90_HEAD_BYTES, TAIL_BYTES
+    )
+    if _POSTW90_SECTION.search(head):
+        kind = FileKind.POSTW90_OUT
+        job_done = "All done: postw90 exiting" in tail
+    else:
+        kind = FileKind.W90_OUT
+        # ``wannier90.x -pp`` ends on the ``.nnkp`` it was asked for.
+        job_done = "All done: wannier90 exiting" in tail or ".nnkp written." in tail
+    warnings = () if job_done else (_('execução incompleta (sem "All done")'),)
+    return FileSniff(path, kind, job_done=job_done, warnings=warnings)
 
 
 def _sniff_input(path: Path, size: int) -> FileSniff:

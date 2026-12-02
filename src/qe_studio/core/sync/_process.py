@@ -74,6 +74,8 @@ class RsyncRun(QObject):
         self._transfer: list[str] = []
         self._transfer_began = 0.0  # epoch seconds
         self._delivered: list[str] = []  # the files of ``_transfer`` that arrived
+        # Files of ``_transfer`` it skipped on purpose (``--ignore-existing``): not left out.
+        self._kept: tuple[str, ...] = ()
         self._not_read: tuple[str, ...] = ()  # what rsync could not read: left out of the sync
         self._env: dict[str, str] = {}  # of every child of this run (``_prepare_env``)
         self._stderr = ""
@@ -98,6 +100,7 @@ class RsyncRun(QObject):
         self._remote = remote
         self._transfer = []
         self._delivered = []
+        self._kept = ()
         self._not_read = ()
         self._env = {}
         self._version = None
@@ -161,6 +164,11 @@ class RsyncRun(QObject):
     def _accepted(self) -> None:
         """The plan was confirmed."""
         raise NotImplementedError
+
+    def _arrived(self, code: int, stdout: str) -> list[str]:
+        """The files of ``_transfer`` that arrived: all of them when rsync ended well, else the ones
+        its stdout names. A subclass that may skip files on purpose sets ``_kept`` here."""
+        return self._transfer if code == 0 else parse_delivered(stdout, self._transfer)
 
     def _discard_partial(self) -> None:
         """A transfer failed or was cancelled: clean what it may have left behind."""
@@ -277,12 +285,12 @@ class RsyncRun(QObject):
         self._launch(argv, self._on_transfer_finished, stdin=stdin, progress=True)
 
     def _on_transfer_finished(self, code: int, stdout: str) -> None:
-        self._delivered = self._transfer if code == 0 else parse_delivered(stdout, self._transfer)
+        self._delivered = self._arrived(code, stdout)
         if self._cancelled:
             self._discard_partial()
             self._finish(SyncStatus.CANCELLED)
         elif code == 0 or (self._delivered and only_vanished(code, self._stderr)):
-            arrived = set(self._delivered)
+            arrived = set(self._delivered) | set(self._kept)
             self._not_read += tuple(path for path in self._transfer if path not in arrived)
             total = len(self._delivered)
             self.progress_changed.emit(100, self._files_done(total, total))

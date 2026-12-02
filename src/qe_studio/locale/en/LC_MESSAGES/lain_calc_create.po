@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.1.0\n"
+"Project-Id-Version: Lain: QE Studio 1.2.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-11-17 08:38-0400\n"
-"PO-Revision-Date: 2026-11-17 08:38-0400\n"
+"POT-Creation-Date: 2026-12-02 03:58-0400\n"
+"PO-Revision-Date: 2026-12-02 03:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -38,6 +38,10 @@ msgstr "# Calculation fingerprint"
 msgid "# Relatório da geração"
 msgstr "# Generation report"
 
+#: core/calc_create/types/wannier90_folders.py
+msgid "## Orbitais na janela externa"
+msgstr "## Orbitals in the outer window"
+
 #: core/calc_create/types/script.py
 msgid "#$ -N: nome exibido no scheduler (até 15 caracteres, sem espaços)"
 msgstr "#$ -N: name shown by the scheduler (up to 15 characters, no spaces)"
@@ -62,6 +66,10 @@ msgstr "&CONTROL etot_conv_thr, in Ry"
 msgid "&CONTROL forc_conv_thr, em Ry/Bohr"
 msgstr "&CONTROL forc_conv_thr, in Ry/Bohr"
 
+#: core/calc_create/types/thermo_pw.py
+msgid "&CONTROL forc_conv_thr: o critério de cada relaxação do thermo_pw"
+msgstr "&CONTROL forc_conv_thr: the criterion of each thermo_pw relaxation"
+
 #: core/calc_create/types/relax.py
 msgid ""
 "&CONTROL nstep: número máximo de passos da otimização. Se acabar sem convergir, descomente a "
@@ -69,6 +77,10 @@ msgid ""
 msgstr ""
 "&CONTROL nstep: maximum number of optimization steps. If it ends without converging, uncomment "
 "the restart_mode line in the input and run again, with the same NP and nk"
+
+#: core/calc_create/types/thermo_pw.py
+msgid "&CONTROL nstep: número máximo de passos de cada relaxação do thermo_pw"
+msgstr "&CONTROL nstep: maximum number of steps of each thermo_pw relaxation"
 
 #: core/calc_create/types/charge_diff.py
 msgid "&INPUTPP plot_num dos quatro pp.x: a grandeza que eles extraem e subtraem."
@@ -234,6 +246,17 @@ msgstr "; empty = keeps the K_POINTS of the SCF"
 msgid "<sítio>"
 msgstr "<site>"
 
+#: core/calc_create/wannier/num_wann.py
+msgid "A PDOS não tem estados na janela externa: digite o num_wann"
+msgstr "The PDOS has no states in the outer window: type num_wann"
+
+#: core/calc_create/wannier/windows.py
+#, python-brace-format
+msgid ""
+"A cauda de Fermi de μ a {t} K sai da janela congelada: as propriedades nessa ponta ficam "
+"imprecisas"
+msgstr "The Fermi tail of μ at {t} K leaves the frozen window: the properties at that end are inaccurate"
+
 #: core/calc_create/surface/slab.py
 msgid "A célula do slab ficou com volume ≤ 0"
 msgstr "The slab cell ended up with volume ≤ 0"
@@ -242,9 +265,21 @@ msgstr "The slab cell ended up with volume ≤ 0"
 msgid "A densidade all-electron é plot_num 17 (valência) ou 21 (com caroço): só PAW e com uma"
 msgstr "The all-electron density is plot_num 17 (valence) or 21 (with core): PAW only, and with a"
 
+#: core/calc_create/wannier/geometry.py
+msgid "A direção não periódica não está ao longo de x, y ou z: o BoltzWann inverte o bloco 2×2 errado"
+msgstr "The non-periodic direction is not along x, y or z: BoltzWann inverts the wrong 2×2 block"
+
 #: core/calc_create/types/adsorption.py core/calc_create/types/slab.py
 msgid "A distância de adsorção"
 msgstr "The adsorption distance"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"A estrutura do bulk para a correção de superfície dos gráficos; vazio = o input do pw.x da pasta "
+"do thermo_pw. Só registrado no fingerprint.md"
+msgstr ""
+"The bulk structure for the surface correction of the plots; empty = the pw.x input of the "
+"thermo_pw folder. Only recorded in fingerprint.md"
 
 #: core/calc_create/types/adsorption.py
 msgid "A folga mínima"
@@ -258,10 +293,22 @@ msgstr "The fixed fraction of the thickness goes from 0 (exclusive) to 1"
 msgid "A janela da superfície"
 msgstr "The surface window"
 
+#: core/calc_create/types/wannier90_fields.py
+msgid "A lista do NSCF é centrada em Γ, como a do kmesh.pl: o deslocamento do SCF não é usado"
+msgstr "The NSCF list is Γ-centred, like kmesh.pl's: the SCF's shift is not used"
+
 #: core/calc_create/types/slab.py
 #, python-brace-format
 msgid "A molécula de {name} não parece isolada: só {decimal} Å de vácuo na caixa dela"
 msgstr "The {name} molecule does not look isolated: only {decimal} Å of vacuum in its box"
+
+#: core/calc_create/wannier/kpath.py
+msgid "A pasta de bandas não dá um caminho: digite o kpoint_path"
+msgstr "The bands folder gives no path: type the kpoint_path"
+
+#: core/calc_create/wannier/kpath.py
+msgid "A pasta de bandas usa outra célula: as coordenadas do caminho podem não corresponder"
+msgstr "The bands folder uses another cell: the coordinates of the path may not match"
 
 #: core/calc_create/types/charge_diff.py
 #, python-brace-format
@@ -288,6 +335,28 @@ msgstr ""
 "the density reaches the ramp and the forces come out wrong: increase the vacuum or move the ramp "
 "(emaxpos, eopreg)"
 
+#: core/calc_create/wannier/windows.py
+#, python-brace-format
+msgid ""
+"A saída do SCF base não dá o fundo da banda de condução: μ e as janelas saem do {name}. Confira "
+"se boltz_mu_max e dis_froz_max passam dele"
+msgstr ""
+"The base SCF's output does not give the bottom of the conduction band: μ and the windows come "
+"from {name}. Check that boltz_mu_max and dis_froz_max go past it"
+
+#: core/calc_create/wannier/scdm.py
+msgid "A saída do projwfc.x da pasta de PDOS não tem as projetabilidades (|psi|^2)"
+msgstr "The projwfc.x output of the PDOS folder has no projectabilities (|psi|^2)"
+
+#: core/calc_create/ibrav/symmetry.py
+#, python-brace-format
+msgid ""
+"A simetria depende da tolerância: {lower_group} com symprec {lower} Å, {group} com {symprec} Å. "
+"Confira se a estrutura está relaxada"
+msgstr ""
+"The symmetry depends on the tolerance: {lower_group} with symprec {lower} Å, {group} with "
+"{symprec} Å. Check that the structure is relaxed"
+
 #: core/calc_create/types/adsorption_fields.py
 msgid ""
 "A superfície: os átomos até esta distância abaixo do mais alto, ao longo da normal. Vale para a "
@@ -306,13 +375,44 @@ msgstr "The coordinate tolerance"
 msgid "A tolerância de ligação"
 msgstr "The bond tolerance"
 
-#: core/calc_create/types/adsorption.py core/calc_create/types/adsorption_fields.py
+#: core/calc_create/surface/candidates.py core/calc_create/types/adsorption.py
+#: core/calc_create/types/adsorption_fields.py
 msgid "A tolerância de simetria"
 msgstr "The symmetry tolerance"
+
+#: core/calc_create/ibrav/transform.py
+#, python-brace-format
+msgid ""
+"A verificação falhou: desvio máximo {deviation} Å, átomos por sítio {counts}, diferença de volume"
+" por átomo {volume} Å³"
+msgstr ""
+"The check failed: largest deviation {deviation} Å, atoms per site {counts}, volume per atom off "
+"by {volume} Å³"
+
+#: core/calc_create/ibrav/transform.py
+msgid "A verificação falhou: ibrav, nat e ATOMIC_POSITIONS do texto gerado não conferem"
+msgstr "The check failed: ibrav, nat and ATOMIC_POSITIONS of the generated text do not agree"
+
+#: core/calc_create/ibrav/transform.py
+#, python-brace-format
+msgid "A verificação falhou: {exc}"
+msgstr "The check failed: {exc}"
+
+#: core/calc_create/ibrav/__init__.py
+msgid "ADDITIONAL_K_POINTS copiado sem conversão: revise"
+msgstr "ADDITIONAL_K_POINTS copied without conversion: review it"
+
+#: core/calc_create/types/wannier90_scdm.py
+msgid "Ajuste da projetabilidade"
+msgstr "Projectability fit"
 
 #: core/calc_create/types/pdos.py
 msgid "Alargamento (degauss, Ry)"
 msgstr "Smearing (degauss, Ry)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Aleatórias (random)"
+msgstr "Random (random)"
 
 #: core/calc_create/types/adsorption_fields.py
 msgid ""
@@ -351,6 +451,14 @@ msgstr "Output file (fileout)"
 msgid "Arquivo repetido no plano: {name}"
 msgstr "Repeated file in the plan: {name}"
 
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"As bordas do gap e o caminho de bandas preenchem o .win. Vai para o fingerprint.md (caixa do "
+"passo 1), de onde os gráficos a leem"
+msgstr ""
+"The gap edges and the band path fill the .win. Goes into fingerprint.md (box of step 1), where "
+"the plots read it from"
+
 #: core/calc_create/surface/adsorb.py
 #, python-brace-format
 msgid ""
@@ -360,6 +468,10 @@ msgstr ""
 "The coordinates {number_text} are {decimal} Å from the nearest atom ({name}): no atom within "
 "{decimal_2} Å"
 
+#: core/calc_create/types/thermo_pw.py
+msgid "Aumentar nstep (relax)"
+msgstr "Raise nstep (relax)"
+
 #: core/calc_create/surface/molecule.py
 msgid "Automático: o mais pesado"
 msgstr "Automatic: the heaviest"
@@ -368,6 +480,10 @@ msgstr "Automatic: the heaviest"
 #, python-brace-format
 msgid "Automático: o mais pesado ({name})"
 msgstr "Automatic: the heaviest ({name})"
+
+#: core/calc_create/types/wannier90_folders.py
+msgid "Aviso"
+msgstr "Warning"
 
 #: core/calc_create/types/fields.py
 msgid "Bandas calculadas: inclua as de condução que quer ver"
@@ -381,6 +497,14 @@ msgstr "Bidentate: mark two atoms"
 #, python-brace-format
 msgid "Bidentado: os dois átomos são o mesmo ({name})"
 msgstr "Bidentate: the two atoms are the same ({name})"
+
+#: core/calc_create/types/wannier90_folders.py
+msgid "Bordas"
+msgstr "Edges"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Caminho das bandas (kpoint_path)"
+msgstr "Band path (kpoint_path)"
 
 #: core/calc_create/types/bandas.py
 msgid "Caminho de alta simetria"
@@ -403,6 +527,16 @@ msgstr "Charge"
 msgid "Chaves do campo do SCF removidas ({keys})"
 msgstr "The SCF's field keys removed ({keys})"
 
+#: core/calc_create/types/thermo_pw.py
+#, python-brace-format
+msgid "Com nstep = {nstep} a caixa não muda nada: o thermo_pw usa {default} passos por relaxação"
+msgstr "With nstep = {nstep} the box changes nothing: thermo_pw uses {default} steps per relaxation"
+
+#: core/calc_create/types/thermo_pw.py
+#, python-brace-format
+msgid "Com nstep = {nstep}, cada relaxação fica com menos passos que o padrão do thermo_pw ({default})"
+msgstr "With nstep = {nstep}, each relaxation gets fewer steps than thermo_pw's default ({default})"
+
 #: core/calc_create/types/supercell.py
 #, python-brace-format
 msgid ""
@@ -424,6 +558,14 @@ msgstr "Completing polyhedra needs O and H in the SCF"
 msgid "Completar poliedros: sem H no bulk para medir o O–H"
 msgstr "Completing polyhedra: no H in the bulk to measure the O–H"
 
+#: core/calc_create/types/thermo_pw.py
+msgid "Constantes elásticas (thermo_pw)"
+msgstr "Elastic constants (thermo_pw)"
+
+#: core/calc_create/types/wannier90_folders.py
+msgid "Contado"
+msgstr "Counted"
+
 #: core/calc_create/types/adsorption_fields.py
 msgid "Convergência da energia (etot_conv_thr)"
 msgstr "Energy convergence (etot_conv_thr)"
@@ -431,6 +573,14 @@ msgstr "Energy convergence (etot_conv_thr)"
 #: core/calc_create/types/relax.py
 msgid "Convergência das forças (forc_conv_thr)"
 msgstr "Force convergence (forc_conv_thr)"
+
+#: core/calc_create/types/thermo_pw.py
+msgid "Conversão de ibrav"
+msgstr "ibrav conversion"
+
+#: core/calc_create/types/thermo_pw.py
+msgid "Converter para ibrav ≠ 0"
+msgstr "Convert to ibrav ≠ 0"
 
 #: core/calc_create/types/adsorption_fields.py
 #, python-brace-format
@@ -482,6 +632,10 @@ msgstr ""
 msgid "Criado em"
 msgstr "Created at"
 
+#: core/calc_create/types/thermo_pw.py
+msgid "Critério de força (forc_conv_thr, Ry/Bohr)"
+msgstr "Force threshold (forc_conv_thr, Ry/Bohr)"
+
 #: core/calc_create/types/relax.py
 msgid "Cálculo (calculation)"
 msgstr "Calculation (calculation)"
@@ -522,6 +676,10 @@ msgstr ""
 "Deprotonates the site: the only H bonded to each anchor atom leaves, and the molecule takes its "
 "place"
 
+#: core/calc_create/ibrav/__init__.py
+msgid "Desvio máximo"
+msgstr "Largest deviation"
+
 #: core/calc_create/types/charge_diff.py
 msgid "Diferença de carga"
 msgstr "Charge difference"
@@ -537,6 +695,10 @@ msgstr "Ion dynamics (ion_dynamics)"
 #: core/calc_create/types/dipole_fields.py
 msgid "Direção do campo (edir)"
 msgstr "Field direction (edir)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Direção não periódica (boltz_2d_dir)"
+msgstr "Non-periodic direction (boltz_2d_dir)"
 
 #: core/calc_create/types/slab_fields.py
 msgid "Distância de adsorção (Å)"
@@ -694,6 +856,10 @@ msgstr "Outside the root folder: detection and sync only see folders inside it"
 msgid "Formato de saída (output_format)"
 msgstr "Output format (output_format)"
 
+#: core/calc_create/types/wannier90_folders.py
+msgid "Fração"
+msgstr "Share"
+
 #: core/calc_create/types/dipole_fields.py
 msgid ""
 "Fração da célula que a rampa ocupa (entre 0 e 1). Vazio: 0.1, o padrão do pw.x, ou um terço do "
@@ -718,6 +884,10 @@ msgstr "Fixed fraction of the thickness"
 msgid "Frações x y z: escolhem o átomo mais próximo, até a tolerância"
 msgstr "Fractions x y z: pick the nearest atom, up to the tolerance"
 
+#: core/calc_create/types/wannier90_fields.py
+msgid "Funções de Wannier (num_wann)"
+msgstr "Wannier functions (num_wann)"
+
 #: core/calc_create/types/charge.py core/calc_create/types/charge_diff.py
 msgid "Grandeza (plot_num)"
 msgstr "Quantity (plot_num)"
@@ -725,6 +895,10 @@ msgstr "Quantity (plot_num)"
 #: core/calc_create/types/slab_fields.py
 msgid "Graus de liberdade da célula (cell_dofree)"
 msgstr "Cell degrees of freedom (cell_dofree)"
+
+#: core/calc_create/ibrav/__init__.py
+msgid "Grupo espacial"
+msgstr "Space group"
 
 #: core/calc_create/types/slab.py
 msgid "H reconectados"
@@ -738,6 +912,10 @@ msgstr "H removed"
 #, python-brace-format
 msgid "H {value} sem vizinho ligado: não reconectado"
 msgstr "H {value} has no bonded neighbor: not reattached"
+
+#: core/calc_create/ibrav/rewrite.py
+msgid "HUBBARD com termos V (índices de átomos): converta à mão"
+msgstr "HUBBARD with V terms (atom indices): convert it by hand"
 
 #: core/calc_create/species_keys.py
 msgid "HUBBARD sem linhas neste fragmento: o card foi removido"
@@ -793,14 +971,62 @@ msgstr "Flip the surface"
 msgid "Início da rampa (emaxpos)"
 msgstr "Ramp start (emaxpos)"
 
+#: core/calc_create/types/wannier90_fields.py
+msgid "Janela congelada, máximo (dis_froz_max, eV)"
+msgstr "Frozen window, maximum (dis_froz_max, eV)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Janela congelada, mínimo (dis_froz_min, eV)"
+msgstr "Frozen window, minimum (dis_froz_min, eV)"
+
 #: core/calc_create/types/adsorption_fields.py
 msgid "Janela da superfície (Å)"
 msgstr "Surface window (Å)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Janela externa, máximo (dis_win_max, eV)"
+msgstr "Outer window, maximum (dis_win_max, eV)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Janela externa, mínimo (dis_win_min, eV)"
+msgstr "Outer window, minimum (dis_win_min, eV)"
+
+#: core/calc_create/ibrav/rewrite.py
+msgid "K_POINTS automatic ilegível"
+msgstr "unreadable K_POINTS automatic"
 
 #: core/calc_create/types/slab_fields.py
 #, python-brace-format
 msgid "K_POINTS automatic {of}. {hint}"
 msgstr "K_POINTS automatic {of}. {hint}"
+
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid ""
+"K_POINTS automatic {old} → {new}: a densidade cai de {old_density} para {new_density} pontos/Å⁻³ "
+"(os eixos com 1 ponto continuam com 1)"
+msgstr ""
+"K_POINTS automatic {old} → {new}: the density falls from {old_density} to {new_density} "
+"points/Å⁻³ (the axes with 1 point keep 1)"
+
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format, python-format
+msgid ""
+"K_POINTS automatic {old} → {new}: a proporção daria {plain}, que perde mais de 5 % da densidade "
+"(espaçamento {old_spacing} → {new_spacing} Å⁻¹; densidade {old_density} → {new_density} "
+"pontos/Å⁻³)"
+msgstr ""
+"K_POINTS automatic {old} → {new}: the plain proportion would give {plain}, which loses more than "
+"5 % of the density (spacing {old_spacing} → {new_spacing} Å⁻¹; density {old_density} → "
+"{new_density} points/Å⁻³)"
+
+#: core/calc_create/types/thermo_pw.py
+msgid ""
+"K_POINTS automatic: n1 n2 n3 e os deslocamentos s1 s2 s3 (0 ou 1). Vazio: a rede que a conversão "
+"escolhe, com a densidade do SCF; sem conversão, a do SCF"
+msgstr ""
+"K_POINTS automatic: n1 n2 n3 and the shifts s1 s2 s3 (0 or 1). Empty: the mesh the conversion "
+"picks, with the density of the SCF's; without a conversion, the SCF's"
 
 #: core/calc_create/types/fields.py
 #, python-brace-format
@@ -818,6 +1044,29 @@ msgstr "K_POINTS gamma of the SCF kept: check that it is enough for the slab cel
 #: core/calc_create/types/supercell.py
 msgid "K_POINTS gamma do SCF mantido: confira se basta para a supercélula"
 msgstr "K_POINTS gamma of the SCF kept: check that it is enough for the supercell"
+
+#: core/calc_create/ibrav/rewrite.py
+msgid "K_POINTS gamma numa célula menor equivale a uma malha mais grossa"
+msgstr "K_POINTS gamma in a smaller cell amounts to a coarser mesh"
+
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid "K_POINTS {option} incompleto"
+msgstr "incomplete K_POINTS {option}"
+
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid "K_POINTS {option} não é suportado (use automatic, gamma, tpiba, crystal ou *_b)"
+msgstr "K_POINTS {option} is not supported (use automatic, gamma, tpiba, crystal or *_b)"
+
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid ""
+"K_POINTS {option}: mesmos k cartesianos, girados para o novo referencial; os nomes dos pontos de "
+"alta simetria podem mudar na célula primitiva"
+msgstr ""
+"K_POINTS {option}: the same Cartesian k, turned to the new frame; the names of the high-symmetry "
+"points may change in the primitive cell"
 
 #: core/calc_create/types/adsorption.py
 #, python-brace-format
@@ -842,6 +1091,22 @@ msgid "Ligações {bonds} cortadas não foram completadas: {metals} não está e
 msgid_plural "Ligações {bonds} cortadas não foram completadas: {metals} não estão em '{label}'"
 msgstr[0] "Cut {bonds} bonds were not completed: {metals} is not in '{label}'"
 msgstr[1] "Cut {bonds} bonds were not completed: {metals} are not in '{label}'"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Malha do BoltzWann (kmesh)"
+msgstr "BoltzWann mesh (kmesh)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Malha do NSCF e do Wannier90 (mp_grid)"
+msgstr "NSCF and Wannier90 mesh (mp_grid)"
+
+#: core/calc_create/types/thermo_pw.py
+msgid ""
+"Marcado, o input usa calculation = 'relax' e o nstep abaixo (o thermo_pw só aceita um nstep maior"
+" com relax; só BFGS)"
+msgstr ""
+"Checked, the input uses calculation = 'relax' and the nstep below (thermo_pw takes a larger nstep"
+" only with relax; BFGS only)"
 
 #: core/calc_create/types/adsorption_fixed.py
 msgid ""
@@ -877,6 +1142,10 @@ msgstr "Monodentate: mark one atom. Bidentate: mark two. Same letter = sites equ
 msgid "Monodentado: o âncora sobre um átomo. Bidentado: entre dois átomos, no ponto médio"
 msgstr "Monodentate: the anchor above one atom. Bidentate: between two atoms, at the midpoint"
 
+#: core/calc_create/types/wannier90_folders.py
+msgid "Multiplicidade"
+msgstr "Multiplicity"
+
 #: core/calc_create/types/script.py
 #, python-brace-format
 msgid "NP = {np} não é múltiplo de nk = {nk}: o pw.x para com erro (mp_start_pools)"
@@ -895,6 +1164,33 @@ msgstr "No atom was fixed by the rule '{rule}'"
 #, python-brace-format
 msgid "Nenhum átomo {text} na molécula (rótulos: {labels})"
 msgstr "No atom {text} in the molecule (labels: {labels})"
+
+#: core/calc_create/wannier/num_wann.py
+#, python-brace-format
+msgid ""
+"No NSCF da PDOS (nbnd = {nbnd}), a banda mais alta desce a {e} eV, abaixo de dis_win_max: a "
+"janela externa fica cortada"
+msgstr ""
+"In the PDOS NSCF (nbnd = {nbnd}), the highest band goes down to {e} eV, below dis_win_max: the "
+"outer window is cut"
+
+#: core/calc_create/wannier/num_wann.py
+#, python-brace-format
+msgid ""
+"No NSCF da PDOS (nbnd = {nbnd}), a janela congelada tem {n} bandas num k-point: mais que num_wann"
+" = {num_wann}"
+msgstr ""
+"In the PDOS NSCF (nbnd = {nbnd}), the frozen window holds {n} bands at a k-point: more than "
+"num_wann = {num_wann}"
+
+#: core/calc_create/wannier/num_wann.py
+#, python-brace-format
+msgid ""
+"No NSCF da PDOS (nbnd = {nbnd}), a janela externa tem {n} bandas num k-point: menos que num_wann "
+"= {num_wann}"
+msgstr ""
+"In the PDOS NSCF (nbnd = {nbnd}), the outer window holds {n} bands at a k-point: fewer than "
+"num_wann = {num_wann}"
 
 #: core/calc_create/writer.py
 #, python-brace-format
@@ -937,6 +1233,16 @@ msgstr ""
 "Job name adjusted to {name} (up to 15 characters: letters, digits, . _ -; it cannot start with a "
 "digit)"
 
+#: core/calc_create/ibrav/__init__.py
+#, python-brace-format
+msgid "Não foi possível converter o input: {exc}"
+msgstr "Could not convert the input: {exc}"
+
+#: core/calc_create/types/thermo_pw.py
+#, python-brace-format
+msgid "Não foi possível converter para ibrav ≠ 0: {reason}. O thermo_pw roda com ibrav = 0, mais devagar"
+msgstr "Could not convert to ibrav ≠ 0: {reason}. thermo_pw runs with ibrav = 0, slower"
+
 #: core/calc_create/writer.py
 #, python-brace-format
 msgid "Não foi possível criar a pasta {asked}: {value}"
@@ -959,15 +1265,45 @@ msgstr "Number of bands (nbnd)"
 msgid "O + H adicionados"
 msgstr "O + H added"
 
+#: core/calc_create/types/wannier90_fields.py
+msgid "O .win usa o mesmo número (num_bands): o pw2wannier90.x passa todas as bandas do NSCF ao Wannier90"
+msgstr ""
+"The .win uses the same number (num_bands): pw2wannier90.x passes every band of the NSCF to "
+"Wannier90"
+
+#: core/calc_create/wannier/geometry.py
+#, python-brace-format
+msgid "O BoltzWann trata sistemas 2D: vácuo em {n} eixos"
+msgstr "BoltzWann handles 2D systems: vacuum along {n} axes"
+
+#: core/calc_create/types/wannier90_folders.py
+#, python-brace-format
+msgid "O E_F de {folder} difere do SCF base em {d} eV: confira se é a mesma estrutura"
+msgstr "The E_F of {folder} differs from the base SCF's by {d} eV: check that it is the same structure"
+
 #: core/calc_create/surface/adsorb.py
 #, python-brace-format
 msgid "O H ligado a {name} é {name_2}, outro átomo do sítio: desmarque '{label}'"
 msgstr "The H bonded to {name} is {name_2}, another atom of the site: uncheck '{label}'"
 
+#: core/calc_create/wannier/scdm.py
+#, python-brace-format
+msgid ""
+"O NSCF da PDOS não chega aos estados de projetabilidade baixa (média {p} no último 1 eV, até {e} "
+"eV): a regra de Vitale extrapolaria (μ = {mu} eV)"
+msgstr ""
+"The PDOS NSCF does not reach the states of low projectability (mean {p} in the last 1 eV, up to "
+"{e} eV): Vitale's rule would extrapolate (μ = {mu} eV)"
+
 #: core/calc_create/types/slab.py
 #, python-brace-format
 msgid "O SCF já tem {decimal} Å de vácuo ao longo de {axis}: parece uma superfície"
 msgstr "The SCF already has {decimal} Å of vacuum along {axis}: it looks like a surface"
+
+#: core/calc_create/types/thermo_pw.py
+#, python-brace-format
+msgid "O SCF já usa ibrav = {ibrav}: sem conversão"
+msgstr "The SCF already uses ibrav = {ibrav}: no conversion"
 
 #: core/calc_create/surface/write.py
 msgid "O SCF tem CONSTRAINTS, que numeram os átomos: remova o card para gerar a estrutura nova"
@@ -981,6 +1317,10 @@ msgstr "The SCF has Hubbard V terms, which number the atoms: remove them to gene
 #, python-brace-format
 msgid "O SCF usa um caminho fora da pasta: {}"
 msgstr "The SCF uses a path outside the folder: {}"
+
+#: core/calc_create/wannier/scdm.py
+msgid "O ajuste da projetabilidade não convergiu"
+msgstr "The projectability fit did not converge"
 
 #: core/calc_create/scf_info.py
 msgid "O arquivo"
@@ -1004,6 +1344,19 @@ msgstr "The axis of the SCF cell that is stretched to open the vacuum; the other
 msgid "O eixo empilhado está no plano da superfície"
 msgstr "The stacking axis lies in the surface plane"
 
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid "O input já usa ibrav = {ibrav}"
+msgstr "The input already uses ibrav = {ibrav}"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"O num_wann e os orbitais saem da PDOS, na janela externa; sem a pasta de bandas, as bordas do gap"
+" também. Vai para o fingerprint.md (caixa do passo 1)"
+msgstr ""
+"num_wann and the orbitals come from the PDOS, in the outer window; without the bands folder, the "
+"gap edges too. Goes into fingerprint.md (box of step 1)"
+
 #: core/calc_create/surface/molecule.py
 #, python-brace-format
 msgid "O rótulo {label} aparece em {count} átomos ({numbers}): use o número ou {label}{first}"
@@ -1012,6 +1365,37 @@ msgstr "The label {label} appears on {count} atoms ({numbers}): use the number o
 #: core/calc_create/writer.py
 msgid "O sufixo da pasta do SCF tem caracteres que o nome da pasta não aceita"
 msgstr "The suffix of the SCF's folder has characters a folder name does not accept"
+
+#: core/calc_create/types/thermo_pw.py
+msgid ""
+"O thermo_pw relaxa os íons em cada deformação; o manual recomenda um forc_conv_thr menor que o "
+"padrão do pw.x (1.0D-3), por exemplo 1.0D-4"
+msgstr ""
+"thermo_pw relaxes the ions in every strain; the manual recommends a forc_conv_thr smaller than "
+"pw.x's default (1.0D-3), for example 1.0D-4"
+
+#: core/calc_create/types/thermo_pw.py
+msgid "O thermo_pw roda com ibrav = 0, mais devagar"
+msgstr "thermo_pw runs with ibrav = 0, slower"
+
+#: core/calc_create/types/wannier90.py
+msgid ""
+"O tipo Wannier90 não trata cálculos não colineares (noncolin = .true.): o .win precisaria de "
+"spinors = true"
+msgstr ""
+"The Wannier90 type does not handle noncollinear calculations (noncolin = .true.): the .win would "
+"need spinors = true"
+
+#: core/calc_create/types/wannier90.py
+msgid "O tipo Wannier90 não trata spin polarizado (nspin = 2): o pw2wannier90.x roda uma vez por canal"
+msgstr ""
+"The Wannier90 type does not handle spin polarization (nspin = 2): pw2wannier90.x runs once per "
+"channel"
+
+#: core/calc_create/types/wannier90.py
+#, python-brace-format
+msgid "O tipo Wannier90 precisa da estrutura do SCF: {reason}"
+msgstr "The Wannier90 type needs the SCF's structure: {reason}"
 
 #: core/calc_create/surface/geometry.py
 #, python-brace-format
@@ -1116,9 +1500,17 @@ msgstr "PAW: plot_num 0 and 6 give pseudo-densities. Near the nuclei, inside the
 msgid "Passo de energia (DeltaE, eV)"
 msgstr "Energy step (DeltaE, eV)"
 
-#: core/calc_create/types/relax.py
+#: core/calc_create/types/relax.py core/calc_create/types/thermo_pw.py
 msgid "Passos máximos (nstep)"
 msgstr "Maximum steps (nstep)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Pasta do cálculo de PDOS"
+msgstr "PDOS calculation folder"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Pasta do cálculo de bandas"
+msgstr "Bands calculation folder"
 
 #: core/calc_create/types/charge_diff.py
 msgid "Pasta dos .xsf"
@@ -1134,6 +1526,11 @@ msgstr[1] "Folder {name} created with {count} files"
 #: core/calc_create/types/adsorption_fields.py
 msgid "Pela lista: os átomos marcados na tabela. Por coordenadas: o átomo mais próximo de cada x y z"
 msgstr "By the list: the atoms marked in the table. By coordinates: the atom nearest to each x y z"
+
+#: core/calc_create/wannier/win.py
+#, python-brace-format
+msgid "Ponto {n} do caminho sem rótulo: o kpoint_path do .win o chama de K{n}"
+msgstr "Point {n} of the path has no label: the .win's kpoint_path calls it K{n}"
 
 #: core/calc_create/types/adsorption.py
 msgid "Posição do âncora"
@@ -1161,7 +1558,7 @@ msgstr "Fill in Fixed species"
 msgid "Preencha a rede de k-points: o SCF não tem K_POINTS automatic"
 msgstr "Fill in the k-point mesh: the SCF has no K_POINTS automatic"
 
-#: core/calc_create/types/base.py
+#: core/calc_create/types/coerce.py core/calc_create/types/wannier90_fields.py
 #, python-brace-format
 msgid "Preencha {label}"
 msgstr "Fill in {label}"
@@ -1174,11 +1571,25 @@ msgstr "Prefix of the PDOS files (filpdos)"
 msgid "Pressão (press, kbar)"
 msgstr "Pressure (press, kbar)"
 
+#: core/calc_create/wannier/num_wann.py
+#, python-brace-format
+msgid "Projeções com spin-órbita ou l desconhecido ficam fora do num_wann ({n})"
+msgstr "Projections with spin-orbit or an unknown l are left out of num_wann ({n})"
+
+#: core/calc_create/types/wannier90_fields.py core/calc_create/types/wannier90_scdm.py
+msgid "Projeções iniciais"
+msgstr "Initial projections"
+
 #: core/calc_create/types/slab_fields.py
 msgid "Reconectar H cortados"
 msgstr "Reattach cut H"
 
+#: core/calc_create/ibrav/__init__.py
+msgid "Rede (ibrav)"
+msgstr "Lattice (ibrav)"
+
 #: core/calc_create/types/fields.py core/calc_create/types/slab_fields.py
+#: core/calc_create/types/thermo_pw.py
 msgid "Rede de k-points"
 msgstr "k-point mesh"
 
@@ -1190,6 +1601,18 @@ msgid ""
 msgstr ""
 "K-point mesh along {axis}: {n} does not divide by {multiple}, it becomes {result} (denser than "
 "the SCF's)"
+
+#: core/calc_create/types/thermo_pw.py
+msgid ""
+"Reescreve o input com o ibrav da rede, na célula primitiva (menos átomos): o thermo_pw roda mais "
+"rápido assim"
+msgstr ""
+"Rewrites the input with the ibrav of the lattice, on the primitive cell (fewer atoms): thermo_pw "
+"runs faster so"
+
+#: core/calc_create/types/wannier90_scdm.py
+msgid "Regra de Vitale"
+msgstr "Vitale's rule"
 
 #: core/calc_create/surface/fixing.py
 #, python-brace-format
@@ -1239,6 +1662,22 @@ msgstr "Constraints (CONSTRAINTS) are not supported in the charge difference"
 msgid "Rótulos das espécies cujas ligações a O cortadas são completadas com O + H"
 msgstr "Labels of the species whose cut bonds to O are completed with O + H"
 
+#: core/calc_create/wannier/kpath.py
+msgid "Rótulos gerados no kpoint_path: confira"
+msgstr "Labels generated in the kpoint_path: check them"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "SCDM (auto_projections)"
+msgstr "SCDM (auto_projections)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"SCDM: o pw2wannier90.x tira as projeções iniciais da matriz densidade, em vez de orientações "
+"aleatórias. As janelas continuam"
+msgstr ""
+"SCDM: pw2wannier90.x takes the initial projections from the density matrix instead of random "
+"orientations. The windows stay"
+
 #: core/calc_create/structures.py
 #, python-brace-format
 msgid "SCF base ({name})"
@@ -1268,10 +1707,6 @@ msgstr "Surface (or bulk) SCF"
 #: core/calc_create/types/slab.py core/calc_create/types/supercell.py
 msgid "SCF de origem"
 msgstr "Source SCF"
-
-#: core/calc_create/types/slab.py
-msgid "SCF do bulk"
-msgstr "Bulk SCF"
 
 #: core/calc_create/types/supercell.py
 #, python-brace-format
@@ -1317,6 +1752,33 @@ msgstr ""
 msgid "Selecione os átomos do fragmento isolado"
 msgstr "Select the atoms of the isolated fragment"
 
+#: core/calc_create/wannier/windows.py
+msgid ""
+"Sem a saída do SCF base (E_F) nem uma pasta de bandas ou PDOS, digite as janelas de energia do "
+".win"
+msgstr "Without the base SCF's output (E_F) or a bands or PDOS folder, type the energy windows of the .win"
+
+#: core/calc_create/types/thermo_pw.py
+msgid "Sem conversão (desligada): ibrav = 0"
+msgstr "No conversion (turned off): ibrav = 0"
+
+#: core/calc_create/types/thermo_pw.py
+#, python-brace-format
+msgid "Sem conversão (ibrav = {ibrav})"
+msgstr "No conversion (ibrav = {ibrav})"
+
+#: core/calc_create/types/thermo_pw.py
+msgid "Sem conversão (o SCF não define ibrav)"
+msgstr "No conversion (the SCF sets no ibrav)"
+
+#: core/calc_create/wannier/edges.py
+msgid "Sem gap perto do E_F nas bandas: janelas a partir do E_F"
+msgstr "No gap near E_F in the bands: windows from E_F"
+
+#: core/calc_create/types/thermo_pw.py
+msgid "Sem marcar, o thermo_pw usa nstep = 20 em cada relaxação"
+msgstr "Unchecked, thermo_pw uses nstep = 20 in each relaxation"
+
 #: core/calc_create/types/slab.py
 msgid "Sem molécula: o vácuo é o mínimo"
 msgstr "No molecule: the vacuum is the minimum"
@@ -1325,6 +1787,10 @@ msgstr "No molecule: the vacuum is the minimum"
 #, python-brace-format
 msgid "Sem permissão de escrita em {parent}"
 msgstr "No write permission in {parent}"
+
+#: core/calc_create/wannier/edges.py
+msgid "Sem região sem estados perto do E_F na PDOS: janelas a partir do E_F"
+msgstr "No region without states near E_F in the PDOS: windows from E_F"
 
 #: core/calc_create/preview.py
 #, python-brace-format
@@ -1414,6 +1880,10 @@ msgstr "Coordinate tolerance (Å)"
 msgid "Tolerância de ligação (× soma dos raios covalentes)"
 msgstr "Bond tolerance (× sum of the covalent radii)"
 
+#: core/calc_create/types/thermo_pw.py
+msgid "Tolerância de simetria (symprec, Å)"
+msgstr "Symmetry tolerance (symprec, Å)"
+
 #: core/calc_create/types/adsorption_fields.py
 msgid "Tolerância de simetria (Å)"
 msgstr "Symmetry tolerance (Å)"
@@ -1428,15 +1898,15 @@ msgstr ""
 msgid "Um H cuja ligação cruza o corte vai para junto do átomo a que está ligado"
 msgstr "An H whose bond crosses the cut is moved next to the atom it is bonded to"
 
+#: core/calc_create/types/wannier90_fields.py
+msgid "Usada nos gráficos (κ_L e ZT). Só registrada no fingerprint.md"
+msgstr "Used in the plots (κ_L and ZT). Only recorded in fingerprint.md"
+
 #: core/calc_create/preview.py
 msgid "Use ‘Enviar ao cluster’ para levar a pasta ao cluster"
 msgstr "Use ‘Upload to cluster’ to take the folder to the cluster"
 
-#: core/calc_create/fingerprint.py
-msgid "Valor"
-msgstr "Value"
-
-#: core/calc_create/types/base.py
+#: core/calc_create/types/coerce.py
 #, python-brace-format
 msgid "Valor inválido em {label}: {value}"
 msgstr "Invalid value in {label}: {value}"
@@ -1448,6 +1918,10 @@ msgstr "Empty = the SCF's mesh divided by the repetitions, rounded up"
 #: core/calc_create/types/slab_fields.py
 msgid "Vazio = a do SCF reescalada: o eixo do vácuo vale 1"
 msgstr "Empty = the SCF's mesh rescaled: the vacuum axis gets 1"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "Vazio = o caminho da pasta de bandas: editar o fixa"
+msgstr "Empty = the path of the bands folder: editing it fixes it"
 
 #: core/calc_create/preview.py
 msgid "Vazio: mantém o K_POINTS do SCF"
@@ -1498,9 +1972,18 @@ msgstr ""
 "Perpendicular vacuum above the layer; with the molecule, its height and the adsorption distance "
 "are added"
 
+#: core/calc_create/types/wannier90.py
+msgid "Wannier90 (BoltzWann)"
+msgstr "Wannier90 (BoltzWann)"
+
 #: core/calc_create/kpath.py
 msgid "a rede de k-points precisa de n1, n2, n3 ≥ 1"
 msgstr "the k-point mesh needs n1, n2, n3 ≥ 1"
+
+#: core/calc_create/ibrav/__init__.py
+#, python-brace-format
+msgid "a tolerância de simetria (symprec) deve ser maior que 0 e no máximo {max} Å: {symprec}"
+msgstr "the symmetry tolerance (symprec) must be above 0 and at most {max} Å: {symprec}"
 
 #: core/calc_create/types/adsorption.py
 #, python-brace-format
@@ -1511,6 +1994,10 @@ msgstr ""
 "at least {distance} Å from every surface atom (scripts), raised {lift} Å, Δx {x} Å, Δy {y} Å; at "
 "{position} Å"
 
+#: core/calc_create/ibrav/__init__.py
+msgid "ausente"
+msgstr "missing"
+
 #: core/calc_create/types/bandas.py
 msgid "bands.x grava <filband> e <filband>.gnu"
 msgstr "bands.x writes <filband> and <filband>.gnu"
@@ -1519,9 +2006,45 @@ msgstr "bands.x writes <filband> and <filband>.gnu"
 msgid "bidentado"
 msgstr "bidentate"
 
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"boltz_2d_dir: a direção cartesiana em que o sistema não é periódico (x, y ou z num slab; no num "
+"bulk). O BoltzWann inverte só o bloco 2×2 das outras duas ao calcular o Seebeck. O padrão sai do "
+"vácuo da estrutura do SCF"
+msgstr ""
+"boltz_2d_dir: the Cartesian direction along which the system is not periodic (x, y or z in a "
+"slab; no in a bulk). BoltzWann inverts only the 2×2 block of the other two when computing the "
+"Seebeck coefficient. The default comes from the vacuum of the SCF's structure"
+
+#: core/calc_create/wannier/windows.py
+msgid "boltz_mu_max precisa ser maior ou igual a boltz_mu_min: o postw90.x para"
+msgstr "boltz_mu_max must be greater than or equal to boltz_mu_min: postw90.x stops"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "boltz_mu_max: o maior potencial químico do BoltzWann. Regra: a borda de cima + 1.0 eV"
+msgstr "boltz_mu_max: BoltzWann's highest chemical potential. Rule: the upper edge + 1.0 eV"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "boltz_mu_min: o menor potencial químico do BoltzWann. Regra: a borda de baixo - 1.5 eV"
+msgstr "boltz_mu_min: BoltzWann's lowest chemical potential. Rule: the lower edge - 1.5 eV"
+
 #: core/calc_create/surface/fixing.py
 msgid "camada inferior"
 msgstr "bottom layer"
+
+#: core/calc_create/types/wannier90.py
+#, python-brace-format
+msgid "caminho da pasta de bandas ({name})"
+msgstr "path of the bands folder ({name})"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "cartão ATOMIC_SPECIES ausente"
+msgstr "ATOMIC_SPECIES card missing"
+
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid "cartão {name} depende da ordem/número dos átomos: converta à mão"
+msgstr "card {name} depends on the order/number of the atoms: convert it by hand"
 
 #: core/calc_create/types/slab_fields.py
 #, python-brace-format
@@ -1532,6 +2055,21 @@ msgstr ""
 "cell_dofree = '{}' in a cell with non-orthogonal axes: INPUT_PW warns that some cell_dofree "
 "options do not work with non-orthogonal axes"
 
+#: core/calc_create/ibrav/symmetry.py
+#, python-brace-format
+msgid "centragem monoclínica {centring} não suportada"
+msgstr "monoclinic centring {centring} not supported"
+
+#: core/calc_create/ibrav/symmetry.py
+#, python-brace-format
+msgid "centragem {centring} não suportada no grupo {group}"
+msgstr "centring {centring} not supported in group {group}"
+
+#: core/calc_create/types/wannier90.py
+#, python-brace-format
+msgid "contado na pasta de PDOS ({name}), janela externa de {low} a {high} eV"
+msgstr "counted in the PDOS folder ({name}), outer window from {low} to {high} eV"
+
 #: core/calc_create/types/adsorption_fields.py
 msgid "coordenadas"
 msgstr "coordinates"
@@ -1539,6 +2077,22 @@ msgstr "coordinates"
 #: core/calc_create/types/adsorption.py
 msgid "corrija os campos marcados"
 msgstr "fix the marked fields"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "célula monoclínica padrão não tem eixo único b"
+msgstr "the standard monoclinic cell has no unique axis b"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "cúbica de corpo centrado"
+msgstr "body-centred cubic"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "cúbica de face centrada"
+msgstr "face-centred cubic"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "cúbica simples"
+msgstr "simple cubic"
 
 #: core/calc_create/types/supercell.py
 msgid "da supercélula"
@@ -1562,6 +2116,10 @@ msgstr ""
 "degauss: the surface has none; the molecule's smearing and degauss apply ('{smearing}', "
 "{degauss:g} Ry)"
 
+#: core/calc_create/types/wannier90_folders.py core/calc_create/types/wannier90_scdm.py
+msgid "desconhecido"
+msgstr "unknown"
+
 #: core/calc_create/types/dipole_fields.py
 msgid "desligada"
 msgstr "off"
@@ -1570,11 +2128,51 @@ msgstr "off"
 msgid "desligada: dipfield sem tefield, que o pw.x ignora"
 msgstr "off: dipfield without tefield, which pw.x ignores"
 
+#: core/calc_create/types/wannier90_folders.py
+msgid "digitado"
+msgstr "typed"
+
 #: core/calc_create/types/dipole_fields.py
 msgid "dipfield só vale com tefield = .true.: sem ele o pw.x ignora a correção de dipolo. Ative tefield"
 msgstr ""
 "dipfield only works with tefield = .true.: without it pw.x ignores the dipole correction. Turn "
 "tefield on"
+
+#: core/calc_create/wannier/windows.py
+msgid "dis_froz_max precisa ficar dentro da janela externa (abaixo de dis_win_max)"
+msgstr "dis_froz_max must stay inside the outer window (below dis_win_max)"
+
+#: core/calc_create/wannier/windows.py
+msgid "dis_froz_max precisa ser maior ou igual a dis_froz_min: o wannier90.x para"
+msgstr "dis_froz_max must be greater than or equal to dis_froz_min: wannier90.x stops"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "dis_froz_max. Regra: boltz_mu_max + 10 kT a 900 K"
+msgstr "dis_froz_max. Rule: boltz_mu_max + 10 kT at 900 K"
+
+#: core/calc_create/wannier/windows.py
+msgid "dis_froz_min precisa ficar dentro da janela externa (acima de dis_win_min)"
+msgstr "dis_froz_min must stay inside the outer window (above dis_win_min)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"dis_froz_min: os estados entre dis_froz_min e dis_froz_max ficam exatos. Regra: boltz_mu_min - 10"
+" kT a 900 K, para a cauda de Fermi de μ caber nela"
+msgstr ""
+"dis_froz_min: the states between dis_froz_min and dis_froz_max stay exact. Rule: boltz_mu_min - "
+"10 kT at 900 K, so that the Fermi tail of μ fits in it"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "dis_win_max. Regra: dis_froz_max + 4 eV"
+msgstr "dis_win_max. Rule: dis_froz_max + 4 eV"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"dis_win_min: os estados que o desemaranhamento pode misturar ficam entre dis_win_min e "
+"dis_win_max. Regra: dis_froz_min - 5 eV"
+msgstr ""
+"dis_win_min: the states disentanglement may mix lie between dis_win_min and dis_win_max. Rule: "
+"dis_froz_min - 5 eV"
 
 #: core/calc_create/edits.py
 #, python-brace-format
@@ -1633,6 +2231,11 @@ msgstr "axis {axis} stacked ({HKL}), {flip}"
 msgid "elas não são as reais; na região da ligação, longe dos núcleos, a diferença é pequena."
 msgstr "they are not the real ones; in the bonding region, away from the nuclei, the difference is small."
 
+#: core/calc_create/ibrav/symmetry.py
+#, python-brace-format
+msgid "espécie {label} não está em ATOMIC_SPECIES"
+msgstr "species {label} is not in ATOMIC_SPECIES"
+
 #: core/calc_create/surface/fixing.py
 msgid "espécies e vizinhos"
 msgstr "species and neighbors"
@@ -1658,9 +2261,32 @@ msgstr "gamma (from the SCF)"
 msgid "grade real muito densa."
 msgstr "very dense real-space grid."
 
+#: core/calc_create/ibrav/symmetry.py
+msgid "hexagonal"
+msgstr "hexagonal"
+
+#: core/calc_create/ibrav/transform.py
+msgid "há if_pos parciais (ex.: 0 0 1) e a rede foi girada: as restrições cartesianas mudariam de sentido"
+msgstr ""
+"there are partial if_pos (e.g. 0 0 1) and the lattice was turned: the Cartesian constraints would"
+" change meaning"
+
+#: core/calc_create/ibrav/__init__.py
+#, python-brace-format
+msgid ""
+"ibrav = 0 convertido para ibrav = {ibrav}, {lattice}: grupo {group} ({number}), {before} → "
+"{after} átomos"
+msgstr ""
+"ibrav = 0 converted to ibrav = {ibrav}, {lattice}: group {group} ({number}), {before} → {after} "
+"atoms"
+
 #: core/calc_create/types/adsorption_fixed.py
 msgid "if_pos no SCF"
 msgstr "if_pos in the SCF"
+
+#: core/calc_create/ibrav/rewrite.py
+msgid "input com space_group não é suportado"
+msgstr "an input with space_group is not supported"
 
 #: core/calc_create/types/slab.py
 msgid "invertida"
@@ -1675,10 +2301,36 @@ msgstr ""
 "ion_dynamics = '{ion}' does not go with cell_dynamics = '{cell}': pw.x needs 'bfgs' in both or in"
 " neither"
 
+#: core/calc_create/types/wannier90.py
+#, python-brace-format
+msgid "kmesh do BoltzWann inválido: {value} (use 1 ou 3 inteiros positivos)"
+msgstr "Invalid BoltzWann kmesh: {value} (use 1 or 3 positive integers)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"kmesh: a malha em que o BoltzWann interpola as bandas, ao longo dos vetores recíprocos: l m n, ou"
+" um só número para m m m. Com vácuo, 1 no eixo do vácuo"
+msgstr ""
+"kmesh: the mesh BoltzWann interpolates the bands on, along the reciprocal vectors: l m n, or a "
+"single number for m m m. With vacuum, 1 along the vacuum axis"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"kpoint_path: o caminho em que o wannier90.x interpola as bandas (bands_plot = true). Cada trecho "
+"entre dois pontos vira uma linha; um salto (X|U) não"
+msgstr ""
+"kpoint_path: the path along which wannier90.x interpolates the bands (bands_plot = true). Each "
+"stretch between two points becomes a line; a jump (X|U) does not"
+
 #: core/calc_create/fragments.py
 #, python-brace-format
 msgid "linha de ATOMIC_POSITIONS ilegível: {row}"
 msgstr "unreadable ATOMIC_POSITIONS line: {row}"
+
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid "linha de K_POINTS ilegível: {row}"
+msgstr "unreadable K_POINTS line: {row}"
 
 #: core/calc_create/types/adsorption_fields.py
 msgid "lista de candidatos"
@@ -1692,13 +2344,38 @@ msgstr "greater than or equal to zero"
 msgid "maior que zero"
 msgstr "greater than zero"
 
+#: core/calc_create/ibrav/rewrite.py
+msgid "malha de k deslocada (offset 1): confira se o deslocamento respeita a simetria da nova célula"
+msgstr "shifted k mesh (offset 1): check that the shift respects the symmetry of the new cell"
+
 #: core/calc_create/surface/adsorb.py core/calc_create/types/adsorption.py
 msgid "molécula–superfície"
 msgstr "molecule–surface"
 
+#: core/calc_create/ibrav/symmetry.py
+msgid "monoclínica base-centrada (eixo único b)"
+msgstr "base-centred monoclinic (unique axis b)"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "monoclínica simples (eixo único b)"
+msgstr "simple monoclinic (unique axis b)"
+
 #: core/calc_create/types/adsorption_fields.py
 msgid "monodentado"
 msgstr "monodentate"
+
+#: core/calc_create/wannier/scdm.py
+#, python-brace-format
+msgid "média de p_nk {p} no último 1 eV"
+msgstr "mean p_nk {p} in the last 1 eV"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"n1 n2 n3: o NSCF recebe a lista completa da malha (K_POINTS crystal, como o kmesh.pl) e o .win a "
+"mesma lista (kpoints) e o mp_grid. Os deslocamentos não são usados"
+msgstr ""
+"n1 n2 n3: the NSCF gets the whole list of the mesh (K_POINTS crystal, like kmesh.pl) and the .win"
+" the same list (kpoints) and the mp_grid. The shifts are not used"
 
 #: core/calc_create/surface/merge.py
 msgid "nbnd removido: o pw.x calcula o padrão para o sistema com a molécula"
@@ -1711,6 +2388,11 @@ msgstr "nbnd removed: pw.x computes the default for the slab with the added O + 
 #: core/calc_create/fragments.py
 msgid "nbnd removido: o pw.x escolhe pelo número de elétrons do fragmento"
 msgstr "nbnd removed: pw.x chooses it from the fragment's number of electrons"
+
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid "nbnd {old} → {new} (÷ {n}); confira se há bandas vazias suficientes"
+msgstr "nbnd {old} → {new} (÷ {n}); check that there are enough empty bands"
 
 #: core/calc_create/types/dipole_fields.py
 msgid "nenhuma simetria inverte c"
@@ -1755,9 +2437,47 @@ msgstr "nspin = 2: bands.x runs once per channel (spin_component 1 and 2)"
 msgid "nspin: superfície {nspin}, molécula {nspin_2}; vale o da superfície"
 msgstr "nspin: surface {nspin}, molecule {nspin_2}; the surface one applies"
 
+#: core/calc_create/types/thermo_pw.py
+msgid "nstep deve ser ao menos 1"
+msgstr "nstep must be at least 1"
+
+#: core/calc_create/types/wannier90.py
+msgid "num_wann deve ser ao menos 1"
+msgstr "num_wann must be at least 1"
+
+#: core/calc_create/types/wannier90.py
+#, python-brace-format
+msgid "num_wann não pode passar de num_bands ({n})"
+msgstr "num_wann cannot exceed num_bands ({n})"
+
+#: core/calc_create/types/wannier90_fields.py
+#, python-format
+msgid ""
+"num_wann: o número de funções de Wannier, de 1 a num_bands (o nbnd do NSCF). Com a pasta de PDOS,"
+" a soma dos orbitais com 1 % ou mais dos estados da janela externa"
+msgstr ""
+"num_wann: the number of Wannier functions, from 1 to num_bands (the NSCF's nbnd). With the PDOS "
+"folder, the sum of the orbitals holding 1 % or more of the states of the outer window"
+
+#: core/calc_create/ibrav/__init__.py
+msgid "nº de átomos da primitiva não divide nat"
+msgstr "the atoms of the primitive cell do not divide nat"
+
+#: core/calc_create/ibrav/transform.py
+msgid "não consegui sobrepor as estruturas"
+msgstr "could not overlay the structures"
+
+#: core/calc_create/wannier/scdm.py
+msgid "não convergiu"
+msgstr "did not converge"
+
 #: core/calc_create/types/supercell.py
 msgid "não definido no SCF (o padrão do pw.x)"
 msgstr "not set in the SCF (the pw.x default)"
+
+#: core/calc_create/ibrav/transform.py
+msgid "não encontrei a transformação entre a célula primitiva do spglib e a do QE"
+msgstr "found no transformation between the primitive cell of spglib and that of QE"
 
 #: core/calc_create/types/dipole_fields.py
 msgid "não escrita: corrija os campos marcados"
@@ -1798,6 +2518,26 @@ msgstr ""
 "occupations: surface '{value}', molecule '{value_2}'; the molecule's occupations, smearing and "
 "degauss apply"
 
+#: core/calc_create/ibrav/symmetry.py
+msgid "ortorrômbica base-centrada (A)"
+msgstr "base-centred orthorhombic (A)"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "ortorrômbica base-centrada (C)"
+msgstr "base-centred orthorhombic (C)"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "ortorrômbica de corpo centrado"
+msgstr "body-centred orthorhombic"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "ortorrômbica de face centrada"
+msgstr "face-centred orthorhombic"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "ortorrômbica simples"
+msgstr "simple orthorhombic"
+
 #: core/calc_create/kpath.py
 msgid "os deslocamentos da rede são 0 ou 1"
 msgstr "the mesh shifts are 0 or 1"
@@ -1806,6 +2546,16 @@ msgstr "the mesh shifts are 0 or 1"
 #, python-brace-format
 msgid "output_format = {output_format} não vale para iflag = {iflag} ({IFLAGS}): use {join}"
 msgstr "output_format = {output_format} does not apply to iflag = {iflag} ({IFLAGS}): use {join}"
+
+#: core/calc_create/types/wannier90_folders.py
+#, python-brace-format
+msgid "pasta de PDOS ({name})"
+msgstr "PDOS folder ({name})"
+
+#: core/calc_create/types/wannier90_folders.py
+#, python-brace-format
+msgid "pasta de bandas ({name})"
+msgstr "bands folder ({name})"
 
 #: core/calc_create/types/charge.py
 #, python-brace-format
@@ -1867,6 +2617,14 @@ msgstr ""
 "pw.x -nk: number of pools (groups of k-points). Empty: Lain chooses from NP and the k-points (a "
 "multiple of 4, up to 16, dividing NP). NP must be a multiple of nk"
 
+#: core/calc_create/types/wannier90_scdm.py
+msgid "regra de Vitale: μ_fit - 3 σ_fit"
+msgstr "Vitale's rule: μ_fit - 3 σ_fit"
+
+#: core/calc_create/types/wannier90_scdm.py
+msgid "regra de Vitale: σ_fit"
+msgstr "Vitale's rule: σ_fit"
+
 #: core/calc_create/types/slab_fields.py
 msgid "relax: célula fixa, o plano no parâmetro de rede do bulk"
 msgstr "relax: fixed cell, the plane at the bulk's lattice parameter"
@@ -1883,6 +2641,32 @@ msgstr ""
 msgid "relax: só os átomos se movem e a célula fica a do SCF; vc-relax: a célula também relaxa (&CELL)"
 msgstr "relax: only the atoms move and the cell stays the SCF's; vc-relax: the cell relaxes too (&CELL)"
 
+#: core/calc_create/types/wannier90_folders.py
+msgid "saída do SCF base"
+msgstr "base SCF's output"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"scdm_mu: o centro da erfc que pesa os estados no SCDM, na escala dos autovalores e das janelas "
+"(não relativo ao E_F). Regra de Vitale: μ_fit - 3 σ_fit, do ajuste de ½ erfc((ε - μ_fit)/σ_fit) "
+"às projetabilidades do projwfc.x da pasta de PDOS"
+msgstr ""
+"scdm_mu: the centre of the erfc that weighs the states in SCDM, on the scale of the eigenvalues "
+"and of the windows (not relative to E_F). Vitale's rule: μ_fit - 3 σ_fit, from the fit of ½ "
+"erfc((ε - μ_fit)/σ_fit) to the projectabilities of the PDOS folder's projwfc.x output"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid ""
+"scdm_sigma: a largura da erfc, maior que zero. Regra de Vitale: σ_fit. A regra vale só quando o "
+"NSCF da PDOS chega aos estados de projetabilidade baixa"
+msgstr ""
+"scdm_sigma: the width of the erfc, greater than zero. Vitale's rule: σ_fit. The rule holds only "
+"when the PDOS NSCF reaches the states of low projectability"
+
+#: core/calc_create/types/wannier90_scdm.py
+msgid "sem a pasta de PDOS"
+msgstr "without the PDOS folder"
+
 #: core/calc_create/surface/geometry.py core/calc_create/surface/model.py
 msgid "sem estrutura"
 msgstr "no structure"
@@ -1895,14 +2679,42 @@ msgstr "no pseudo_dir: pw.x looks for the pseudopotentials in $ESPRESSO_PSEUDO"
 msgid "sem vácuo (bulk)"
 msgstr "no vacuum (bulk)"
 
+#: core/calc_create/types/wannier90_folders.py
+msgid "sim"
+msgstr "yes"
+
 #: core/calc_create/edits.py
 #, python-brace-format
 msgid "smearing = '{DEFAULT_SMEARING}' acrescentado"
 msgstr "smearing = '{DEFAULT_SMEARING}' added"
 
+#: core/calc_create/ibrav/symmetry.py
+#, python-brace-format
+msgid "spglib falhou: {exc}"
+msgstr "spglib failed: {exc}"
+
+#: core/calc_create/ibrav/symmetry.py
+#, python-brace-format
+msgid "spglib não encontrou a simetria da estrutura (symprec {symprec} Å)"
+msgstr "spglib found no symmetry for the structure (symprec {symprec} Å)"
+
+#: core/calc_create/types/thermo_pw.py
+#, python-brace-format
+msgid ""
+"symprec do spglib na conversão: dois átomos mais próximos que isso contam como o mesmo sítio; "
+"maior que 0 e no máximo {max}"
+msgstr ""
+"spglib's symprec in the conversion: two atoms closer than this count as the same site; above 0 "
+"and at most {max}"
+
 #: core/calc_create/types/adsorption_fields.py
-msgid "symprec do spglib, que agrupa os átomos equivalentes (as letras da coluna Sítio)"
-msgstr "spglib's symprec, which groups the equivalent atoms (the letters of the Site column)"
+#, python-brace-format
+msgid ""
+"symprec do spglib, que agrupa os átomos equivalentes (as letras da coluna Sítio); maior que 0 e "
+"no máximo {max}"
+msgstr ""
+"spglib's symprec, which groups the equivalent atoms (the letters of the Site column); above 0 and"
+" at most {max}"
 
 #: core/calc_create/types/dipole_fields.py
 msgid "só tefield, sem correção de dipolo"
@@ -1920,6 +2732,14 @@ msgstr ""
 "tefield without dipfield and with eamp = 0 leaves the potential as it is and only turns pw.x's "
 "symmetry off: turn dipfield on for the dipole correction, or give eamp for an external field"
 
+#: core/calc_create/ibrav/symmetry.py
+msgid "tetragonal de corpo centrado"
+msgstr "body-centred tetragonal"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "tetragonal simples"
+msgstr "simple tetragonal"
+
 #: core/calc_create/surface/adsorb.py
 msgid "todos os átomos da superfície (scripts)"
 msgstr "all surface atoms (scripts)"
@@ -1934,6 +2754,14 @@ msgstr ""
 "code with constrained magnetization has not been tested'). The pw.x runs go through, and the "
 "bands come only from the pw.x output (up to 100 k-points, 50 per spin)"
 
+#: core/calc_create/ibrav/symmetry.py
+msgid "triclínica"
+msgstr "triclinic"
+
+#: core/calc_create/ibrav/symmetry.py
+msgid "trigonal R (eixo 3 ao longo de z)"
+msgstr "trigonal R (3-fold axis along z)"
+
 #: core/calc_create/types/dipole_fields.py
 msgid "tstress removido: com tefield o pw.x desliga a tensão que o vc-relax usa"
 msgstr "tstress removed: with tefield pw.x turns off the stress the vc-relax uses"
@@ -1943,8 +2771,25 @@ msgid "um lado é diferente do outro: átomos fixos embaixo ou molécula de um l
 msgstr "one side differs from the other: atoms fixed at the bottom or a molecule on one side only"
 
 #: core/calc_create/types/dipole_fields.py core/calc_create/types/script.py
+#: core/calc_create/types/thermo_pw.py
 msgid "vazio = automático"
 msgstr "empty = automatic"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "vazio = calculado da pasta de PDOS"
+msgstr "empty = computed from the PDOS folder"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "vazio = calculado das pastas de bandas ou PDOS"
+msgstr "empty = computed from the bands or PDOS folders"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "vazio = calculado do E_F do SCF"
+msgstr "empty = computed from the SCF's E_F"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "vazio = contado na pasta de PDOS"
+msgstr "empty = counted in the PDOS folder"
 
 #: core/calc_create/types/pdos.py
 msgid "vazio = toda a faixa das bandas"
@@ -1968,6 +2813,13 @@ msgstr "{NOUNS} must be greater than zero"
 #, python-brace-format
 msgid "{ask} da lista (marcados: {count})"
 msgstr "{ask} from the list (marked: {count})"
+
+#: core/calc_create/ibrav/__init__.py
+#, python-brace-format
+msgid "{before} → {after} ({n} ponto de rede)"
+msgid_plural "{before} → {after} ({n} pontos de rede)"
+msgstr[0] "{before} → {after} ({n} lattice point)"
+msgstr[1] "{before} → {after} ({n} lattice points)"
 
 #: core/calc_create/surface/write.py
 #, python-brace-format
@@ -2049,15 +2901,30 @@ msgstr "{key} must be between 0 and 1 (a fraction of the cell along edir)"
 msgid "{key} do SCF vale para o sistema inteiro: confira se serve a este fragmento"
 msgstr "{key} of the SCF applies to the whole system: check that it suits this fragment"
 
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid "{key} ilegível: {value}"
+msgstr "unreadable {key}: {value}"
+
 #: core/calc_create/types/supercell.py
 #, python-brace-format
 msgid "{key} multiplicado pelas cópias da célula: {change}"
 msgstr "{key} multiplied by the copies of the cell: {change}"
 
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid "{key} removido (grade FFT da célula antiga)"
+msgstr "{key} removed (FFT grid of the old cell)"
+
 #: core/calc_create/species_keys.py
 #, python-brace-format
 msgid "{key} usa índices de átomo: não foi renumerado"
 msgstr "{key} uses atom indices: it was not renumbered"
+
+#: core/calc_create/ibrav/rewrite.py
+#, python-brace-format
+msgid "{key} {old} → {new} (÷ {n}, por célula primitiva)"
+msgstr "{key} {old} → {new} (÷ {n}, per primitive cell)"
 
 #: core/calc_create/surface/merge.py core/calc_create/surface/occupations.py
 #, python-brace-format
@@ -2141,6 +3008,26 @@ msgstr "{name} does not look like a Quantum ESPRESSO input"
 msgid "{name} não pôde ser lido: {issues}"
 msgstr "{name} could not be read: {issues}"
 
+#: core/calc_create/wannier/sources.py
+#, python-brace-format
+msgid "{name} não tem o input do pw.x que o thermo_pw lê"
+msgstr "{name} has no pw.x input for thermo_pw to read"
+
+#: core/calc_create/wannier/sources.py
+#, python-brace-format
+msgid "{name} não tem thermo_control"
+msgstr "{name} has no thermo_control"
+
+#: core/calc_create/wannier/sources.py
+#, python-brace-format
+msgid "{name} não é uma pasta de PDOS"
+msgstr "{name} is not a PDOS folder"
+
+#: core/calc_create/wannier/sources.py
+#, python-brace-format
+msgid "{name} não é uma pasta de bandas"
+msgstr "{name} is not a bands folder"
+
 #: core/calc_create/surface/geometry.py
 #, python-brace-format
 msgid ""
@@ -2149,6 +3036,11 @@ msgid ""
 msgstr ""
 "{name} looks like the SCF of a bulk: there is no vacuum along c (largest empty gap: {decimal} Å)."
 " Choose the SCF of a relaxed surface (Slab or Supercell)."
+
+#: core/calc_create/wannier/sources.py
+#, python-brace-format
+msgid "{name} tem dois canais de spin: o tipo Wannier90 trata um só"
+msgstr "{name} has two spin channels: the Wannier90 type handles one only"
 
 #: core/calc_create/surface/adsorb.py
 #, python-brace-format
@@ -2174,6 +3066,21 @@ msgstr "{name}: {counts}, height {decimal} Å, anchor {anchor}{turned}"
 msgid "{name}: {formula} ({counts}), altura {decimal} Å, âncora {anchor}{turned}"
 msgstr "{name}: {formula} ({counts}), height {decimal} Å, anchor {anchor}{turned}"
 
+#: core/calc_create/ibrav/__init__.py
+#, python-brace-format
+msgid "{new} (densidade {density} pontos/Å⁻³)"
+msgstr "{new} (density {density} points/Å⁻³)"
+
+#: core/calc_create/ibrav/symmetry.py
+#, python-brace-format
+msgid "{noun} deve ser maior que 0 e no máximo {max} Å"
+msgstr "{noun} must be above 0 and at most {max} Å"
+
+#: core/calc_create/types/thermo_pw.py
+#, python-brace-format
+msgid "{nstep} (padrão do thermo_pw)"
+msgstr "{nstep} (thermo_pw's default)"
+
 #: core/calc_create/types/adsorption.py
 #, python-brace-format
 msgid ""
@@ -2188,6 +3095,23 @@ msgstr[0] ""
 msgstr[1] ""
 "{n} H removed: they take {n} electrons and the system may become a radical; check the charge "
 "(tot_charge) and the spin (nspin)"
+
+#: core/calc_create/wannier/scdm.py
+#, python-brace-format
+msgid "{n} estado, de {lo} a {hi} eV"
+msgid_plural "{n} estados, de {lo} a {hi} eV"
+msgstr[0] "{n} state, from {lo} to {hi} eV"
+msgstr[1] "{n} states, from {lo} to {hi} eV"
+
+#: core/calc_create/ibrav/__init__.py
+#, python-brace-format
+msgid "{old} → {new} (densidade {old_density} → {density} pontos/Å⁻³)"
+msgstr "{old} → {new} (density {old_density} → {density} points/Å⁻³)"
+
+#: core/calc_create/types/wannier90_scdm.py
+#, python-brace-format
+msgid "{reason}. Digite μ e σ do SCDM, ou refaça a PDOS com mais bandas"
+msgstr "{reason}. Type SCDM's μ and σ, or redo the PDOS with more bands"
 
 #: core/calc_create/preview.py
 #, python-brace-format
@@ -2250,6 +3174,10 @@ msgstr "Fixed atoms (if_pos 0 0 0)"
 msgid "átomo do sítio"
 msgstr "site atom"
 
+#: core/calc_create/ibrav/transform.py
+msgid "átomos equivalentes têm if_pos diferentes"
+msgstr "equivalent atoms have different if_pos"
+
 #: core/calc_create/surface/adsorb.py core/calc_create/types/adsorption.py
 msgid "âncora···H"
 msgstr "anchor···H"
@@ -2266,4 +3194,34 @@ msgstr "÷ repetitions; vacuum 1"
 #, python-brace-format
 msgid "Δ{axis} (Å)"
 msgstr "Δ{axis} (Å)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "μ do SCDM (scdm_mu, eV)"
+msgstr "SCDM μ (scdm_mu, eV)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "μ máximo (boltz_mu_max, eV)"
+msgstr "Maximum μ (boltz_mu_max, eV)"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "μ mínimo (boltz_mu_min, eV)"
+msgstr "Minimum μ (boltz_mu_min, eV)"
+
+#: core/calc_create/wannier/scdm.py
+#, python-brace-format
+msgid "μ_fit = {mu} eV fica fora das energias da PDOS ({lo} a {hi} eV)"
+msgstr "μ_fit = {mu} eV lies outside the energies of the PDOS ({lo} to {hi} eV)"
+
+#: core/calc_create/wannier/scdm.py
+#, python-brace-format
+msgid "μ_fit = {mu} eV, σ_fit = {sigma} eV"
+msgstr "μ_fit = {mu} eV, σ_fit = {sigma} eV"
+
+#: core/calc_create/types/wannier90_fields.py
+msgid "σ do SCDM (scdm_sigma, eV)"
+msgstr "SCDM σ (scdm_sigma, eV)"
+
+#: core/calc_create/types/wannier90_scdm.py
+msgid "σ do SCDM precisa ser maior que zero"
+msgstr "SCDM's σ must be greater than zero"
 

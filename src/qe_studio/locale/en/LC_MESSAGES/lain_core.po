@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.1.0\n"
+"Project-Id-Version: Lain: QE Studio 1.2.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-11-17 08:38-0400\n"
-"PO-Revision-Date: 2026-11-17 08:38-0400\n"
+"POT-Creation-Date: 2026-12-02 03:58-0400\n"
+"PO-Revision-Date: 2026-12-02 03:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -26,11 +26,6 @@ msgstr "(root)"
 #, python-brace-format
 msgid "A pasta de dados {folder} não pode ser usada ({error}); usando {default}."
 msgstr "The data folder {folder} cannot be used ({error}); using {default}."
-
-#: core/detection.py
-#, python-brace-format
-msgid "Arquivo não encontrado: {path}"
-msgstr "File not found: {path}"
 
 #: core/config.py
 #, python-brace-format
@@ -128,6 +123,10 @@ msgstr "invalid e-mail: {value}"
 #: core/config.py
 msgid "energy_min deve ser menor que energy_max"
 msgstr "energy_min must be less than energy_max"
+
+#: core/sniff.py
+msgid "execução incompleta (sem \"All done\")"
+msgstr "incomplete run (no \"All done\")"
 
 #: core/config.py
 msgid "informe ao menos um formato"

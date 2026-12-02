@@ -1,0 +1,150 @@
+
+     Program PWSCF v.7.1 starts on 20Nov2026 at 20: 1:47 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on    64 processors
+
+     MPI processes distributed on     2 nodes
+     64706 MiB available memory on the printing compute node when the environment starts
+ 
+     Reading input from nscf.in
+
+     Current dimensions of program PWSCF are:
+     Max number of different atomic species (ntypx) = 10
+     Max number of k-points (npk) =  40000
+     Max angular momentum in pseudopotentials (lmaxx) =  4
+
+     Atomic positions and unit cell read from directory:
+     ./tmp/ilite.save/
+     Atomic positions from file used, from input discarded
+ 
+     file Al.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file O.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+     file Si.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file K.pbe-spn-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S renormalized
+     file Hg.pbe-spn-kjpaw_psl.1.0.0.UPF: wavefunction(s)  5P 5D renormalized
+     file C.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+     file H.pbe-kjpaw_psl.0.1.UPF: wavefunction(s)  1S renormalized
+     signal trapping enabled: kill the code with -SIGUSR1 to stop cleanly the simulation 
+ 
+     K-points division:     npool     =       8
+     R & G space division:  proc/nbgrp/npool/nimage =       8
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     one sub-group per band group will be used
+     ELPA distributed-memory algorithm (size of sub-group:  2*  2 procs)
+
+ 
+     Parallelization info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Min        1603    1203    324               421694   273924   38618
+     Max        1604    1204    325               421699   273932   38622
+     Sum       12827    9625   2599              3373573  2191407  308967
+ 
+     Using Slab Decomposition
+ 
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =      19.7404  a.u.
+     unit-cell volume          =   18996.6420 (a.u.)^3
+     number of atoms/cell      =           81
+     number of atomic types    =            7
+     number of electrons       =       439.00
+     number of Kohn-Sham states=          264
+     kinetic-energy cutoff     =      90.0000  Ry
+     charge density cutoff     =     480.0000  Ry
+     Exchange-correlation= SLA  PW   PBX  PBC
+                           (   1   4   3   4   0   0   0)
+
+     celldm(1)=  19.740421  celldm(2)=   0.000000  celldm(3)=   0.000000
+     celldm(4)=   0.000000  celldm(5)=   0.000000  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   0.999999   0.000000  -0.001617 )  
+               a(2) = (   0.000000   0.862469   0.000000 )  
+               a(3) = (  -0.187639   0.000000   2.863591 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = (  1.000107  0.000000  0.065533 )  
+               b(2) = (  0.000000  1.159463  0.000000 )  
+               b(3) = (  0.000565  0.000000  0.349249 )  
+
+
+     number of k points=    25  Gaussian smearing, width (Ry)=  0.0100
+
+     Band Structure Calculation
+     Davidson diagonalization with overlap
+     c_bands: 27 eigenvalues not converged
+     c_bands: 19 eigenvalues not converged
+     c_bands: 18 eigenvalues not converged
+     c_bands: 18 eigenvalues not converged
+
+     ethr =  2.28E-12,  avg # of iterations =120.0
+
+     total cpu time spent up to now is     7085.4 secs
+
+     End of band structure calculation
+
+
+     the Fermi energy is    -0.5330 ev
+     (compare with:    -0.5331 eV, computed in scf)
+
+     Writing all to output data dir ./tmp/ilite.save/
+ 
+     init_run     :     30.89s CPU     32.29s WALL (       1 calls)
+     electrons    :   6755.02s CPU   7051.40s WALL (       1 calls)
+
+     Called by init_run:
+     wfcinit      :      0.00s CPU      0.00s WALL (       1 calls)
+     potinit      :      1.65s CPU      2.49s WALL (       1 calls)
+     hinit0       :     26.07s CPU     26.21s WALL (       1 calls)
+
+     Called by electrons:
+     c_bands      :   6755.02s CPU   7051.38s WALL (       1 calls)
+     v_of_rho     :      1.09s CPU      1.20s WALL (       1 calls)
+     newd         :      1.01s CPU      1.34s WALL (       1 calls)
+     PAW_pot      :      0.26s CPU      0.29s WALL (       1 calls)
+
+     Called by c_bands:
+     init_us_2    :      1.30s CPU      1.54s WALL (       4 calls)
+     init_us_2:cp :      1.30s CPU      1.54s WALL (       4 calls)
+     cegterg      :   6561.89s CPU   6751.54s WALL (      24 calls)
+
+     Called by *egterg:
+     cdiaghg      :     50.48s CPU     53.97s WALL (     484 calls)
+     h_psi        :   3942.89s CPU   4109.40s WALL (     508 calls)
+     s_psi        :    611.08s CPU    611.19s WALL (     508 calls)
+     g_psi        :     20.09s CPU     20.10s WALL (     480 calls)
+
+     Called by h_psi:
+     h_psi:calbec :    590.78s CPU    591.32s WALL (     508 calls)
+     vloc_psi     :   2713.57s CPU   2876.45s WALL (     508 calls)
+     add_vuspsi   :    612.79s CPU    612.84s WALL (     508 calls)
+
+     General routines
+     calbec       :    590.77s CPU    591.32s WALL (     508 calls)
+     fft          :      0.84s CPU      1.02s WALL (      13 calls)
+     ffts         :      0.05s CPU      0.05s WALL (       1 calls)
+     fftw         :   1991.60s CPU   2149.45s WALL (  154376 calls)
+     interpolate  :      0.13s CPU      0.15s WALL (       1 calls)
+     davcio       :      0.00s CPU      0.63s WALL (       8 calls)
+ 
+     Parallel routines
+ 
+     PWSCF        :      1h53m CPU      2h 0m WALL
+
+ 
+   This run was terminated on:  22: 2:22  20Nov2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

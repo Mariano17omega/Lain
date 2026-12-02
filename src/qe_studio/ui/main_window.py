@@ -31,18 +31,16 @@ from ..core.project.folder_memory import FolderMemory
 from ..core.project.nav_store import NavigationStore
 from ..i18n import _
 from .actions import build_menus
-from .cluster.job_actions import JobActionsController
-from .cluster.job_cancel import JobCancelController
+from .cluster import RunHistoryController, cluster_controllers
 from .cluster.jobs_controller import JobsController
 from .cluster.remote_controller import RemoteController
-from .cluster.remote_trash import RemoteTrashController
 from .cluster.sync_coordinator import SyncCoordinator
 from .dialogs.open_many import MANY_FILES, ask_open_many
 from .files.detection_service import DetectionService
 from .files.navigation_controller import NavigationController
 from .files.project_controller import ProjectController
 from .files.rename_controller import RenameController
-from .plot.grids_controller import GridsController
+from .plot import plot_controllers
 from .plot.plot_settings import PlotSettingsStore
 from .plot.plot_workflow import PlotWorkflow
 from .shell.first_run import FirstRunController
@@ -54,10 +52,9 @@ from .shell.palette_controller import PaletteController
 from .shell.restart_notice import reload_notices
 from .shutdown import ShutdownReport, close_dialogs, run_shutdown
 from .theme.manager import ThemeManager
-from .tools.adsorption_energy_controller import AdsorptionEnergyController
+from .tools import tool_controllers
 from .tools.calc_create_controller import CalcCreateController
 from .tools.derive_controller import DeriveController
-from .tools.structure3d_controller import Structure3DController
 from .widgets.files.context_menu import ItemActions
 from .widgets.files.explorer import ExplorerPanel
 from .widgets.files.file_grid import FilePanel
@@ -76,6 +73,7 @@ class MainWindow(QMainWindow):
     plot_failed = pyqtSignal(str)
     export_finished = pyqtSignal(object)  # list[Path]
     sync_finished = pyqtSignal(object)  # SyncReport
+    run_history: RunHistoryController  # set by ``cluster_controllers`` (spec 118)
 
     def __init__(
         self,
@@ -210,16 +208,17 @@ class MainWindow(QMainWindow):
         self.first_run = FirstRunController.for_window(self)
         self.project = ProjectController.for_window(self)  # "Projeto" dropdown (spec 31)
         self.remote = RemoteController.for_window(self)  # the cluster mode (spec 65)
-        self.job_actions = JobActionsController.for_window(self)  # "Submeter…" (spec 69)
-        self.job_cancel = JobCancelController.for_window(self)  # "Cancelar simulação…" (spec 70)
-        self.remote_trash = RemoteTrashController.for_window(self)  # "Apagar…" (spec 84)
+        # The cluster mode's "Submeter…" (69), "Cancelar…" (70), "Apagar…" (84), terminal (116)
+        self.job_actions, self.job_cancel, self.remote_trash, self.remote_terminal = (
+            cluster_controllers(self)
+        )
         self.focus_areas = FocusController.for_window(self)  # tab order and Ctrl+1..4
-        self.grids = GridsController.for_window(self)  # "Grids" button and window (spec 23)
+        self.grids, self.figure_choice, self.panel_actions = plot_controllers(self)  # 23, 121, 122
         self.derive = DeriveController.for_window(self)  # "Gerar SCF convergido" (spec 24)
         self.calc_create = CalcCreateController.for_window(self)  # "Criar cálculo" (spec 26)
         self.renamer = RenameController.for_window(self)  # "Renomear", after what it asks (27-3)
-        self.structure3d = Structure3DController.for_window(self)  # spec 43
-        self.adsorption = AdsorptionEnergyController.for_window(self)  # "Calcular adsorção…" (78)
+        # "Visualização 3D" (43), "Calcular adsorção…" (78), "Salvar resumo" (110)
+        self.structure3d, self.adsorption, self.summary_export = tool_controllers(self)
 
     def _build_menus(self) -> None:
         self._actions = build_menus(self)

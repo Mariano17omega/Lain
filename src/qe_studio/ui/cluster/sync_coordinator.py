@@ -29,15 +29,18 @@ from ...core.sync.controller import SyncController, SyncReport, SyncStatus
 from ...core.sync.monitor import ConnectionMonitor
 from ...core.sync.planner import PlanItem
 from ...core.sync.push import PushController
+from ...core.sync.push_files import FilePushController
 from ...core.sync.request import (
     Direction,
     SyncRefusal,
     SyncRequest,
     SyncScope,
+    prepare_file_push,
     prepare_push,
     prepare_scratch,
     prepare_sync,
-    push_availability,
+    push_menu_state,
+    single_folder,
     sync_scope,
 )
 from ...core.sync.rsync import Endpoint
@@ -153,17 +156,14 @@ class SyncCoordinator(QObject):
         self.show_scope(self._scope_folder)
 
     def bind_menu(self, item_actions: ItemActions) -> None:
-        """The context menu's "Enviar ao cluster" of a folder (spec 27 R4.4)."""
+        """The context menu's "Enviar ao cluster" of a folder (spec 27 R4.4) or of files (spec 117)."""
         item_actions.push_state = self.push_state
-        item_actions.push_requested.connect(self.push)
+        item_actions.push_requested.connect(self.push_items)
 
-    def push_state(self, path: Path) -> str | None:
-        """The context menu's item for ``path``: None hides it (files), "" enables it, any other
-        text is why it is disabled."""
-        # is_dir: accepted, local disk (a context menu, one folder)
-        if not path.is_dir():
-            return None
-        return push_availability(self.config, path, resolved_root=self._root)
+    def push_state(self, paths: list[Path]) -> str | None:
+        """The context menu's item for ``paths``: None hides it (several folders, or folders and
+        files), "" enables it, any other text is why it is disabled."""
+        return push_menu_state(self.config, paths, resolved_root=self._root)
 
     def show_scope(self, folder: Path) -> None:
         """Say what a pull would cover now that ``folder`` is the current one."""
@@ -234,6 +234,19 @@ class SyncCoordinator(QObject):
         )
         if request is not None:
             self.run_push(*request)
+
+    def push_items(self, paths: list[Path]) -> None:
+        """The context menu's "Enviar ao cluster": one folder is a folder push (``push``), files are
+        sent alone, the cluster's differing versions to its trash first (spec 117)."""
+        if (folder := single_folder(paths)) is not None:
+            self.push(folder)
+            return
+        if self.running:
+            return
+        request = prepare_file_push(self.config, paths, resolved_root=self._root)
+        checked = self._checked(request, PUSH_TITLE)
+        if checked is not None and not isinstance(request, SyncRefusal):
+            self.run_file_push(*checked, names=request.names)
 
     def start_push(self) -> None:
         """ "Enviar <pasta> ao cluster…" of the "Cluster" menu: the current folder."""
@@ -338,6 +351,14 @@ class SyncCoordinator(QObject):
         controller = PushController(self.config, self, password=password)
         scope = sync_scope(self.config, folder, endpoint, Direction.PUSH, resolved_root=self._root)
         self._open(controller, scope)
+        controller.start(folder, endpoint)
+
+    def run_file_push(
+        self, folder: Path, endpoint: Endpoint, password: str | None = None, *, names=()
+    ) -> None:
+        controller = FilePushController(self.config, names, self, password=password)
+        scope = sync_scope(self.config, folder, endpoint, Direction.PUSH, resolved_root=self._root)
+        self._open(controller, replace(scope, files=len(names)))
         controller.start(folder, endpoint)
 
     def _open(self, controller: RsyncRun, scope: SyncScope) -> SyncDialog:

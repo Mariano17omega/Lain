@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
-from PyQt6.QtWidgets import QInputDialog, QMessageBox, QWidget
+from PyQt6.QtWidgets import QMessageBox, QWidget
 
 from ...core.calculations import (
     CLOSE_DROP_MIN_BYTES,
@@ -31,6 +31,7 @@ from ...core.config import AppConfig
 from ...core.detection import (
     Ambiguous,
     Chosen,
+    FigureTarget,
     ManualTarget,
     PairTarget,
     mapping_message,
@@ -43,6 +44,7 @@ from ...core.project.folder_memory import FolderMemory
 from ...core.project.grid_store import GridStore
 from ...core.tasks import TaskGroup
 from ...i18n import _
+from ..dialogs.choose_result import choose_result
 from ..dialogs.mapping import ask_mapping
 from ..files.detection_service import DetectionService
 from ..shell.busy import BusyTracker
@@ -52,6 +54,7 @@ from ..widgets.plot.plot_view import PlotView
 from ..widgets.shell.bars import StatusBar
 from ..widgets.shell.workspace import Workspace
 from ..widgets.viewer.text_viewer import TextViewer
+from .figure_set import FigureSetController
 from .generate_plot import GeneratePlot
 from .plot_button import PlotButton
 from .plot_export import EXPORT_WAIT_MS, PlotExporter
@@ -59,15 +62,6 @@ from .plot_settings import PlotSettingsStore
 
 log = logging.getLogger(__name__)
 RENDER_DEBOUNCE_MS = 120
-
-
-def choose_result(parent: QWidget, results: list[DetectionResult]) -> DetectionResult | None:
-    """Several plottable kinds in one folder (e.g. BANDS + PDOS): ask which one."""
-    labels = [r.module.display_name for r in results]
-    label, ok = QInputDialog.getItem(
-        parent, _("Gerar gráfico"), _("Tipo de cálculo:"), labels, 0, False
-    )
-    return results[labels.index(label)] if ok else None
 
 
 @dataclass
@@ -118,6 +112,7 @@ class PlotWorkflow(QObject):
         self._loads = TaskGroup()  # by plot key, in the global pool
         self.button = PlotButton(self, config)  # the activity bar's "Plot"
         self.generator = GeneratePlot(self)  # the panel's "Gerar Plot" and Ctrl+G
+        self.figure_set = FigureSetController(self, dialog_parent, config)  # a Wannier90 run's
         self._replacing: str | None = None  # key of the tab a new session is about to replace
         self._plot_file_source: tuple[Path, str] | None = None  # what the "Plotar …" button plots
         # Busy indicator (spec 15 R2): counted by name, so a task that never ends cannot leave a
@@ -139,6 +134,7 @@ class PlotWorkflow(QObject):
         params.changed.connect(self._on_param_changed)
         params.remap_requested.connect(self.remap)
         params.restore_requested.connect(self.restore_defaults)
+        params.sources_requested.connect(self.figure_set.edit_sources)
         settings.warning.connect(self._on_settings_warning)
 
     # -- queries --------------------------------------------------------------------------------
@@ -188,13 +184,13 @@ class PlotWorkflow(QObject):
         assert module.single_file_role is not None
         mapping = {module.single_file_role: [path]}
         target = ManualTarget(module, path.parent, mapping, self.service.sniff_cache.sniff)
-        self._load(target, False, preview=True)
+        self.load(target, False, preview=True)
 
     def plot_pair(self, bands: Path, dos: Path, auto_export: bool = False) -> None:
         """ "Bandas com DOS" (spec 22): both folders are detected and paired in the load worker.
         Saved to plots/ for "Gerar Plot" only; an open figure of the pair is redone, edits kept."""
         sniff = self.service.sniff_cache.sniff
-        self._load(PairTarget(bands, dos, sniff, self.memory), auto_export)
+        self.load(PairTarget(bands, dos, sniff, self.memory), auto_export)
 
     def plot_open_file(self) -> None:
         if self._plot_file_source is not None:
@@ -207,7 +203,7 @@ class PlotWorkflow(QObject):
         results = [view.session.result]
         target = self._map_manually(view.session.folder, results, mapping_message(results))
         if target is not None:
-            self._load(target, auto_export=False)
+            self.load(target, auto_export=False)
 
     def export(self) -> bool:
         """Save the current plot to <folder>/plots/ (PRD §4.4); whether an export started."""
@@ -230,6 +226,7 @@ class PlotWorkflow(QObject):
         self._loads.cancel_all()
         self.button.cancel()
         self.generator.cancel()
+        self.figure_set.cancel()
 
     def shutdown(self, timeout_ms: int = EXPORT_WAIT_MS) -> bool:
         """Window close: loads are dropped, exports finish (no half-written files)."""
@@ -260,8 +257,10 @@ class PlotWorkflow(QObject):
             target = choice.result
         else:
             target = self._map_manually(folder, results, choice.message)
-        if target is not None:
-            self._load(target, auto_export)
+        if isinstance(target, DetectionResult) and target.module.figures:
+            self.figure_set.take(target, auto_export)  # several figures (spec 114)
+        elif target is not None:
+            self.load(target, auto_export)
 
     def _map_manually(
         self, folder: Path, results: list[DetectionResult], message: str
@@ -278,9 +277,9 @@ class PlotWorkflow(QObject):
         return ManualTarget(module, folder, mapping, self.service.sniff_cache.sniff)
 
     # -- loading ------------------------------------------------------------------------------------
-    def _load(
+    def load(
         self,
-        target: DetectionResult | ManualTarget | PairTarget,
+        target: DetectionResult | ManualTarget | PairTarget | FigureTarget,
         auto_export: bool,
         preview: bool = False,
     ) -> None:

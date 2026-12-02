@@ -11,6 +11,9 @@ from pathlib import PurePosixPath
 from ...i18n import _
 
 SSH_FAILED = 255  # ssh's code, and rsync's when the remote shell failed (a refused login, say)
+STREAM_ERROR = 12  # rsync's code when its stream ended early, and the one it gives for a refused
+# login when ssh had closed the stream but not yet exited: rsync collects ssh's 255 only if it is
+# already gone (waitpid with WNOHANG), so the same refusal ends in 255 or 12 by a matter of timing
 PARTIAL = 23  # rsync's code when the source could not be read
 VANISHED = 24  # rsync's code when some files vanished while they were copied
 
@@ -30,6 +33,10 @@ FAILURE_HINTS = (
     ("No such file or directory", _("Pasta não encontrada no cluster.")),
     ("timeout in data send/receive", _("Conexão interrompida (sem resposta do cluster).")),
 )  # fmt: skip
+
+# ssh's own refusal lists the methods that are left, "Permission denied (publickey,password).";
+# a file rsync cannot read ends in its errno, "Permission denied (13)", and is no refused login
+_LOGIN_REFUSED = re.compile(r"Permission denied \([a-z][a-z-]*(?:,[a-z-]+)*\)")
 
 # rsync's last words when the stream ends early. It also trails real causes (host key refused,
 # authentication, rsync missing on the cluster), so it only counts when nothing explains the failure.
@@ -77,11 +84,16 @@ def known_cause(stderr: str) -> str | None:
 
 
 def is_auth_failure(exit_code: int, stderr: str) -> bool:
-    """The cluster refused the credentials (the remembered password is then wrong): ssh's own code
-    and the authentication as the first known cause. rsync says "Permission denied" for a file it
-    cannot read too, with another code, and that says nothing about the password."""
+    """The cluster refused the credentials (the remembered password is then wrong): the
+    authentication as the first known cause, with ssh's own code, or with rsync's stream error when
+    ssh's own line says so (see ``STREAM_ERROR``). rsync says "Permission denied" for a file it
+    cannot read too, with another code or an errno, and that says nothing about the password."""
     cause = _first_cause(stderr)
-    return exit_code == SSH_FAILED and cause is not None and cause[0] == AUTH_DENIED
+    if cause is None or cause[0] != AUTH_DENIED:
+        return False
+    return exit_code == SSH_FAILED or (
+        exit_code == STREAM_ERROR and _LOGIN_REFUSED.search(stderr) is not None
+    )
 
 
 def is_connection_failure(exit_code: int, stderr: str) -> bool:
@@ -106,7 +118,7 @@ def cause_line(stderr: str) -> str:
 
 def explain_failure(exit_code: int, stderr: str) -> str:
     cause = _first_cause(stderr)
-    if cause is not None and (cause[0] != AUTH_DENIED or exit_code == SSH_FAILED):
+    if cause is not None and (cause[0] != AUTH_DENIED or is_auth_failure(exit_code, stderr)):
         return cause[1]
     if INTERRUPTED in stderr:
         return _("Conexão interrompida (o cluster encerrou a conexão durante a transferência).")

@@ -1,9 +1,10 @@
-"""User decisions per simulation folder: manual file mappings and typed k-point labels (PRD §3.2).
+"""User decisions per simulation folder: manual file mappings, typed k-point labels (PRD §3.2) and
+the other folders a plot reads (spec 113 R3.2: the Wannier90 plot's bands, PDOS, thermo_pw and bulk SCF).
 
 Stored in the root's settings folder (``folders.json``, spec 48: ``core/project/project_data.py``),
 never inside a simulation folder. Folders are keyed by their path relative to ``paths.local_root``
-and mapped files by their path relative to the folder (spec 14 R7), so moving the project, or
-copying it with its settings to another machine, keeps them. Folders outside the root keep their
+and mapped files, like the paths of ``sources``, by their path relative to the folder (spec 14 R7),
+so moving the project, or copying it with its settings to another machine, keeps them. Folders outside the root keep their
 absolute path, prefixed ``abs:``. A memory given a path keeps that file whatever the root (the
 tests).
 """
@@ -14,7 +15,7 @@ import json
 import logging
 import os
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
 from ...i18n import _
@@ -146,6 +147,9 @@ class FolderMemory:
         for roles in entry.get("mappings", {}).values():
             for role, values in roles.items():
                 roles[role] = [self._file_value(folder, self._file_path(folder, v)) for v in values]
+        sources = entry.get("sources", {})
+        for key, value in sources.items():
+            sources[key] = self._file_value(folder, self._file_path(folder, value))
         return entry
 
     # -- file ----------------------------------------------------------------------------------------
@@ -298,9 +302,59 @@ class FolderMemory:
                 entry.pop("labels", None)
             self._save()
 
+    def sources(self, folder: Path) -> dict[str, Path]:
+        """The other folders (or files) the user chose for ``folder``'s plot, by key (spec 113)."""
+        with self._lock:
+            stored = self._load().get(self._key(folder), {}).get("sources", {})
+            return {key: self._file_path(folder, value) for key, value in stored.items()}
+
+    def declined_sources(self, folder: Path) -> frozenset[str]:
+        """The keys of the sources the user left empty for ``folder``'s plot (spec 114): not asked
+        for again."""
+        with self._lock:
+            stored = self._load().get(self._key(folder), {}).get("sources_declined", [])
+            return frozenset(key for key in stored if isinstance(key, str))
+
+    def set_sources(
+        self, folder: Path, sources: Mapping[str, Path], declined: Iterable[str] = ()
+    ) -> None:
+        """Keep ``sources`` (key → path) for ``folder`` and the keys the user left empty
+        (``declined``); empty ones forget them."""
+        declined = sorted(set(declined) - set(sources))
+        with self._lock:
+            entry = self._entry(folder)
+            if sources:
+                entry["sources"] = {
+                    key: self._file_value(folder, Path(path)) for key, path in sources.items()
+                }
+            else:
+                entry.pop("sources", None)
+            if declined:
+                entry["sources_declined"] = declined
+            else:
+                entry.pop("sources_declined", None)
+            self._save()
+
+    def figure_choice(self, folder: Path) -> str | None:
+        """The figure "Gerar Plot" makes of ``folder``, a calculation with several (a Wannier90 run,
+        spec 121): its kind, or None for all of them."""
+        with self._lock:
+            chosen = self._load().get(self._key(folder), {}).get("figure")
+            return chosen if isinstance(chosen, str) and chosen else None
+
+    def set_figure_choice(self, folder: Path, kind: str | None) -> None:
+        """Keep the figure ``folder`` makes (``None``: all of them, the default, forgets it)."""
+        with self._lock:
+            entry = self._entry(folder)
+            if kind:
+                entry["figure"] = kind
+            else:
+                entry.pop("figure", None)
+            self._save()
+
     def rename(self, old: Path, new: Path) -> None:
         """Follow a renamed file or folder (call after the move): the entries of ``old`` and its
-        subfolders, and mapped files inside it, move to ``new``."""
+        subfolders, and mapped files and sources inside it, move to ``new``."""
         old, new = Path(os.path.abspath(old)), Path(os.path.abspath(new))
         pairs = [(old, new), (old.resolve(), new.resolve())]
 
@@ -324,6 +378,11 @@ class FolderMemory:
                         updated = [self._file_value(target, f) for f in files]
                         changed |= updated != values
                         roles[role] = updated
+                sources = entry.get("sources", {})
+                for name, value in sources.items():
+                    updated_value = self._file_value(target, moved(self._file_path(folder, value)))
+                    changed |= updated_value != value
+                    sources[name] = updated_value
                 if target != folder:
                     folders[self._key(target)] = folders.pop(key)
                     changed = True

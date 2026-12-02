@@ -36,7 +36,15 @@ SURFACE = KAO / "scf-kaolinite-slab-001.in"
 SCF_WAIT_MS = 10_000
 
 # The SCF each type is built over for ``combo_data``: a surface type needs a bulk or a surface.
-SCF_OF = {"slab": BULK, "supercell": SURFACE, "adsorption": SURFACE}
+ILITE = FIXTURES / "qe71_ilite_thermo" / "scf-base.in"  # ibrav = 0: thermo_pw converts it
+WANNIER = FIXTURES / "qe71_ilite_wannier" / "scf.in"  # a slab, with the output that gives E_F
+SCF_OF = {
+    "slab": BULK,
+    "supercell": SURFACE,
+    "adsorption": SURFACE,
+    "thermo_pw": ILITE,
+    "wannier90": WANNIER,
+}
 
 
 # -- the window ------------------------------------------------------------------------------------

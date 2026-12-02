@@ -14,7 +14,21 @@ if TYPE_CHECKING:
 
 # "series": a list of hidden series names plus ``ParamField.colors``, the dict of color overrides.
 # "atoms": the atoms to plot (``list[int] | None``), picked in a window and kept per compound.
-FieldKind = Literal["float", "int", "bool", "color", "choice", "text", "labels", "series", "atoms"]
+# "action": a button, not a parameter: ``CalculationModule.run_action`` runs it (``PanelAction``).
+FieldKind = Literal[
+    "float", "int", "bool", "color", "choice", "text", "labels", "series", "atoms", "action"
+]
+
+
+@dataclass(frozen=True)
+class PanelAction:
+    """What a field of kind ``"action"`` tells the user (spec 122): ``done`` with ``{path}``, the
+    file ``CalculationModule.run_action`` wrote, or ``failed`` with ``{error}``. ``unavailable`` is
+    why the button is off (its tooltip); "" when it can run."""
+
+    done: str
+    failed: str
+    unavailable: str = ""
 
 
 @dataclass(frozen=True)
@@ -73,9 +87,14 @@ class ParamField:
     refreshes: bool = False  # after an edit the panel re-reads every value (dependent fields)
     colors: str = ""  # kind "series": name of the parameter holding the color overrides
     requires: str = ""  # name of a bool parameter the field does nothing without (panel: disabled)
+    # Name of a bool parameter that, when on, makes the field do nothing (panel: disabled, with
+    # ``disabled_hint`` in its tooltip): the average of the velocities under the 2D correction (spec 123).
+    disabled_by: str = ""
+    disabled_hint: str = ""
     # Kind "choice": the label of a stored value that is not among ``choices`` ("{value}" in it). With
     # one, such a value is kept, not dropped (a plot style whose file is gone, spec 82 R3.3).
     missing: str = ""
+    action: PanelAction | None = None  # kind "action": its messages (the name is not a parameter)
 
 
 @dataclass
@@ -129,6 +148,20 @@ def apply_common_config(params: CommonParams, config: AppConfig) -> None:
     params.export_svg = "svg" in plot.export.formats
     params.export_pdf = "pdf" in plot.export.formats
     params.export_dpi = plot.export.dpi
+
+
+LEGEND_SCALE = 0.85  # the legend's text against the figure font when it is automatic
+
+
+def common_automatic(params: CommonParams) -> dict[str, float]:
+    """The text sizes left automatic (None) as the figure draws them (``draw.add_legend``,
+    ``apply_text_sizes``): the panel shows them in the field (spec 121)."""
+    sizes = {
+        "legend_size": params.font_size * LEGEND_SCALE,
+        "tick_size": params.font_size,
+        "label_size": params.font_size,
+    }
+    return {name: value for name, value in sizes.items() if getattr(params, name) is None}
 
 
 def style_field() -> ParamField:

@@ -25,12 +25,18 @@ ACTION_NOTES = {
     Action.LOCAL_NEWER: _("não será alterado"),
 }
 REPLACED = _("será substituído")  # an existing file of the scratch copy of a remote plot (spec 66)
-PUSH_ORDER = (PushAction.NEW, PushAction.EXISTS)
+PUSH_ORDER = (PushAction.NEW, PushAction.REPLACE, PushAction.EXISTS)
 PUSH_TITLES = {
     PushAction.NEW: _("Serão enviados"),
+    PushAction.REPLACE: _("Substituir no cluster"),  # spec 117
     PushAction.EXISTS: _("Já existem no cluster, não serão alterados"),
 }
-PUSH_NOTES = {PushAction.NEW: "", PushAction.EXISTS: _("não será alterado")}
+PUSH_NOTES = {
+    PushAction.NEW: "",
+    PushAction.REPLACE: _("vai para a lixeira"),
+    PushAction.EXISTS: _("não será alterado"),
+}
+REPLACE_NOTE = _("A versão do cluster vai para {trash} antes do envio")
 SYNCED_FOLDER = _("(pasta sincronizada)")  # label of the items right in the folder being pulled
 LARGE_TIP = _("Arquivo grande: confira o espaço em disco antes de baixar")
 PUSH_LARGE_TIP = _("Arquivo grande: confira a cota no cluster antes de enviar")
@@ -119,13 +125,20 @@ def plan_summary(plan: SyncPlan) -> str:
 
 
 def push_summary(plan: PushPlan) -> str:
-    """ "2 arquivos a enviar (3.1 MB) · 1 já existe no cluster (não será alterado)"."""
+    """ "2 arquivos a enviar (3.1 MB) · 1 a substituir no cluster (2.0 KB) · 1 já existe no cluster
+    (não será alterado)"."""
     parts = []
     if new := plan.new:
         parts.append(
             ngettext(
                 "{count} arquivo a enviar ({size})", "{count} arquivos a enviar ({size})", len(new)
-            ).format(count=len(new), size=human_size(plan.total_bytes))
+            ).format(count=len(new), size=human_size(sum(item.size for item in new)))
+        )
+    if replaced := plan.replaced:
+        parts.append(
+            _("{count} a substituir no cluster ({size})").format(
+                count=len(replaced), size=human_size(sum(item.size for item in replaced))
+            )
         )
     if exists := plan.exists:
         parts.append(
@@ -221,6 +234,8 @@ def _push_preview(plan: PushPlan) -> Preview:
             title = f"{PUSH_TITLES[action]} ({count} · {human_size(size)})"
         note = PUSH_NOTES[action]
         rows = tuple(_group(g, note, _local_mtime) for g in mine)
+        if action is PushAction.REPLACE:
+            note = REPLACE_NOTE.format(trash=plan.trash or "trash/")
         sections.append(PreviewSection(title, size, note, rows, not exists, exists))
     return Preview(
         push_summary(plan), large_summary(plan), PUSH_LARGE_TIP, PUSH_DATE, tuple(sections)

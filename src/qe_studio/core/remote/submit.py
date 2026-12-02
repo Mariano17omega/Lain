@@ -30,6 +30,7 @@ from ..config import AppConfig
 from .actions import checked_dir, checked_name, run_action
 from .cluster_jobs import Job, JobsSnapshot, fetch_jobs, running_in, same_job_name
 from .failure import RemoteFailure, classify_failure, explained
+from .history.update import record_submission
 from .inputs import fetch_job_name
 from .listing import list_remote
 from .submit_log import Logged, log_for_check, logged_here, record
@@ -47,6 +48,7 @@ class Submitted:
     job_id: str
     name: str
     log_error: str = ""  # why the job could not be written in the log of submitted jobs
+    history_error: str = ""  # why it could not be written in the run history (spec 118 R3.2)
 
 
 @dataclass(frozen=True)
@@ -170,15 +172,19 @@ def plan_submit(
 
 
 def _logged(config: AppConfig, plan: SubmitPlan, submitted: Submitted) -> Submitted:
-    """``submitted``, written in the log of submitted jobs; why it could not be, in ``log_error``."""
+    """``submitted``, written in the log of submitted jobs and in the run history (spec 118 R3);
+    why it could not be, in ``log_error`` and ``history_error``: neither undoes the job."""
     try:
         record(
             config.cluster.account, submitted.job_id, submitted.name, plan.remote_dir, plan.script
         )
     except (OSError, ValueError) as exc:
         log.error("file: cannot log the submitted job %s: %s", submitted.job_id, exc)
-        return replace(submitted, log_error=str(exc))
-    return submitted
+        submitted = replace(submitted, log_error=str(exc))
+    error = record_submission(
+        config, submitted.job_id, submitted.name, plan.remote_dir, plan.script
+    )
+    return replace(submitted, history_error=error) if error else submitted
 
 
 def submit(

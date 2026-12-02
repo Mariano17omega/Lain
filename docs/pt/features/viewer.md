@@ -35,5 +35,22 @@ em amarelo acima de 5 %) e as **cargas de Löwdin** de cada átomo, por orbital 
 (↑−↓) quando o cálculo tem spin. Se o projwfc.x as gravou em outro arquivo (`filowdin`) ou rodou com `pawproj`, a
 linha diz que não estão na saída.
 
+Na saída do thermo_pw (constantes elásticas), o resumo traz:
+
+- **Constantes elásticas** e **Compliâncias**: as matrizes C_ij (kbar) e S_ij (1/Mbar), 6×6, como o thermo_pw as
+  imprime (abra a linha da matriz), se os íons foram relaxados ou congelados e a pressão estimada, quando houver;
+- **Módulos elásticos**: B, E, G e ν nas aproximações de Voigt, Reuss e Hill, em kbar (o Hill também em GPa), e a
+  razão de Pugh e o módulo longitudinal quando a versão os imprime;
+- **Velocidades do som** da média de Hill, com a frase do thermo_pw quando o sistema é instável;
+- **Debye**: as temperaturas (a exata e a aproximada) e a velocidade média do som. Com o arquivo
+  `therm_files/output_therm.dat_debye.g1` na pasta da saída, também a energia de ponto zero e Cv e entropia em
+  J/(K·N·mol), com N o número de fórmulas unitárias da célula, perto de cada centena de 100 a 800 K (a linha mais
+  próxima da tabela, com a temperatura dela).
+
+Uma saída que parou antes das constantes elásticas mostra só o estado e os avisos. No menu de contexto, **Salvar
+resumo** grava o mesmo conteúdo em `<saída>_resumo.md` (`_2`, `_3`… se já existir), no idioma da interface, com as
+matrizes em tabelas.
+
 Código: `ui/widgets/viewer/`, `core/viewer/`, `core/qe/input_lexer.py`, `input_lint.py`, `input_semantics.py`, `input_diff.py`,
-`core/qe/summary/`, `core/qe/lowdin.py`.
+`core/qe/summary/`, `core/qe/lowdin.py`,
+`core/qe/thermo_pw.py`.

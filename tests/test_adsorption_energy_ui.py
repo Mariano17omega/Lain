@@ -60,7 +60,7 @@ def test_the_item_needs_two_scf_outputs(qtbot, ads_files, main_window, ads, menu
     window.service.detect_now(ads)
     assert ITEM in menu_texts(menu_of(window, menus, "al.scf.out", "ni.scf.out"))
     texts = menu_texts(menu_of(window, menus, "si.scf.out", "al.scf.out", "ni.scf.out"))
-    assert texts.index(ITEM) == texts.index("Copiar") + 1
+    assert texts.index(ITEM) == texts.index("Enviar ao cluster") + 1  # spec 117
     for other in ("si.band.out", "si.scf.in", "sub", "si.rel.out"):
         assert ITEM not in menu_texts(menu_of(window, menus, "al.scf.out", "ni.scf.out", other))
 

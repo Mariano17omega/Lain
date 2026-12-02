@@ -128,6 +128,23 @@ def test_a_typed_ramp_stays_warns_and_only_a_bad_one_blocks(qtbot, make_dialog):
     assert dialog.create_button.isEnabled() and form.advice(EMAXPOS) == ""
 
 
+def test_typing_one_computed_number_leaves_the_other_computed(qtbot, make_dialog):
+    """Spec 109: two ``auto`` fields of one tab. Typing in one must not turn the number the plan
+    shows in the other into a typed one."""
+    dialog = make_dialog()
+    tabs = slab(qtbot, dialog)
+    tabs.widget_of(TEFIELD).click()
+    emaxpos, eopreg = tabs.widget_of(EMAXPOS), tabs.widget_of(EOPREG)
+    computed = emaxpos.text()
+    eopreg.setText("0.2")
+    assert tabs.values()[EOPREG] == "0.2" and tabs.values()[EMAXPOS] == ""
+    emaxpos.setText("0.45")
+    eopreg.setText("")  # emptied: back to the plan's, the other still typed
+    tabs.flush()
+    assert tabs.values()[EMAXPOS] == "0.45" and tabs.values()[EOPREG] == ""
+    assert eopreg.text() == "0.1" and computed != "0.45"
+
+
 def test_the_standard_mode_shows_the_boxes_only(qtbot, make_dialog):
     tabs = slab(qtbot, make_dialog("padrao"))
     form = tabs.form_of(TEFIELD)

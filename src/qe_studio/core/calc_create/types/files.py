@@ -4,7 +4,8 @@ Every input has a stable key (what ``FormField.group`` and ``PlannedFile.key`` n
 name: ``<calculation>_<prefix>.in`` for the pw.x runs that follow the pattern (``scf_Al.in``,
 ``relax_Al.in``…), plain names for the rest (``bands.in``, ``bands_pp.in``, ``projwfc.in``). In the
 ``avancado`` mode each name is a field of its tab ("Nome do arquivo"); the output is the same name
-with ``.out``, and the script runs the names chosen.
+with ``.out``, and the script runs the names chosen. A ``fixed`` input (spec 109: ``thermo_control``,
+which its program reads by that name) has no such field and need not end in ``.in``.
 """
 
 from __future__ import annotations
@@ -44,6 +45,8 @@ class InputFile:
     # the rest of it: the name is then ``<value>_<stem>.in``.
     named_by: str = ""
     stem: str = ""
+    # The program reads it by ``name``: no "Nome do arquivo" field and no ``.in`` rule (spec 109 R0).
+    fixed: bool = False
 
     def tab_label(self, name: str) -> str:
         return f"{self.label} ({name})" if self.label else name
@@ -109,20 +112,34 @@ def _problem(name: str) -> str | None:
     return None
 
 
+def _repeated(name: str) -> str:
+    return _("Nome de arquivo repetido: {name}").format(name=name)
+
+
 def check_names(work: Work, script_name: str) -> dict[str, str]:
-    """Fill ``work.names`` (the name typed, or the standard one) and return the problems by field
-    id: a name must end in ``.in``, use ``[A-Za-z0-9._-]`` only and be unique in the folder (both
-    fields of a repeated name are marked). A bad name is still used (the preview shows it); the
-    problem blocks "Criar"."""
+    """Fill ``work.names`` (the name typed, or the standard one; a ``fixed`` input keeps its own) and
+    return the problems by field id: a typed name must end in ``.in``, use ``[A-Za-z0-9._-]`` only and
+    be unique in the folder (both fields of a repeated name are marked; the script and a fixed input
+    have no field). A bad name is still used (the preview shows it); the problem blocks "Criar"."""
     problems: dict[str, str] = {}
     owners: dict[str, str] = {script_name: ""}  # name → the field that took it first
+    # The fixed names first: a typed name that repeats one marks its own field.
     for key, input_file in work.inputs.items():
+        if not input_file.fixed:
+            continue
+        work.names[key] = input_file.name
+        if input_file.name in owners:
+            work.errors.append(_repeated(input_file.name))
+        owners.setdefault(input_file.name, "")
+    for key, input_file in work.inputs.items():
+        if input_file.fixed:
+            continue
         field_id = name_field_id(key)
         name = work.values.get(field_id) or input_file.standard(work.values)
         work.names[key] = name
         problem = _problem(name)
         if problem is None and name in owners:
-            problem = _("Nome de arquivo repetido: {name}").format(name=name)
+            problem = _repeated(name)
             if owners[name]:
                 problems.setdefault(owners[name], problem)
         owners.setdefault(name, field_id)

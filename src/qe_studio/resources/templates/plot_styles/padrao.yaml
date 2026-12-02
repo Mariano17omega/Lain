@@ -12,7 +12,8 @@
 #   cores:    valence_color, conduction_color, fermi_color, up_color, down_color (bandas);
 #             total_color, orbital_colors, atomos_colors (PDOS); accuracy_color, energy_color,
 #             magnetization_color, threshold_color (SCF); force_color, pressure_color, volume_color
-#             (relax)
+#             (relax); w90_color, dft_color, spurious_color, frozen_color, gap_color, projwfc_color,
+#             kappa_l_color, component_colors (xx, yy, zz, xy, yx, xz, zx, yz, zy) (Wannier90)
 # atomos_colors usa o rótulo da espécie na saída (como no ATOMIC_SPECIES) e é somado ao deste
 # arquivo; ponha entre aspas os rótulos que o YAML lê como booleano ("No"). Agrupado por espécie +
 # orbital, os orbitais de um elemento são tons da sua cor.

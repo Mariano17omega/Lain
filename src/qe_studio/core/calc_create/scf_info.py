@@ -4,7 +4,8 @@
 the crystal with ``qe.lattice`` (ASE refuses ``ibrav != 0``). Missing values are None: each
 calculation type falls back to its own default. ``read_scf`` reads the file and, when the SCF has
 already run next to it, the number of bands pw.x used; ``read_other_scf`` is the same for a second
-SCF a form field picks (spec 40 R1.2), its head checked too. Workers only.
+SCF a form field picks (spec 40 R1.2), its head checked too. The same output gives the Fermi energy
+(or HOMO and LUMO) the Wannier90 windows start from (spec 111). Workers only.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import functools
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ...i18n import _
 from ..qe.input_edit import InputEditor, read_input_text
@@ -21,6 +23,9 @@ from ..qe.lattice import Crystal, StructureError, crystal_from_editor
 from ..qe.pw_input import fortran_float, fortran_int
 from .kpath import KMesh
 from .render import warm_templates
+
+if TYPE_CHECKING:
+    from ..qe.pw_output import PwOutput
 
 __all__ = [
     "DEFAULT_PREFIX",
@@ -63,6 +68,10 @@ class ScfInfo:
     crystal: Crystal | None = field(default=None, repr=False, compare=False)
     structure_problem: str | None = None  # why ``crystal`` is None
     scf_bands: int | None = None  # Kohn-Sham states of the SCF's own output, when it ran
+    # Of the same output (``PwOutput.fermi``, ``lumo``, ``fermi_kind``): E_F, or HOMO and LUMO (eV).
+    scf_fermi: float | None = None
+    scf_lumo: float | None = None
+    scf_fermi_kind: str | None = None
 
     @property
     def name(self) -> str:
@@ -156,19 +165,20 @@ def scf_info(text: str, path: Path | None = None) -> ScfInfo:
     )
 
 
-def _bands_of_output(path: Path) -> int | None:
-    """Kohn-Sham states printed by the SCF's output next to it (``X.out`` of ``X.in``)."""
+def _output_of(path: Path) -> PwOutput | None:
+    """What pw.x printed in the SCF's output next to it (``X.out`` of ``X.in``), None without one."""
     from ..sniff import FileKind, sniff
 
     output = path.with_suffix(".out")
     if output == path or not output.is_file():
         return None
     found = sniff(output)
-    return found.pw.n_bands if found.kind is FileKind.PW_OUT and found.pw is not None else None
+    return found.pw if found.kind is FileKind.PW_OUT else None
 
 
 def read_scf(path: Path) -> ScfInfo:
-    """``scf_info`` of a file, plus ``scf_bands``. Raises ``ScfInputError``. Workers only."""
+    """``scf_info`` of a file, plus what its output says (``scf_bands``, ``scf_fermi``…). Raises
+    ``ScfInputError``. Workers only."""
     try:
         text = read_input_text(path)
     except OSError as exc:
@@ -179,7 +189,16 @@ def read_scf(path: Path) -> ScfInfo:
         ) from exc
     info = scf_info(text, path)
     warm_templates()  # every plan starts from an SCF read here, and ``plan`` reads no file
-    return dataclasses.replace(info, scf_bands=_bands_of_output(path))
+    output = _output_of(path)
+    if output is None:
+        return info
+    return dataclasses.replace(
+        info,
+        scf_bands=output.n_bands,
+        scf_fermi=output.fermi,
+        scf_lumo=output.lumo,
+        scf_fermi_kind=output.fermi_kind,
+    )
 
 
 def read_other_scf(path: Path) -> ScfInfo:

@@ -1,15 +1,19 @@
 """The cluster mode in the window (spec 65 R3–R5): the button and the panels it swaps, the waiting,
-the cache, the failures, F5 and the menu. ``list_remote`` is a fake (``remote_helpers``)."""
+the cache, the failures, F5 and the menu, with the terminal's items of spec 116. ``list_remote`` is
+a fake (``remote_helpers``)."""
 
+import os
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QPoint
-from PyQt6.QtWidgets import QApplication, QMenu
+from PyQt6.QtCore import QPoint, QProcess
+from PyQt6.QtWidgets import QMenu
 
+from qe_studio.core.appdirs import data_dir
 from qe_studio.core.remote.failure import RemoteFailure
 from qe_studio.core.sync.monitor import ConnectionState
 from qe_studio.core.sync.request import SYNC_OFF, SYNC_RUNNING
+from qe_studio.ui.cluster import remote_terminal
 from qe_studio.ui.cluster.remote_controller import CONFIG_CHANGED, LISTING, ONE_ITEM
 from qe_studio.ui.widgets.cluster.remote_model import RemotePath
 
@@ -247,7 +251,7 @@ def test_the_tree_lists_a_folder_when_it_is_opened(qtbot, window, fake):
 
 
 # -- R5: the menu ------------------------------------------------------------------------------
-def test_the_menu_has_download_delete_and_copy_only(qtbot, window, monkeypatch, demo_project):
+def test_the_menu_of_the_cluster_mode(qtbot, window, monkeypatch, demo_project):
     turn_on(qtbot, window)
     starts = []
     monkeypatch.setattr(
@@ -256,25 +260,28 @@ def test_the_menu_has_download_delete_and_copy_only(qtbot, window, monkeypatch, 
     menus = menu_spy(monkeypatch, choose="Baixar")
     window.remote.show_menu([RemotePath(f"{BANDS}/bands.out", False)], QPoint())
     window.remote.show_menu([RemotePath(f"{REMOTE}/novo", True)], QPoint())
-    # "Apagar…" is a hook's (spec 84); nothing of the local menu
-    assert [text for text, _on, _tip in menus[0]] == ["Baixar", "Apagar…", "Copiar caminho"]
+    # "Apagar…" and the terminal are hooks' (specs 84, 116); nothing of the local menu
+    assert [text for text, _on, _tip in menus[0]] == [
+        "Baixar",
+        "Apagar…",
+        "Abrir terminal aqui",
+        "Abrir no cluster",
+    ]
     assert starts == [
         (demo_project / "03_bands", "bands.out"),
         (demo_project / "novo", None),  # the mirror, made by the pull when missing
     ]
 
     two = [RemotePath(f"{BANDS}/bands.out", False), RemotePath(f"{BANDS}/scf.out", False)]
-    menus = menu_spy(monkeypatch, choose="Copiar caminho")
+    menus = menu_spy(monkeypatch)
     window.remote.show_menu(two, QPoint())
     assert menus[0][0] == ("Baixar", False, ONE_ITEM)
-    clipboard = QApplication.clipboard()
-    assert clipboard is not None
-    assert clipboard.text() == f"{BANDS}/bands.out\n{BANDS}/scf.out"
+    assert "Copiar caminho" not in [text for text, _on, _tip in menus[0]]  # spec 116 R5
 
 
-def test_a_menu_hook_adds_its_items_before_copy(qtbot, window, monkeypatch):
-    """Spec 69 R3: a hook gets the items; what it adds goes between "Plotar" and "Copiar caminho",
-    set apart by separators. A hook that adds nothing leaves the menu of always."""
+def test_a_menu_hook_adds_its_items_after_plot(qtbot, window, monkeypatch):
+    """Spec 69 R3: a hook gets the items; what it adds goes after "Plotar" (or "Baixar"), set apart
+    by a separator. A hook that adds nothing leaves the menu of always."""
     seen = []
     shown = []
 
@@ -292,10 +299,7 @@ def test_a_menu_hook_adds_its_items_before_copy(qtbot, window, monkeypatch):
     window.remote.show_menu(folder, QPoint())
     window.remote.show_menu([RemotePath(f"{BANDS}/bands.out", False)], QPoint())
     assert seen == [folder, [RemotePath(f"{BANDS}/bands.out", False)]]
-    assert shown == [
-        ["Baixar", "Plotar", "-", "Do hook", "-", "Copiar caminho"],
-        ["Baixar", "Copiar caminho"],
-    ]
+    assert shown == [["Baixar", "Plotar", "-", "Do hook"], ["Baixar"]]
 
 
 def test_download_waits_for_a_running_sync(qtbot, window, monkeypatch):
@@ -349,3 +353,124 @@ def test_paths_are_never_resolved_by_the_mode():
 
     source = Path(module.__file__).read_text(encoding="utf-8")
     assert ".resolve(" not in source and ".exists(" not in source
+
+
+# -- spec 116: "Abrir terminal aqui" and "Abrir no cluster" ---------------------------------------
+TERMINAL, EDITOR = "Abrir terminal aqui", "Abrir no cluster"
+
+
+@pytest.fixture
+def on_path(tmp_path, monkeypatch):
+    """A fake terminal ``meu-term`` on the PATH; never run (``startDetached`` is patched)."""
+    program = tmp_path / "meu-term"
+    program.write_text("#!/bin/sh\n", encoding="utf-8")
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ.get('PATH', '')}")
+    return "meu-term --run"
+
+
+def terminal_items(window, monkeypatch, items) -> dict[str, tuple[bool, str]]:
+    menus = menu_spy(monkeypatch)
+    window.remote.show_menu(items, QPoint())
+    # Qt's tooltip of an action without one is its text
+    wanted = (TERMINAL, EDITOR)
+    return {text: (on, "" if tip == text else tip) for text, on, tip in menus[0] if text in wanted}
+
+
+def test_the_terminal_items_follow_the_selection(
+    window_factory, demo_project, monkeypatch, fake, on_path
+):
+    window = remote_window(window_factory, demo_project, monkeypatch, fake, terminal=on_path)
+    folder, file = RemotePath(BANDS, True), RemotePath(f"{BANDS}/bands.out", False)
+    assert terminal_items(window, monkeypatch, [folder]) == {TERMINAL: (True, "")}
+    assert terminal_items(window, monkeypatch, [file]) == {TERMINAL: (True, ""), EDITOR: (True, "")}
+    assert terminal_items(window, monkeypatch, [folder, file]) == {}  # only one item at a time
+
+
+def test_the_editor_item_needs_an_editor(window_factory, demo_project, monkeypatch, fake, on_path):
+    window = remote_window(
+        window_factory, demo_project, monkeypatch, fake, terminal=on_path, editor_command=" "
+    )
+    file = RemotePath(f"{BANDS}/bands.out", False)
+    assert terminal_items(window, monkeypatch, [file]) == {TERMINAL: (True, "")}
+
+
+def test_the_terminal_items_say_why_they_are_off(
+    window_factory, demo_project, monkeypatch, fake, on_path
+):
+    window = remote_window(window_factory, demo_project, monkeypatch, fake, terminal="nao-ha -e")
+    file = RemotePath(f"{BANDS}/bands.out", False)
+    missing = "Terminal não encontrado: nao-ha."
+    assert terminal_items(window, monkeypatch, [file]) == {
+        TERMINAL: (False, missing),
+        EDITOR: (False, missing),
+    }
+    window.close()
+    window = remote_window(window_factory, demo_project, monkeypatch, fake, terminal=on_path)
+    odd = terminal_items(window, monkeypatch, [RemotePath(f"{BANDS}/my scf.out", False)])
+    assert odd[TERMINAL] == (True, "")  # the folder is fine
+    assert not odd[EDITOR][0] and odd[EDITOR][1].startswith("Nome não suportado")
+    monkeypatch.setattr(remote_terminal.sys, "platform", "win32")
+    assert terminal_items(window, monkeypatch, [file]) == {
+        TERMINAL: (False, remote_terminal.LINUX_ONLY),
+        EDITOR: (False, remote_terminal.LINUX_ONLY),
+    }
+
+
+def started(monkeypatch, ok: bool = True) -> list[dict]:
+    """``QProcess.startDetached`` patched: what each start was given; no process runs."""
+    calls: list[dict] = []
+
+    def start(process, *_args):
+        calls.append(
+            {
+                "program": process.program(),
+                "arguments": process.arguments(),
+                "env": dict(
+                    item.split("=", 1) for item in process.processEnvironment().toStringList()
+                ),
+                "cwd": process.workingDirectory(),
+            }
+        )
+        return ok, 4321
+
+    monkeypatch.setattr(QProcess, "startDetached", start)
+    return calls
+
+
+def test_a_click_starts_the_terminal_without_the_password(
+    window_factory, demo_project, monkeypatch, fake, on_path
+):
+    monkeypatch.setenv("QE_STUDIO_SSH_PASSWORD", "segredo")
+    monkeypatch.setenv("SSH_ASKPASS", "/x/askpass.sh")
+    window = remote_window(
+        window_factory, demo_project, monkeypatch, fake, terminal=on_path, auth="password"
+    )
+    calls = started(monkeypatch)
+    menu_spy(monkeypatch, choose=TERMINAL)
+    window.remote.show_menu([RemotePath(f"{BANDS}/bands.out", False)], QPoint())
+    menu_spy(monkeypatch, choose=EDITOR)
+    window.remote.show_menu([RemotePath(f"{BANDS}/scf.out", False)], QPoint())
+    terminal, editor = calls
+    assert terminal["program"] == "meu-term"
+    assert terminal["arguments"][:3] == ["--run", "sh", "-c"]
+    assert terminal["arguments"][-2:] == [ACCOUNT, f'cd {BANDS} && exec "$SHELL" -l']
+    assert editor["arguments"][-2:] == [ACCOUNT, f"cd {BANDS} && nano scf.out"]
+    for call in calls:
+        assert "ControlPath=none" in call["arguments"]
+        assert "segredo" not in " ".join(call["arguments"])
+        assert not {"QE_STUDIO_SSH_PASSWORD", "SSH_ASKPASS"} & set(call["env"])
+        assert "segredo" not in call["env"].values()
+        assert call["cwd"] == str(data_dir())
+
+
+def test_a_terminal_that_does_not_start_says_so(
+    window_factory, demo_project, monkeypatch, fake, on_path
+):
+    window = remote_window(window_factory, demo_project, monkeypatch, fake, terminal=on_path)
+    started(monkeypatch, ok=False)
+    told = []
+    monkeypatch.setattr(window.toast, "show_message", lambda text, level="info": told.append(level))
+    menu_spy(monkeypatch, choose=TERMINAL)
+    window.remote.show_menu([RemotePath(BANDS, True)], QPoint())
+    assert told == ["error"]

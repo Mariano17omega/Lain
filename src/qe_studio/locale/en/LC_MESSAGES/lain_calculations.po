@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.1.0\n"
+"Project-Id-Version: Lain: QE Studio 1.2.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-11-17 08:38-0400\n"
-"PO-Revision-Date: 2026-11-17 08:38-0400\n"
+"POT-Creation-Date: 2026-12-02 03:58-0400\n"
+"PO-Revision-Date: 2026-12-02 03:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -56,13 +56,82 @@ msgstr "(along the path)"
 msgid "**Resultado**: {text}"
 msgstr "**Result**: {text}"
 
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid ".eig (k da malha nº {n})"
+msgstr ".eig (mesh k-point no. {n})"
+
 #: core/calculations/params.py
 msgid "0 = fundo da legenda opaco, 1 = invisível. Vale com a moldura ligada."
 msgstr "0 = opaque legend background, 1 = invisible. Applies with the frame on."
 
+#: core/calculations/wannier90/quantities.py core/calculations/wannier90/quantities_layer.py
+msgid "A (M̄ em u, δ em Å)"
+msgstr "A (M̄ in u, δ in Å)"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "A (área da célula no plano)"
+msgstr "A (area of the cell in the plane)"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "A DOS do BoltzWann e, com a PDOS, a DOS total do projwfc"
+msgstr "The BoltzWann DOS and, with the PDOS, the total DOS of projwfc"
+
+#: core/analysis/layer2d.py
+msgid "A camada do thermo_pw não está num plano xy, yz ou xz"
+msgstr "The thermo_pw layer is not in an xy, yz or xz plane"
+
 #: core/analysis/consistency.py
 msgid "A equação não é linear nas energias: o balanço de átomos não foi conferido."
 msgstr "The equation is not linear in the energies: the atom balance was not checked."
+
+#: core/analysis/bulk.py
+#, python-brace-format
+msgid "A espécie {label} da camada não está no ATOMIC_SPECIES"
+msgstr "The layer's species {label} is not in ATOMIC_SPECIES"
+
+#: core/analysis/bulk.py
+#, python-brace-format
+msgid "A espécie {label} do bulk não está no ATOMIC_SPECIES"
+msgstr "The bulk's species {label} is not in ATOMIC_SPECIES"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "A figura usa o κ_L da camada 2D."
+msgstr "The figure uses the 2D layer's κ_L."
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "A figura usa o κ_L do bulk (3D): correção 2D desmarcada."
+msgstr "The figure uses the bulk's κ_L (3D): 2D correction unchecked."
+
+#: core/calculations/wannier90/quantities_layer.py
+#, python-brace-format
+msgid "A figura usa o κ_L do bulk (3D): correção 2D indisponível ({reason})."
+msgstr "The figure uses the bulk's κ_L (3D): 2D correction unavailable ({reason})."
+
+#: core/analysis/transport.py
+#, python-brace-format
+msgid "A grade (μ, T) de {name} difere da do Seebeck"
+msgstr "The (μ, T) grid of {name} differs from the Seebeck one"
+
+#: core/calculations/wannier90/params.py
+msgid ""
+"A lei 1/T de Slack vale para T ≳ θ_a, o regime de Umklapp: abaixo de θ_a a curva é uma "
+"extrapolação, que superestima κ_L"
+msgstr ""
+"Slack's 1/T law holds for T ≳ θ_a, the Umklapp regime: below θ_a the curve is an extrapolation, "
+"which overestimates κ_L"
+
+#: core/analysis/slack.py
+msgid "A massa média, o volume por átomo e os átomos da primitiva do bulk precisam ser positivos"
+msgstr "The bulk's mean mass, volume per atom and primitive-cell atoms must be positive"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "A pasta de bandas tem dois canais de spin: usado o primeiro"
+msgstr "The bands folder has two spin channels: the first one is used"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "A pasta do thermo_pw não tem a saída do thermo_pw"
+msgstr "The thermo_pw folder has no thermo_pw output"
 
 #: core/calculations/pdos/atoms.py
 #, python-brace-format
@@ -82,6 +151,20 @@ msgstr ""
 "The saved atom selection was made with other coordinates (atom {atom} moved {distance} Å). "
 "{CHECK_ATOMS}"
 
+#: core/analysis/slack.py
+#, python-brace-format
+msgid "A velocidade média do som precisa ser positiva (v_a = {v_a})"
+msgstr "The mean sound velocity must be positive (v_a = {v_a})"
+
+#: core/calculations/wannier90/convergence.py
+#, python-brace-format
+msgid ""
+"A wannierização não convergiu ({name}): o espalhamento ainda mudou {change} % nas últimas "
+"{iterations} iterações. Aumente num_iter e use conv_window"
+msgstr ""
+"Wannierisation did not converge ({name}): the spread still changed {change} % in the last "
+"{iterations} iterations. Increase num_iter and use conv_window"
+
 #: core/calculations/bands/params.py
 msgid "Absoluta"
 msgstr "Absolute"
@@ -98,6 +181,15 @@ msgstr "Adsorbate"
 msgid "Agrupar por"
 msgstr "Group by"
 
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid ""
+"Alargamento: projwfc degauss = {degauss} Ry → σ = {s_qe} eV; BoltzWann {width} eV → σ = {s_bw} "
+"eV; alargamento extra do BoltzWann σ = {s_extra} eV"
+msgstr ""
+"Broadening: projwfc degauss = {degauss} Ry → σ = {s_qe} eV; BoltzWann {width} eV → σ = {s_bw} eV;"
+" extra broadening of BoltzWann σ = {s_extra} eV"
+
 #: core/calculations/params.py
 msgid "Altura"
 msgstr "Height"
@@ -105,6 +197,38 @@ msgstr "Height"
 #: core/calculations/grid/params.py
 msgid "Altura da célula"
 msgstr "Cell height"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid ""
+"Ao longo do caminho DFT ({n} pontos k): {w90} estados do Wannier90 sem par DFT e {dft} estados "
+"DFT da janela congelada sem par no Wannier90 (> {tol} meV)"
+msgstr ""
+"Along the DFT path ({n} k-points): {w90} Wannier90 states without a DFT match and {dft} frozen-"
+"window DFT states without a Wannier90 match (> {tol} meV)"
+
+#: core/calculations/wannier90/quantities.py
+#, python-brace-format
+msgid "Arquivos lidos: {files}"
+msgstr "Files read: {files}"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "As bandas do Wannier90 sobre as do DFT (bands.x)"
+msgstr "The Wannier90 bands over the DFT ones (bands.x)"
+
+#: core/analysis/layer2d.py
+#, python-brace-format
+msgid "As constantes do plano da camada não dão velocidades reais (K2D = {k} N/m, G2D = {g} N/m)"
+msgstr "The layer's in-plane constants give no real velocities (K2D = {k} N/m, G2D = {g} N/m)"
+
+#: core/calculations/wannier90/quantities.py
+msgid "As duas médias das velocidades do som"
+msgstr "The two averages of the sound velocities"
+
+#: core/analysis/slack.py
+#, python-brace-format
+msgid "As velocidades do som precisam ser positivas (V_P = {v_l}, V_G = {v_s})"
+msgstr "The sound velocities must be positive (V_P = {v_l}, V_G = {v_s})"
 
 #: core/calculations/params.py
 msgid "Automática"
@@ -143,9 +267,17 @@ msgstr ""
 msgid "Bandas + DOS"
 msgstr "Bands + DOS"
 
+#: core/calculations/wannier90/window_figures.py
+msgid "Bandas DFT × Wannier90"
+msgstr "DFT × Wannier90 bands"
+
 #: core/calculations/bands_dos/data.py
 msgid "Bandas com DOS precisa de uma pasta de bandas e uma de PDOS."
 msgstr "Bands with DOS needs a bands folder and a PDOS folder."
+
+#: core/calculations/wannier90/params.py
+msgid "Bandas e janelas"
+msgstr "Bands and windows"
 
 #: core/calculations/bands_dos/params.py
 msgid "Bandas ▸ Cores"
@@ -159,6 +291,42 @@ msgstr "Bands ▸ k axis"
 msgid "Bandas ▸ Spin"
 msgstr "Bands ▸ Spin"
 
+#: core/calculations/wannier90/render_bands.py
+#, python-brace-format
+msgid "BoltzWann (gauss {width} eV)"
+msgstr "BoltzWann (gauss {width} eV)"
+
+#: core/calculations/wannier90/render_bands.py
+#, python-brace-format
+msgid "BoltzWann alargada (σ = {sigma} eV)"
+msgstr "BoltzWann broadened (σ = {sigma} eV)"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Bulk ({name}): {nat} átomos, n_prim = {n_prim}, M̄ = {mass} u, V/átomo = {volume} Å³"
+msgstr "Bulk ({name}): {nat} atoms, n_prim = {n_prim}, M̄ = {mass} u, V/atom = {volume} Å³"
+
+#: core/analysis/layer2d.py
+msgid "C11 do plano da camada é zero"
+msgstr "C11 of the layer's plane is zero"
+
+#: core/calculations/wannier90/direction.py
+msgid ""
+"Cada tensor ao longo de n, nᵀT n, com n normalizado. Os eixos são os cartesianos do .win, os "
+"mesmos dos tensores do BoltzWann."
+msgstr ""
+"Each tensor along n, nᵀT n, with n normalized. The axes are the Cartesian ones of the .win, the "
+"same as the BoltzWann tensors'."
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "Camada (2D)"
+msgstr "Layer (2D)"
+
+#: core/calculations/wannier90/kappa_layer.py
+#, python-brace-format
+msgid "Camada em 3D (t = {t} Å): K3D = {k}, Y3D = {y}, G3D = {g} GPa"
+msgstr "Layer in 3D (t = {t} Å): K3D = {k}, Y3D = {y}, G3D = {g} GPa"
+
 #: core/calculations/bands/params.py
 msgid "Canais"
 msgstr "Channels"
@@ -171,9 +339,46 @@ msgstr "Channel"
 msgid "Centro direita"
 msgstr "Center right"
 
+#: core/calculations/wannier90/transport_figures.py
+msgid "Coeficiente K"
+msgstr "K coefficient"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Coeficiente K do BoltzWann (não é κ_e)"
+msgstr "BoltzWann's K coefficient (not κ_e)"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Coeficiente Seebeck do BoltzWann (não depende de τ)"
+msgstr "BoltzWann's Seebeck coefficient (independent of τ)"
+
 #: core/analysis/adsorption_energy.py
 msgid "Complexo"
 msgstr "Complex"
+
+#: core/calculations/wannier90/params.py
+msgid "Componentes"
+msgstr "Components"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Componentes fora do plano de {name} (relativas ao maior da diagonal): {list}"
+msgstr "Out-of-plane components of {name} (relative to the largest diagonal one): {list}"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Condutividade elétrica (σ)"
+msgstr "Electrical conductivity (σ)"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Condutividade elétrica do BoltzWann (∝ τ)"
+msgstr "BoltzWann's electrical conductivity (∝ τ)"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Condutividade térmica de rede do bulk pelo modelo de Slack"
+msgstr "Lattice thermal conductivity of the bulk by the Slack model"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Condutividade térmica eletrônica (κ_e)"
+msgstr "Electronic thermal conductivity (κ_e)"
 
 #: core/calculations/bands/params.py core/calculations/bands/render.py
 msgid "Condução"
@@ -182,6 +387,17 @@ msgstr "Conduction"
 #: core/calculations/pdos/atoms.py
 msgid "Confira em ‘Átomos…’"
 msgstr "Check in ‘Atoms…’"
+
+#: core/calculations/info.py
+msgid "Constantes elásticas e propriedades térmicas do thermo_pw"
+msgstr "Elastic constants and thermal properties from thermo_pw"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid ""
+"Convenção de sinal: S_arquivo = −σ⁻¹·(σS)_arquivo, erro relativo máx = {error} → σS físico = "
+"−(σS)_arquivo"
+msgstr "Sign convention: S_file = −σ⁻¹·(σS)_file, max relative error = {error} → physical σS = −(σS)_file"
 
 #: core/calculations/scf.py
 #, python-brace-format
@@ -198,9 +414,53 @@ msgstr "Convergence"
 msgid "Convergência SCF"
 msgstr "SCF convergence"
 
+#: core/calculations/wannier90/window_figures.py
+msgid "Cor da DOS alargada"
+msgstr "Broadened DOS color"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Cor da faixa T < θ_a"
+msgstr "Color of the T < θ_a range"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "Cor da janela congelada"
+msgstr "Frozen window color"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "Cor da janela externa"
+msgstr "Outer window color"
+
 #: core/calculations/params.py
 msgid "Cor de fundo"
 msgstr "Background color"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Cor de κ_L"
+msgstr "κ_L color"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "Cor do DFT"
+msgstr "DFT color"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "Cor do Wannier90"
+msgstr "Wannier90 color"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "Cor do projwfc"
+msgstr "projwfc color"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "Cor dos DFT sem par"
+msgstr "Unmatched DFT color"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "Cor dos espúrios"
+msgstr "Spurious states color"
+
+#: core/calculations/wannier90/transport_figures.py core/calculations/wannier90/window_figures.py
+msgid "Cor dos gaps"
+msgstr "Gaps color"
 
 #: core/calculations/scf.py
 msgid "Cor energia"
@@ -254,6 +514,15 @@ msgstr "↓ color"
 msgid "Cores por"
 msgstr "Colors by"
 
+#: core/calculations/wannier90/params.py
+msgid "Correção 2D (camada)"
+msgstr "2D correction (layer)"
+
+#: core/calculations/wannier90/kappa_layer.py
+#, python-brace-format
+msgid "Correção 2D indisponível: {reason}. κ_L do bulk (3D)."
+msgstr "2D correction unavailable: {reason}. Bulk κ_L (3D)."
+
 #: core/analysis/consistency.py
 #, python-brace-format
 msgid ""
@@ -267,6 +536,28 @@ msgstr ""
 #, python-brace-format
 msgid "Correção de dispersão diferente: {groups}."
 msgstr "Different dispersion correction: {groups}."
+
+#: core/calculations/wannier90/params.py
+msgid "Correção de superfície"
+msgstr "Surface correction"
+
+#: core/calculations/wannier90/render_mu.py
+#, python-brace-format
+msgid "Correção de superfície: ×{factor} ({n} átomos do bulk)"
+msgstr "Surface correction: ×{factor} ({n} bulk atoms)"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid ""
+"Correção de superfície: ×{factor} ({n} átomos do bulk, V_material = {material} Å³, V_célula = "
+"{cell} Å³; {adsorbate} átomos fora)"
+msgstr ""
+"Surface correction: ×{factor} ({n} bulk atoms, V_material = {material} Å³, V_cell = {cell} Å³; "
+"{adsorbate} atoms left out)"
+
+#: core/calculations/wannier90/params.py
+msgid "Corrigir pelo volume do bulk"
+msgstr "Correct by the bulk volume"
 
 #: core/analysis/consistency.py
 #, python-brace-format
@@ -314,9 +605,34 @@ msgstr ""
 msgid "Células {first} e {number} estão na mesma posição {where}."
 msgstr "Cells {first} and {number} are at the same position {where}."
 
-#: core/calculations/bands_dos/pair.py
+#: core/calculations/wannier90/params.py
+msgid "Círculo"
+msgstr "Circle"
+
+#: core/calculations/wannier90/render_bands.py
+msgid "DFT (bands.x)"
+msgstr "DFT (bands.x)"
+
+#: core/calculations/wannier90/render_bands.py
+#, python-brace-format
+msgid "DFT sem par Wannier90 (> {tol} meV)"
+msgstr "DFT without a Wannier90 match (> {tol} meV)"
+
+#: core/calculations/bands_dos/pair.py core/calculations/wannier90/params.py
 msgid "DOS"
 msgstr "DOS"
+
+#: core/calculations/wannier90/render_bands.py
+msgid "DOS (estados/eV/célula, com spin)"
+msgstr "DOS (states/eV/cell, with spin)"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "DOS do BoltzWann"
+msgstr "BoltzWann DOS"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "DOS do projwfc"
+msgstr "projwfc DOS"
 
 #: core/calculations/pdos/params.py
 msgid "DOS máx"
@@ -359,9 +675,35 @@ msgstr "↓ band data (.gnu)"
 msgid "Dados de bandas ↓ (filband)"
 msgstr "↓ band data (filband)"
 
+#: core/calculations/info.py
+msgid "Dados do BoltzWann"
+msgstr "BoltzWann data"
+
+#: core/calculations/wannier90/quantities.py
+#, python-brace-format
+msgid "Data: {date}"
+msgstr "Date: {date}"
+
 #: core/calculations/pdos/module.py
 msgid "Densidade de estados projetada"
 msgstr "Projected density of states"
+
+#: core/calculations/wannier90/quantities.py
+msgid "Densidade do bulk (M̄ / volume por átomo)"
+msgstr "Bulk density (M̄ / volume per atom)"
+
+#: core/calculations/wannier90/kappa_slack.py
+#, python-brace-format
+msgid ""
+"Densidade do bulk {bulk} kg/m³ e do thermo_pw {thermo} kg/m³ ({difference} %): as constantes "
+"elásticas são de outra estrutura"
+msgstr ""
+"Bulk density {bulk} kg/m³ and thermo_pw's {thermo} kg/m³ ({difference} %): the elastic constants "
+"are of another structure"
+
+#: core/calculations/wannier90/quantities.py
+msgid "Densidade do thermo_pw"
+msgstr "thermo_pw density"
 
 #: core/calculations/params.py
 msgid ""
@@ -378,6 +720,31 @@ msgid ""
 msgstr ""
 "Vertical shift of the legend, as a fraction of the plot height (positive: up). With the Automatic"
 " position, any shift uses Upper right."
+
+#: core/calculations/wannier90/params.py
+msgid "Diagonais e fora da diagonal"
+msgstr "Diagonal and off-diagonal"
+
+#: core/calculations/wannier90/params.py core/calculations/wannier90/quantities.py
+msgid "Direcional (thermo_pw)"
+msgstr "Directional (thermo_pw)"
+
+#: core/calculations/wannier90/params.py
+msgid ""
+"Direcional: a “Average Debye sound velocity” do thermo_pw, a média de 1/v³ dos três modos "
+"acústicos sobre as direções, do tensor elástico inteiro (equação de Christoffel). Hill: [(1/V_P³ "
+"+ 2/V_G³)/3]^(−1/3) com as velocidades de Voigt-Reuss-Hill do thermo_pw, a aproximação de "
+"agregado isotrópico (Anderson, 1963). θ_D, θ_a, κ_L e o ZT total seguem a escolhida."
+msgstr ""
+"Directional: thermo_pw's “Average Debye sound velocity”, the mean of 1/v³ of the three acoustic "
+"modes over the directions, from the whole elastic tensor (Christoffel's equation). Hill: [(1/V_P³"
+" + 2/V_G³)/3]^(−1/3) with thermo_pw's Voigt-Reuss-Hill velocities, the isotropic aggregate "
+"approximation (Anderson, 1963). θ_D, θ_a, κ_L and the total ZT follow the one chosen."
+
+#: core/calculations/wannier90/direction.py
+#, python-brace-format
+msgid "Direção n = {n}: usadas as diagonais"
+msgstr "Direction n = {n}: the diagonals are used"
 
 #: core/calculations/bands/params.py
 msgid "Disposição"
@@ -397,10 +764,12 @@ msgid "E final (SCF final) {final_scf_energy:.6f} Ry"
 msgstr "Final E (final SCF) {final_scf_energy:.6f} Ry"
 
 #: core/calculations/bands/params.py core/calculations/pdos/params.py
+#: core/calculations/wannier90/params.py
 msgid "E máx"
 msgstr "E max"
 
 #: core/calculations/bands/params.py core/calculations/pdos/params.py
+#: core/calculations/wannier90/params.py
 msgid "E mín"
 msgstr "E min"
 
@@ -421,6 +790,21 @@ msgstr "E({name}): no final total energy"
 #: core/calculations/bands/params.py
 msgid "E_F (SCF)"
 msgstr "E_F (SCF)"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "E_F (Wannier90/BoltzWann, {name}) = {value} eV"
+msgstr "E_F (Wannier90/BoltzWann, {name}) = {value} eV"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "E_F (bandas DFT, {name}) = {value} eV"
+msgstr "E_F (DFT bands, {name}) = {value} eV"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "E_F (projwfc, {name}) = {value} eV"
+msgstr "E_F (projwfc, {name}) = {value} eV"
 
 #: core/calculations/bands_dos/render.py
 #, python-brace-format
@@ -478,17 +862,46 @@ msgstr "Energy on the y axis"
 msgid "Entrada de bandas (pw.x, calculation='bands')"
 msgstr "Bands input (pw.x, calculation='bands')"
 
+#: core/calculations/info.py
+msgid "Entrada do Wannier90 (.win)"
+msgstr "Wannier90 input (.win)"
+
 #: core/calculations/bands/module.py
 msgid "Entrada do bands.x"
 msgstr "bands.x input"
+
+#: core/calculations/info.py
+msgid "Entrada do pw.x lida pelo thermo_pw"
+msgstr "pw.x input read by thermo_pw"
+
+#: core/calculations/info.py
+msgid "Entrada do thermo_pw (thermo_control)"
+msgstr "thermo_pw input (thermo_control)"
 
 #: core/calculations/relax.py
 msgid "Entrada relax/vc-relax (pw.x)"
 msgstr "relax/vc-relax input (pw.x)"
 
+#: core/calculations/wannier90/quantities.py
+msgid "Entradas"
+msgstr "Inputs"
+
 #: core/calculations/relax.py core/calculations/scf.py
 msgid "Escala Y"
 msgstr "Y scale"
+
+#: core/calculations/wannier90/params.py
+msgid "Escala log (diagonais)"
+msgstr "Log scale (diagonal)"
+
+#: core/calculations/wannier90/convergence.py
+#, python-brace-format
+msgid ""
+"Espalhamentos ({name}): Ω_I = {i}, Ω_D = {d}, Ω_OD = {od}, total = {total} Å²; maior função: "
+"{largest} Å²"
+msgstr ""
+"Spreads ({name}): Ω_I = {i}, Ω_D = {d}, Ω_OD = {od}, total = {total} Å²; largest function: "
+"{largest} Å²"
 
 #: core/calculations/pdos/params.py
 msgid "Espelhado (↓ negativo)"
@@ -497,6 +910,10 @@ msgstr "Mirrored (↓ negative)"
 #: core/calculations/params.py
 msgid "Espessura"
 msgstr "Thickness"
+
+#: core/calculations/wannier90/params.py
+msgid "Espessura da camada t (Å)"
+msgstr "Layer thickness t (Å)"
 
 #: core/calculations/pdos/params.py
 msgid "Espécie + orbital"
@@ -541,6 +958,11 @@ msgstr "Style {file}: invalid value in {key} ({value!r}), ignored."
 msgid "Estilo {file}: {key} não é um campo de estilo e é ignorado."
 msgstr "Style {file}: {key} is not a style field and is ignored."
 
+#: core/analysis/bulk.py
+#, python-brace-format
+msgid "Estrutura da camada ilegível: {exc}"
+msgstr "Unreadable layer structure: {exc}"
+
 #: core/calculations/bands/module.py
 msgid "Estrutura de bandas"
 msgstr "Band structure"
@@ -548,6 +970,15 @@ msgstr "Band structure"
 #: core/calculations/bands_dos/module.py
 msgid "Estrutura de bandas e PDOS de duas pastas, com o mesmo eixo de energia"
 msgstr "Band structure and PDOS of two folders, with the same energy axis"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "Estrutura do bulk"
+msgstr "Bulk structure"
+
+#: core/analysis/bulk.py
+#, python-brace-format
+msgid "Estrutura do bulk ilegível: {exc}"
+msgstr "Unreadable bulk structure: {exc}"
 
 #: core/analysis/expression.py
 msgid "Expressão incompleta"
@@ -567,6 +998,24 @@ msgstr "Final F {force_ry_bohr:.1e} Ry/Bohr"
 msgid "F máx final {force_ry_bohr:.1e} Ry/Bohr"
 msgstr "Max F final {force_ry_bohr:.1e} Ry/Bohr"
 
+#: core/calculations/wannier90/own_files.py
+#, python-brace-format
+msgid "Faltam os arquivos do BoltzWann: {names}"
+msgstr "BoltzWann files missing: {names}"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Fator de potência (PF)"
+msgstr "Power factor (PF)"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Fator de potência Sᵀσ S (∝ τ)"
+msgstr "Power factor Sᵀσ S (∝ τ)"
+
+#: core/calculations/wannier90/transport_figures.py
+#, python-brace-format
+msgid "Fator de potência {formula}"
+msgstr "Power factor {formula}"
+
 #: core/calculations/bands/params.py core/calculations/pdos/params.py
 msgid "Fermi"
 msgstr "Fermi"
@@ -582,6 +1031,10 @@ msgstr "Font"
 #: core/calculations/grid/params.py
 msgid "Fonte dos títulos"
 msgstr "Title font"
+
+#: core/calculations/wannier90/quantities.py
+msgid "Fontes"
+msgstr "Sources"
 
 #: core/calculations/params.py
 msgid "Fora (direita)"
@@ -604,17 +1057,65 @@ msgstr "Total force (norm)"
 msgid "Funcionais diferentes: {groups}."
 msgstr "Different functionals: {groups}."
 
+#: core/calculations/wannier90/quantities.py
+msgid "Fórmulas"
+msgstr "Formulas"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "Fórmulas da camada"
+msgstr "Layer formulas"
+
 #: core/calculations/params.py
 msgid "Gap de energia na legenda"
 msgstr "Energy gap in the legend"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Gaps DFT (E − E_F, eV): {gaps}"
+msgstr "DFT gaps (E − E_F, eV): {gaps}"
 
 #: core/calculations/grid/module.py
 msgid "Grade de gráficos já plotados numa só figura"
 msgstr "A grid of plots already generated, in a single figure"
 
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Grade: {nmu} μ de {mu0} a {mu1} eV ({axis}), {nt} T de {t0} a {t1} K"
+msgstr "Grid: {nmu} μ from {mu0} to {mu1} eV ({axis}), {nt} T from {t0} to {t1} K"
+
+#: core/calculations/wannier90/quantities.py core/calculations/wannier90/quantities_layer.py
+msgid "Grandeza"
+msgstr "Quantity"
+
+#: core/calculations/wannier90/quantities.py
+#, python-brace-format
+msgid "Grandezas do κ_L de Slack: {seed}"
+msgstr "Quantities of Slack's κ_L: {seed}"
+
+#: core/calculations/wannier90/params.py
+#, python-brace-format
+msgid "Grandezas salvas em {path}"
+msgstr "Quantities saved to {path}"
+
+#: core/calculations/wannier90/params.py
+msgid ""
+"Grava <seed>_grandezas.md em plots/ com as entradas, as duas médias lado a lado e as fórmulas, "
+"para conferir sem abrir os arquivos originais"
+msgstr ""
+"Writes <seed>_grandezas.md in plots/ with the inputs, the two averages side by side and the "
+"formulas, to check them without opening the original files"
+
+#: core/calculations/wannier90/quantities.py
+msgid "Grüneisen pelo ν de Hill (Belomestnykh & Tesleva, 2004)"
+msgstr "Grüneisen from Hill's ν (Belomestnykh & Tesleva, 2004)"
+
 #: core/calculations/params.py
 msgid "HOMO/LUMO do SCF"
 msgstr "SCF HOMO/LUMO"
+
+#: core/calculations/wannier90/params.py core/calculations/wannier90/quantities.py
+msgid "Hill (isotrópica)"
+msgstr "Hill (isotropic)"
 
 #: core/calculations/params.py
 msgid "Inferior direita"
@@ -635,6 +1136,24 @@ msgstr "Iteration max."
 #: core/calculations/scf.py
 msgid "Iteração mín."
 msgstr "Iteration min."
+
+#: core/calculations/wannier90/params.py
+msgid "Janela congelada"
+msgstr "Frozen window"
+
+#: core/calculations/wannier90/params.py
+msgid "Janela externa"
+msgstr "Outer window"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Janela externa (E − E_F): [{a}, {b}] eV; sem janela congelada"
+msgstr "Outer window (E − E_F): [{a}, {b}] eV; no frozen window"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Janelas (E − E_F): externa [{a}, {b}], congelada [{c}, {d}] eV"
+msgstr "Windows (E − E_F): outer [{a}, {b}], frozen [{c}, {d}] eV"
 
 #: core/calculations/bands/params.py
 msgid "Lado a lado"
@@ -676,6 +1195,10 @@ msgstr "Linear"
 msgid "Linha de Fermi"
 msgstr "Fermi line"
 
+#: core/calculations/wannier90/params.py
+msgid "Linha e marcadores"
+msgstr "Line and markers"
+
 #: core/calculations/bands/params.py
 msgid "Linhas de alta simetria"
 msgstr "Symmetry lines"
@@ -684,6 +1207,10 @@ msgstr "Symmetry lines"
 #, python-brace-format
 msgid "Linhas e colunas vão de 1 a {MAX_SIZE}."
 msgstr "Rows and columns range from 1 to {MAX_SIZE}."
+
+#: core/calculations/wannier90/params.py
+msgid "Losango"
+msgstr "Diamond"
 
 #: core/calculations/bands/render.py core/calculations/pdos/render.py
 #, python-brace-format
@@ -711,6 +1238,28 @@ msgstr "Largest gap in the window"
 msgid "Malhas k diferentes: complexo ({complex}: {mesh}) e substrato ({substrate}: {mesh_2})."
 msgstr "Different k-point meshes: complex ({complex}: {mesh}) and substrate ({substrate}: {mesh_2})."
 
+#: core/calculations/wannier90/params.py
+msgid "Marcada, o κ_L vem dos módulos 2D da camada (thermo_pw da camada); desmarcada, do bulk (3D)"
+msgstr ""
+"Checked, κ_L comes from the layer's 2D moduli (the layer's thermo_pw); unchecked, from the bulk "
+"(3D)"
+
+#: core/calculations/wannier90/params.py
+msgid "Marcador do Wannier90"
+msgstr "Wannier90 marker"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "Marcar DFT sem par Wannier90"
+msgstr "Mark DFT without a Wannier90 match"
+
+#: core/calculations/wannier90/params.py
+msgid "Marcar T < θ_a"
+msgstr "Mark T < θ_a"
+
+#: core/calculations/wannier90/window_figures.py
+msgid "Marcar estados espúrios"
+msgstr "Mark spurious states"
+
 #: core/calculations/params.py
 msgid "Marcações"
 msgstr "Ticks"
@@ -731,13 +1280,45 @@ msgstr "Shows the gap (CBM − VBM) in the legend. No effect on a metallic syste
 msgid "Mostra o título de cada célula no lugar do título do gráfico"
 msgstr "Shows the title of each cell in place of the plot title"
 
+#: core/calculations/wannier90/params.py
+msgid "Mostrar bandas DFT"
+msgstr "Show DFT bands"
+
+#: core/calculations/wannier90/params.py
+msgid "Mostrar bandas Wannier90"
+msgstr "Show Wannier90 bands"
+
 #: core/calculations/params.py
 msgid "Mostrar legenda"
 msgstr "Show legend"
 
+#: core/calculations/wannier90/params.py
+msgid "Média das velocidades"
+msgstr "Velocity average"
+
 #: core/calculations/params.py
 msgid "Método do gap"
 msgstr "Gap method"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "M̄ (massa atômica média da camada)"
+msgstr "M̄ (mean atomic mass of the layer)"
+
+#: core/calculations/wannier90/quantities.py
+msgid "M̄ (massa atômica média)"
+msgstr "M̄ (mean atomic mass)"
+
+#: core/calculations/wannier90/quantities.py
+msgid "M̄ em u e δ em Å (Julian, 1965)"
+msgstr "M̄ in u and δ in Å (Julian, 1965)"
+
+#: core/calculations/wannier90/quantities.py
+msgid "N/V = 1 / volume por átomo"
+msgstr "N/V = 1 / volume per atom"
+
+#: core/calculations/wannier90/params.py
+msgid "Na correção 2D as velocidades vêm de K2D e G2D da camada"
+msgstr "With the 2D correction the velocities come from the layer's K2D and G2D"
 
 #: core/analysis/adsorption_report.py
 msgid ""
@@ -778,6 +1359,14 @@ msgstr "No complete SCF iteration in {name}."
 msgid "Nome desconhecido: {name}"
 msgstr "Unknown name: {name}"
 
+#: core/calculations/wannier90/params.py
+msgid "Numa direção, a figura tem um só painel"
+msgstr "Along a direction, the figure has a single panel"
+
+#: core/calculations/wannier90/params.py
+msgid "Numa direção, uma curva por temperatura"
+msgstr "Along a direction, one curve per temperature"
+
 #: core/calculations/scf.py
 #, python-brace-format
 msgid "Não convergiu ✗ após {count} iteração · {accuracy}"
@@ -799,9 +1388,63 @@ msgstr ""
 "Could not read the eigenvalues:\n"
 "{errors}"
 
+#: core/calculations/wannier90/params.py
+#, python-brace-format
+msgid "Não foi possível salvar as grandezas: {error}"
+msgstr "Could not save the quantities: {error}"
+
 #: core/calculations/relax.py
 msgid "Não relaxado"
 msgstr "Not relaxed"
+
+#: core/analysis/surface.py
+msgid "O bulk não tem as espécies da superfície"
+msgstr "The bulk does not have the surface's species"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "O coeficiente K do BoltzWann, que não é κ_e (∝ τ)"
+msgstr "BoltzWann's K coefficient, which is not κ_e (∝ τ)"
+
+#: core/calculations/wannier90/convergence.py
+#, python-brace-format
+msgid ""
+"O desemaranhamento não convergiu ({name}): fora da janela congelada o subespaço não é o ótimo e a"
+" interpolação perde precisão. Aumente dis_num_iter"
+msgstr ""
+"Disentanglement did not converge ({name}): outside the frozen window the subspace is not the "
+"optimal one and the interpolation loses accuracy. Increase dis_num_iter"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "O sinal do σS não confere com o S do arquivo (erro relativo {error})"
+msgstr "The sign of σS does not match the file's S (relative error {error})"
+
+#: core/analysis/layer2d.py
+msgid "O thermo_pw da camada não tem vácuo: escolha o da supercélula da camada"
+msgstr "The layer's thermo_pw has no vacuum: choose the one of the layer's supercell"
+
+#: core/calculations/wannier90/kappa_slack.py
+msgid "O thermo_pw não imprimiu a velocidade média de Debye: usada a média de Hill"
+msgstr "thermo_pw did not print the average Debye sound velocity: the Hill average was used"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "O thermo_pw não terminou (sem JOB DONE)"
+msgstr "thermo_pw did not finish (no JOB DONE)"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "O thermo_pw tem {n} átomos e o bulk {m}"
+msgstr "thermo_pw has {n} atoms and the bulk {m}"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "O volume do .win ({win} Å³) difere do volume do BoltzWann ({boltz} Å³)"
+msgstr "The volume of the .win ({win} Å³) differs from BoltzWann's ({boltz} Å³)"
+
+#: core/calculations/wannier90/convergence.py
+#, python-brace-format
+msgid "O {name} não tem o estado final das funções de Wannier: o wannier90.x terminou?"
+msgstr "{name} does not have the final state of the Wannier functions: did wannier90.x finish?"
 
 #: core/analysis/consistency.py
 #, python-brace-format
@@ -818,12 +1461,25 @@ msgid "Operador não permitido: {op}"
 msgstr "Operator not allowed: {op}"
 
 #: core/calculations/pdos/params.py
-msgid "Orbital"
-msgstr "Orbital"
-
-#: core/calculations/pdos/params.py
 msgid "Orientação"
 msgstr "Orientation"
+
+#: core/calculations/wannier90/quantities.py
+msgid "Origem"
+msgstr "Source"
+
+#: core/calculations/wannier90/params.py
+msgid ""
+"Os intervalos sem estado DFT (bandas e .eig) de pelo menos 0.1 eV, inteiros, que alcançam a "
+"janela externa, a grade de μ ou ±2 eV"
+msgstr ""
+"The ranges with no DFT state (bands and .eig) at least 0.1 eV wide, whole, that reach the outer "
+"window, the μ grid or ±2 eV"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Os pontos de alta simetria do DFT ({dft}) e do Wannier90 ({w90}) diferem: caminhos diferentes?"
+msgstr "The high-symmetry points of DFT ({dft}) and Wannier90 ({w90}) differ: different paths?"
 
 #: core/analysis/consistency.py
 #, python-brace-format
@@ -839,6 +1495,10 @@ msgstr ""
 #: core/calculations/relax.py
 msgid "Otimização estrutural"
 msgstr "Structural optimization"
+
+#: core/calculations/wannier90/direction.py
+msgid "Outra direção"
+msgstr "Other direction"
 
 #: core/calculations/relax_panels.py
 #, python-brace-format
@@ -857,7 +1517,7 @@ msgstr "PDOS (states/eV)"
 msgid "PNG"
 msgstr "PNG"
 
-#: core/calculations/relax.py
+#: core/calculations/relax.py core/calculations/wannier90/params.py
 msgid "Painéis"
 msgstr "Panels"
 
@@ -877,6 +1537,29 @@ msgstr "Step max."
 msgid "Passo mín."
 msgstr "Step min."
 
+#: core/calculations/wannier90/other_folders.py
+msgid "Pasta do thermo_pw"
+msgstr "thermo_pw folder"
+
+#: core/calculations/wannier90/quantities_layer.py
+#, python-brace-format
+msgid "Pasta do thermo_pw da camada: {path}"
+msgstr "Layer's thermo_pw folder: {path}"
+
+#: core/calculations/wannier90/quantities.py
+#, python-brace-format
+msgid "Pasta: {path}"
+msgstr "Folder: {path}"
+
+#: core/calculations/wannier90/figure_base.py
+msgid "Pastas do Wannier90…"
+msgstr "Wannier90 folders…"
+
+#: core/calculations/wannier90/quantities_layer.py
+#, python-brace-format
+msgid "Plano da camada: {plane}"
+msgstr "Layer plane: {plane}"
+
 #: core/calculations/grid/render.py
 #, python-brace-format
 msgid "Plot indisponível: {}"
@@ -893,6 +1576,20 @@ msgstr "Plot the relaxation steps of the open file"
 #: core/calculations/relax.py
 msgid "Plotar relaxamento"
 msgstr "Plot relaxation"
+
+#: core/calculations/wannier90/params.py
+msgid "Ponto"
+msgstr "Point"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Pontos (μ, T) com σ singular ou S = 0 (NaN): {n} de {total}"
+msgstr "(μ, T) points with a singular σ or S = 0 (NaN): {n} of {total}"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Pontos de alta simetria concordam (max |Δx| = {worst})"
+msgstr "High-symmetry points agree (max |Δx| = {worst})"
 
 #: core/calculations/params.py
 msgid "Posição"
@@ -931,6 +1628,18 @@ msgstr "Pseudopotentials:"
 msgid "Pseudopotencial de {element} diferente: {groups}."
 msgstr "Different pseudopotential for {element}: {groups}."
 
+#: core/calculations/wannier90/params.py
+msgid "Quadrado"
+msgstr "Square"
+
+#: core/calculations/wannier90/window_figures.py
+msgid ""
+"Quadrado num estado DFT da janela congelada que o Wannier90 não reproduz (nenhum estado a menos "
+"de 50 meV), em cada ponto k do caminho DFT"
+msgstr ""
+"A square on a frozen-window DFT state that Wannier90 does not reproduce (no state within 50 meV),"
+" at every k-point of the DFT path"
+
 #: core/calculations/pdos/params.py
 msgid "Referenciar a E_F"
 msgstr "Reference to E_F"
@@ -967,11 +1676,16 @@ msgstr "SCF"
 msgid "SVG"
 msgstr "SVG"
 
-#: core/calculations/pdos/module.py
+#: core/calculations/wannier90/params.py
+msgid "Salvar grandezas"
+msgstr "Save quantities"
+
+#: core/calculations/info.py core/calculations/pdos/module.py
 msgid "Saída NSCF (pw.x)"
 msgstr "NSCF output (pw.x)"
 
-#: core/calculations/bands/module.py core/calculations/pdos/module.py core/calculations/scf.py
+#: core/calculations/bands/module.py core/calculations/info.py core/calculations/pdos/module.py
+#: core/calculations/scf.py
 msgid "Saída SCF (pw.x)"
 msgstr "SCF output (pw.x)"
 
@@ -999,6 +1713,10 @@ msgstr "SCF output not found."
 msgid "Saída do bands.x"
 msgstr "bands.x output"
 
+#: core/calculations/info.py
+msgid "Saída do postw90.x"
+msgstr "postw90.x output"
+
 #: core/calculations/pdos/module.py
 msgid "Saída do projwfc.x"
 msgstr "projwfc.x output"
@@ -1007,13 +1725,91 @@ msgstr "projwfc.x output"
 msgid "Saída do relaxamento não encontrada."
 msgstr "Relaxation output not found."
 
+#: core/calculations/info.py
+msgid "Saída do thermo_pw"
+msgstr "thermo_pw output"
+
+#: core/calculations/info.py
+msgid "Saída do wannier90.x"
+msgstr "wannier90.x output"
+
 #: core/calculations/relax.py
 msgid "Saída relax/vc-relax (pw.x)"
 msgstr "relax/vc-relax output (pw.x)"
 
+#: core/calculations/wannier90/transport_figures.py
+msgid "Seebeck (S)"
+msgstr "Seebeck (S)"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "Seebeck no plano (não depende de τ)"
+msgstr "In-plane Seebeck (independent of τ)"
+
 #: core/plotting/export.py
 msgid "Selecione ao menos um formato de exportação."
 msgstr "Select at least one export format."
+
+#: core/calculations/wannier90/data.py
+msgid "Sem V_P, V_G e ν do thermo_pw: sem κ_L e sem ZT total"
+msgstr "No V_P, V_G and ν from thermo_pw: no κ_L and no total ZT"
+
+#: core/calculations/wannier90/render_bands.py
+#, python-brace-format
+msgid "Sem a DOS do BoltzWann ({name})"
+msgstr "No BoltzWann DOS ({name})"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "Sem a E_F na pasta (saída NSCF ou SCF do pw.x): energias absolutas"
+msgstr "No E_F in the folder (NSCF or SCF output of pw.x): absolute energies"
+
+#: core/calculations/wannier90/render_mu.py
+msgid ""
+"Sem a correção, κ_e e σ estão diluídos pelo vácuo e o ZT total mistura grandezas da supercélula "
+"com o κ_L do bulk"
+msgstr ""
+"Without the correction, κ_e and σ are diluted by the vacuum and the total ZT mixes supercell "
+"quantities with the bulk's κ_L"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "Sem a estrutura do bulk: sem a correção de superfície e sem κ_L"
+msgstr "No bulk structure: no surface correction and no κ_L"
+
+#: core/calculations/wannier90/render_mu.py
+msgid "Sem a estrutura do bulk: sem correção de superfície (Pastas do Wannier90…)"
+msgstr "No bulk structure: no surface correction (Wannier90 folders…)"
+
+#: core/calculations/wannier90/figure_sources.py
+msgid "Sem a pasta de PDOS"
+msgstr "No PDOS folder"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "Sem a pasta de PDOS: sem a DOS do projwfc"
+msgstr "No PDOS folder: no projwfc DOS"
+
+#: core/calculations/wannier90/figure_sources.py
+msgid "Sem a pasta de bandas"
+msgstr "No bands folder"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "Sem a pasta de bandas: sem a comparação DFT × Wannier90"
+msgstr "No bands folder: no DFT × Wannier90 comparison"
+
+#: core/calculations/wannier90/figure_sources.py
+msgid "Sem a pasta do thermo_pw"
+msgstr "No thermo_pw folder"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "Sem a saída do thermo_pw: sem κ_L e sem ZT total"
+msgstr "No thermo_pw output: no κ_L and no total ZT"
+
+#: core/calculations/wannier90/convergence.py
+msgid "Sem a saída do wannier90.x (.wout): a convergência da Wannierização não foi conferida"
+msgstr "No wannier90.x output (.wout): the convergence of the Wannierisation was not checked"
+
+#: core/calculations/wannier90/render_bands.py
+#, python-brace-format
+msgid "Sem as bandas do Wannier90 ({name})"
+msgstr "No Wannier90 bands ({name})"
 
 #: core/calculations/bands/gap.py
 msgid "Sem gap para a legenda: HOMO e LUMO impressos pelo pw.x coincidem"
@@ -1039,9 +1835,65 @@ msgstr "No gap for the legend: without the SCF output there is no electron count
 msgid "Sem gap para a legenda: sistema metálico ao longo do caminho"
 msgstr "No gap for the legend: metallic system along the path"
 
+#: core/calculations/wannier90/own_files.py
+msgid "Sem o .win do Wannier90"
+msgstr "No Wannier90 .win"
+
+#: core/calculations/wannier90/figure_sources.py
+msgid "Sem o SCF do bulk"
+msgstr "No bulk SCF"
+
+#: core/calculations/wannier90/render_bands.py
+msgid "Sem o alat das bandas DFT: só as bandas do Wannier90"
+msgstr "No alat for the DFT bands: Wannier90 bands only"
+
+#: core/calculations/wannier90/kappa_layer.py
+msgid "Sem o bulk: digite a espessura t da camada"
+msgstr "Without the bulk: type the layer thickness t"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "Sem vácuo nem boltz_2d_dir: um bulk, sem correção de superfície"
+msgstr "No vacuum nor boltz_2d_dir: a bulk, no surface correction"
+
+#: core/calculations/wannier90/render_mu.py
+msgid "Sem κ_L (thermo_pw e bulk): sem ZT total"
+msgstr "No κ_L (thermo_pw and bulk): no total ZT"
+
+#: core/calculations/wannier90/kappa_slack.py
+msgid "Sem κ_L: faltam o thermo_pw (V_P, V_G, ν) ou o bulk"
+msgstr "No κ_L: thermo_pw (V_P, V_G, ν) or the bulk is missing"
+
 #: core/calculations/bands/params.py
 msgid "Separados por vírgula, ex.: G, X, W, L, G (G = Γ)"
 msgstr "Comma-separated, e.g. G, X, W, L, G (G = Γ)"
+
+#: core/calculations/wannier90/kappa_slack.py
+#, python-brace-format
+msgid ""
+"Slack ({average}): v_a = {v_a} m/s, θ_D = {theta_d} K, θ_a = {theta_a} K, κ_L({t} K) = {kappa} "
+"W/(m·K)"
+msgstr ""
+"Slack ({average}): v_a = {v_a} m/s, θ_D = {theta_d} K, θ_a = {theta_a} K, κ_L({t} K) = {kappa} "
+"W/(m·K)"
+
+#: core/calculations/wannier90/kappa_layer.py
+#, python-brace-format
+msgid ""
+"Slack 2D (camada): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}, t = {t} Å, θ_a = {theta} K, "
+"κ_L({t_ref} K) = {kappa} W/(m·K)"
+msgstr ""
+"Slack 2D (layer): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}, t = {t} Å, θ_a = {theta} K, "
+"κ_L({t_ref} K) = {kappa} W/(m·K)"
+
+#: core/calculations/wannier90/kappa_layer.py
+#, python-brace-format
+msgid "Slack 2D (camada): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}; {reason}"
+msgstr "Slack 2D (layer): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}; {reason}"
+
+#: core/calculations/wannier90/kappa_slack.py
+#, python-brace-format
+msgid "Slack: n_prim = {n}, γ = {gamma}, A = {a}"
+msgstr "Slack: n_prim = {n}, γ = {gamma}, A = {a}"
 
 #: core/calculations/pdos/params.py
 msgid "Sobreposto"
@@ -1059,6 +1911,10 @@ msgstr "Sum (↑ + ↓)"
 msgid "Soma dos átomos selecionados"
 msgstr "Sum of the selected atoms"
 
+#: core/calculations/wannier90/params.py
+msgid "Sombrear os gaps DFT"
+msgstr "Shade the DFT gaps"
+
 #: core/calculations/bands/module.py core/calculations/pdos/params.py
 msgid "Spin"
 msgstr "Spin"
@@ -1075,6 +1931,10 @@ msgstr ""
 #: core/analysis/adsorption_energy.py
 msgid "Substrato"
 msgstr "Substrate"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "Superfície sem a estrutura do bulk: sem a correção de superfície"
+msgstr "Surface without the bulk structure: no surface correction"
 
 #: core/calculations/params.py
 msgid "Superior direita"
@@ -1100,6 +1960,18 @@ msgstr "At least two outputs with a total energy are needed"
 msgid "Séries"
 msgstr "Series"
 
+#: core/calculations/wannier90/params.py
+msgid "Só a linha"
+msgstr "Line only"
+
+#: core/calculations/wannier90/params.py
+msgid "Só as diagonais"
+msgstr "Diagonal only"
+
+#: core/calculations/wannier90/params.py
+msgid "Só marcadores"
+msgstr "Markers only"
+
 #: core/calculations/bands/params.py core/calculations/pdos/params.py
 msgid "Só ↑"
 msgstr "↑ only"
@@ -1107,6 +1979,24 @@ msgstr "↑ only"
 #: core/calculations/bands/params.py core/calculations/pdos/params.py
 msgid "Só ↓"
 msgstr "↓ only"
+
+#: core/calculations/wannier90/render_kappa.py
+msgid "T < θ_a: extrapolação"
+msgstr "T < θ_a: extrapolation"
+
+#: core/calculations/wannier90/kappa_slack.py
+#, python-brace-format
+msgid "T = {t} K está abaixo de θ_a = {theta} K: κ_L de Slack extrapolado (superestimado), ZT subestimado"
+msgstr "T = {t} K is below θ_a = {theta} K: Slack's κ_L extrapolated (overestimated), ZT underestimated"
+
+#: core/calculations/wannier90/diagnostics.py core/calculations/wannier90/params.py
+#, python-brace-format
+msgid "T = {t} K não está na grade do BoltzWann: usada {used} K"
+msgstr "T = {t} K is not on the BoltzWann grid: {used} K used"
+
+#: core/calculations/wannier90/params.py
+msgid "Tamanho do marcador"
+msgstr "Marker size"
 
 #: core/calculations/params.py
 #, python-format
@@ -1129,9 +2019,22 @@ msgstr ""
 "Initial size, colors, background and legend, from a file in resources/templates/plot_styles/. "
 "Changing the style undoes the appearance settings made by hand; the others stay."
 
-#: core/calculations/relax.py
-msgid "Todos"
-msgstr "All"
+#: core/calculations/wannier90/params.py
+msgid "Temperaturas (K)"
+msgstr "Temperatures (K)"
+
+#: core/calculations/wannier90/params.py
+#, python-brace-format
+msgid "Temperaturas ignoradas: {values}"
+msgstr "Temperatures ignored: {values}"
+
+#: core/calculations/info.py
+msgid "Thermo_pw"
+msgstr "Thermo_pw"
+
+#: core/calculations/wannier90/render_mu.py
+msgid "Todas as componentes estão ocultas"
+msgstr "Every component is hidden"
 
 #: core/calculations/bands/params.py
 msgid "Topo da valência (VBM)"
@@ -1141,9 +2044,49 @@ msgstr "Valence band maximum (VBM)"
 msgid "Transparência"
 msgstr "Transparency"
 
+#: core/calculations/wannier90/params.py
+msgid "Transporte"
+msgstr "Transport"
+
+#: core/calculations/wannier90/params.py
+msgid "Traço do Wannier90"
+msgstr "Wannier90 trace"
+
+#: core/calculations/wannier90/params.py
+msgid "Triângulo"
+msgstr "Triangle"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "T·Sᵀσ S/(κ_e + κ_L), com o κ_L de Slack do bulk"
+msgstr "T·Sᵀσ S/(κ_e + κ_L), with the bulk's Slack κ_L"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "T·Sᵀσ S/κ_e, sem κ_L: não depende de τ nem do vácuo"
+msgstr "T·Sᵀσ S/κ_e, without κ_L: independent of τ and of the vacuum"
+
 #: core/calculations/grid/params.py
 msgid "Títulos das células"
 msgstr "Cell titles"
+
+#: core/calculations/wannier90/params.py
+msgid ""
+"Uma ou mais, separadas por vírgula ou espaço (ex.: 100, 300, 500). Uma temperatura fora da grade "
+"do BoltzWann usa a mais próxima. Com várias, uma curva por temperatura e um painel por componente"
+" diagonal."
+msgstr ""
+"One or more, separated by commas or spaces (e.g. 100, 300, 500). A temperature off the BoltzWann "
+"grid uses the nearest. With several, one curve per temperature and one panel per diagonal "
+"component."
+
+#: core/calculations/wannier90/params.py
+msgid ""
+"Uma superfície tem vácuo na célula: σ, σS, K, κ_e e PF do BoltzWann são por volume da "
+"supercélula. Marcado, eles são multiplicados por V_supercélula / V_material (V_material = átomos "
+"das espécies do bulk × volume por átomo do bulk). S e ZT_e não mudam"
+msgstr ""
+"A surface has vacuum in its cell: BoltzWann's σ, σS, K, κ_e and PF are per volume of the "
+"supercell. Checked, they are multiplied by V_supercell / V_material (V_material = atoms of the "
+"bulk's species × the bulk's volume per atom). S and ZT_e do not change"
 
 #: core/calculations/bands/params.py core/calculations/bands/render.py
 msgid "Valência"
@@ -1153,9 +2096,105 @@ msgstr "Valence"
 msgid "Valência/condução"
 msgstr "Valence/conduction"
 
+#: core/calculations/wannier90/params.py
+msgid ""
+"Vazio: t = N·(volume por átomo do bulk)/A, N os átomos da camada de elementos do bulk e A a área "
+"da célula da camada, a espessura da correção de superfície. Com as velocidades fixas, κ_L ∝ "
+"t^(−2/3)."
+msgstr ""
+"Empty: t = N·(volume per atom of the bulk)/A, N the layer's atoms of elements of the bulk and A "
+"the area of the layer's cell, the thickness of the surface correction. With the velocities fixed,"
+" κ_L ∝ t^(−2/3)."
+
+#: core/calculations/wannier90/quantities.py
+msgid "Velocidade média de Debye (direcional)"
+msgstr "Average Debye sound velocity (directional)"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "Volume da célula: {win} Å³ no .win, {boltz} Å³ no BoltzWann"
+msgstr "Cell volume: {win} Å³ in the .win, {boltz} Å³ in BoltzWann"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "Volume por átomo = A·t / átomos"
+msgstr "Volume per atom = A·t / atoms"
+
+#: core/calculations/wannier90/render_mu.py
+msgid "Várias temperaturas: só as componentes diagonais"
+msgstr "Several temperatures: diagonal components only"
+
+#: core/calculations/info.py
+msgid "Wannier90"
+msgstr "Wannier90"
+
+#: core/calculations/info.py
+msgid "Wannier90 e BoltzWann (transporte)"
+msgstr "Wannier90 and BoltzWann (transport)"
+
+#: core/calculations/wannier90/render_bands.py
+#, python-brace-format
+msgid "Wannier90 sem par DFT (> {tol} meV)"
+msgstr "Wannier90 without a DFT match (> {tol} meV)"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "ZT eletrônico (ZT_e)"
+msgstr "Electronic ZT (ZT_e)"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "ZT total"
+msgstr "Total ZT"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "ZT_e,{c} máx a {t} K = {z} em μ − E_F = {mu} eV"
+msgstr "ZT_e,{c} max at {t} K = {z} at μ − E_F = {mu} eV"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "ZT_e: {n} pontos com κ_e = 0 (descartados)"
+msgstr "ZT_e: {n} points with κ_e = 0 (discarded)"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "ZT_{c} total máx a {t} K = {z} em μ − E_F = {mu} eV"
+msgstr "Total ZT_{c} max at {t} K = {z} at μ − E_F = {mu} eV"
+
+#: core/calculations/wannier90/params.py
+msgid "[dis_froz_min, dis_froz_max] do .win, menos o E_F: sombreada e com as bordas"
+msgstr "[dis_froz_min, dis_froz_max] of the .win, minus E_F: shaded, with its edges"
+
+#: core/calculations/wannier90/params.py
+msgid "[dis_win_min, dis_win_max] do .win, menos o E_F: sombreada e com as bordas"
+msgstr "[dis_win_min, dis_win_max] of the .win, minus E_F: shaded, with its edges"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "a pasta do thermo_pw da camada não tem a entrada do pw.x"
+msgstr "the layer's thermo_pw folder has no pw.x input"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "a pasta do thermo_pw da camada não tem a saída do thermo_pw"
+msgstr "the layer's thermo_pw folder has no thermo_pw output"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "a razão de Poisson"
+msgstr "Poisson's ratio"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "a relação de Belomestnykh & Tesleva, deduzida para 3D (não verificada em 2D)"
+msgstr "the relation of Belomestnykh & Tesleva, derived for 3D (not verified in 2D)"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "a saída do thermo_pw da camada não tem as constantes elásticas C_ij"
+msgstr "the layer's thermo_pw output has no elastic constants C_ij"
+
 #: core/calculations/scf.py
 msgid "absoluta"
 msgstr "absolute"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "alat = {alat} Å; fim do caminho: DFT {dft}, Wannier90 {w90} (2π/alat)"
+msgstr "alat = {alat} Å; end of the path: DFT {dft}, Wannier90 {w90} (2π/alat)"
 
 #: core/calculations/bands/detection.py
 #, python-brace-format
@@ -1170,9 +2209,27 @@ msgstr ""
 msgid "autovalores lidos da saída do pw.x (bands.x não encontrado)"
 msgstr "eigenvalues read from the pw.x output (bands.x not found)"
 
+#: core/calculations/wannier90/diagnostics.py
+msgid "bandas DFT (fora da malha)"
+msgstr "DFT bands (off the mesh)"
+
 #: core/calculations/bands/module.py
 msgid "bands.x/.gnu detectados"
 msgstr "bands.x/.gnu detected"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "boltz_2d_dir = no: os tensores 3×3"
+msgstr "boltz_2d_dir = no: the 3×3 tensors"
+
+#: core/analysis/transport.py
+#, python-brace-format
+msgid "boltz_2d_dir = {normal} não é x, y, z nem no"
+msgstr "boltz_2d_dir = {normal} is not x, y, z nor no"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "boltz_2d_dir = {normal}: o bloco {axes} do plano"
+msgstr "boltz_2d_dir = {normal}: the {axes} block of the plane"
 
 #: core/calculations/bands/data.py
 #, python-brace-format
@@ -1216,6 +2273,20 @@ msgstr ""
 "noncollinear calculation without spin-orbit: ↑ and ↓ are the components of the spinor along z, "
 "not independent spin channels"
 
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "degauss não encontrado na saída do projwfc.x: usado {value} Ry"
+msgstr "degauss not found in the projwfc.x output: {value} Ry used"
+
+#: core/calculations/wannier90/render_mu.py
+msgid "diagonais"
+msgstr "diagonal"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "em [{start}, {end}] = {value}"
+msgstr "in [{start}, {end}] = {value}"
+
 #: core/calculations/scf.py
 msgid "em andamento"
 msgstr "in progress"
@@ -1232,6 +2303,19 @@ msgstr "enthalpy unavailable at this step"
 msgid "entrada de bandas não encontrada: pontos k sem rótulos"
 msgstr "bands input not found: k-points without labels"
 
+#: core/calculations/wannier90/render_mu.py
+msgid "fora da diagonal"
+msgstr "off-diagonal"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "gap < 6σ ({width} eV), não integrado"
+msgstr "gap < 6σ ({width} eV), not integrated"
+
+#: core/calculations/wannier90/render_bands.py core/calculations/wannier90/render_mu.py
+msgid "gap DFT"
+msgstr "DFT gap"
+
 #: core/calculations/bands/data.py
 msgid "gap indeterminado: E_F fora de [VBM, CBM] no caminho"
 msgstr "gap undetermined: E_F outside [VBM, CBM] along the path"
@@ -1241,6 +2325,14 @@ msgstr "gap undetermined: E_F outside [VBM, CBM] along the path"
 msgid "gap pela posição de E_F: {n:g} elétrons não enchem bandas inteiras"
 msgstr "gap from the position of E_F: {n:g} electrons do not fill whole bands"
 
+#: core/calculations/wannier90/quantities_layer.py
+msgid "h (altura da célula ao longo da normal, V/A)"
+msgstr "h (height of the cell along the normal, V/A)"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "h = V/A, a altura da célula da camada (vácuo e camada) ao longo da normal"
+msgstr "h = V/A, the height of the layer's cell (vacuum and layer) along the normal"
+
 #: core/calculations/base.py
 msgid "inferido"
 msgstr "inferred"
@@ -1249,6 +2341,14 @@ msgstr "inferred"
 #, python-brace-format
 msgid "iteração {n}"
 msgstr "iteration {n}"
+
+#: core/calculations/wannier90/render_bands.py
+msgid "janela congelada"
+msgstr "frozen window"
+
+#: core/calculations/wannier90/render_bands.py
+msgid "janela externa"
+msgstr "outer window"
 
 #: core/calculations/scf.py
 msgid "limiar de convergência não encontrado no cabeçalho"
@@ -1270,6 +2370,38 @@ msgstr "manual"
 msgid "metálico"
 msgstr "metallic"
 
+#: core/calculations/wannier90/kappa_slack.py
+msgid "média de Hill"
+msgstr "Hill average"
+
+#: core/calculations/wannier90/quantities.py
+msgid "média de Hill, o agregado isotrópico (Anderson, 1963)"
+msgstr "Hill average, the isotropic aggregate (Anderson, 1963)"
+
+#: core/calculations/wannier90/kappa_slack.py
+msgid "média direcional"
+msgstr "directional average"
+
+#: core/calculations/wannier90/quantities.py
+msgid ""
+"média direcional dos três modos acústicos sobre as direções, da equação de Christoffel com o "
+"tensor elástico inteiro (thermo_pw)"
+msgstr ""
+"directional average of the three acoustic modes over the directions, from Christoffel's equation "
+"with the whole elastic tensor (thermo_pw)"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "n (átomos da célula primitiva da camada)"
+msgstr "n (atoms of the layer's primitive cell)"
+
+#: core/calculations/wannier90/quantities.py
+msgid "n (átomos da célula primitiva)"
+msgstr "n (atoms of the primitive cell)"
+
+#: core/calculations/wannier90/quantities.py
+msgid "n = átomos da célula primitiva"
+msgstr "n = atoms of the primitive cell"
+
 #: core/calculations/base.py
 msgid "nome"
 msgstr "name"
@@ -1281,6 +2413,42 @@ msgid ""
 msgstr ""
 "could not identify the ↑/↓ channel of the band files: use the manual mapping (only the ↑ channel "
 "will be plotted)"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "não é uma pasta de PDOS"
+msgstr "not a PDOS folder"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "não é uma pasta de bandas"
+msgstr "not a bands folder"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "não é uma pasta do thermo_pw"
+msgstr "not a thermo_pw folder"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid ""
+"o Slack do bulk com M̄, n e volume por átomo A·t / átomos da camada, em W/(m·K); com as "
+"velocidades fixas, κ_L ∝ t^(−2/3)"
+msgstr ""
+"the bulk's Slack model with M̄, n and volume per atom A·t / atoms of the layer, in W/(m·K); with "
+"the velocities fixed, κ_L ∝ t^(−2/3)"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "o modo fora do plano (ZA) entra com v_T, como o segundo modo transversal"
+msgstr "the out-of-plane mode (ZA) enters with v_T, as the second transverse mode"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "o módulo da camada; C11, C22, C12 e C66 os do plano"
+msgstr "the layer modulus; C11, C22, C12 and C66 those of the plane"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "o módulo de Young ao longo do segundo eixo do plano"
+msgstr "Young's modulus along the plane's second axis"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "o módulo de cisalhamento"
+msgstr "the shear modulus"
 
 #: core/calculations/bands/detection.py
 msgid "os canais ↑/↓ têm pontos k diferentes"
@@ -1294,6 +2462,10 @@ msgid ""
 msgstr ""
 "the band data{which} has {nks} k-points, but the bands calculation has {expected} (did bands.x "
 "run on another run?)"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "os módulos “quase 3D” da camada de espessura t"
+msgstr "the “almost 3D” moduli of a layer of thickness t"
 
 #: core/calculations/relax.py
 #, python-brace-format
@@ -1324,6 +2496,18 @@ msgstr "pdos_tot and per-atom PDOS files detected"
 msgid "precisão {accuracy_ry:.1e} Ry"
 msgstr "accuracy {accuracy_ry:.1e} Ry"
 
+#: core/calculations/wannier90/render_bands.py
+msgid "projwfc (DOS total)"
+msgstr "projwfc (total DOS)"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid ""
+"quando não digitada: N os átomos da camada de elementos do bulk e v_bulk o volume por átomo do "
+"bulk, a espessura da correção de superfície"
+msgstr ""
+"when not typed: N the layer's atoms of elements of the bulk and v_bulk the bulk's volume per "
+"atom, the thickness of the surface correction"
+
 #: core/calculations/pdos/module.py
 msgid "saída SCF não encontrada: E_F lida da saída NSCF"
 msgstr "SCF output not found: E_F read from the NSCF output"
@@ -1332,6 +2516,14 @@ msgstr "SCF output not found: E_F read from the NSCF output"
 #, python-brace-format
 msgid "saída com {cycles} ciclos SCF; mostrando o primeiro"
 msgstr "output with {cycles} SCF cycles; showing the first"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "sem a DOS total"
+msgstr "no total DOS"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "sem a pasta do thermo_pw da camada"
+msgstr "no thermo_pw folder of the layer"
 
 #: core/calculations/bands/data.py
 msgid "sem bandas vazias na saída: aumente nbnd para obter o gap"
@@ -1380,6 +2572,27 @@ msgstr "only the ↓ channel was found: run bands.x with spin_component = 1"
 msgid "só saídas de SCF: a energia lida seria a da geometria inicial"
 msgstr "SCF outputs only: the energy read would be that of the initial geometry"
 
+#: core/calculations/wannier90/quantities_layer.py
+msgid "t (automática)"
+msgstr "t (automatic)"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "t (digitada)"
+msgstr "t (typed)"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "thermo_pw ({name}, Voigt-Reuss-Hill): V_P = {vp} m/s, V_G = {vg} m/s, ν = {nu}"
+msgstr "thermo_pw ({name}, Voigt-Reuss-Hill): V_P = {vp} m/s, V_G = {vg} m/s, ν = {nu}"
+
+#: core/calculations/wannier90/quantities.py
+msgid ""
+"vale para T ≳ θ_a, o regime de Umklapp; abaixo de θ_a é uma extrapolação, que superestima κ_L e "
+"subestima o ZT (Slack, 1979; Morelli & Slack, 2006)"
+msgstr ""
+"holds for T ≳ θ_a, the Umklapp regime; below θ_a it is an extrapolation, which overestimates κ_L "
+"and underestimates ZT (Slack, 1979; Morelli & Slack, 2006)"
+
 #: core/calculations/bands/params.py
 msgid "x máx"
 msgstr "x max"
@@ -1427,6 +2640,25 @@ msgid_plural "{drawn} gráficos"
 msgstr[0] "{drawn} plot"
 msgstr[1] "{drawn} plots"
 
+#: core/calculations/wannier90/transport_figures.py
+#, python-brace-format
+msgid "{formula} (sem κ_L)"
+msgstr "{formula} (without κ_L)"
+
+#: core/calculations/wannier90/figure_sources.py
+#, python-brace-format
+msgid "{items} e {last}"
+msgstr "{items} and {last}"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid ""
+"{label} contra {source}: estados na janela congelada DFT {dft} / Wannier90 {w90}; max |ΔE| dos "
+"estados DFT congelados = {deviation} meV; espúrios (E − E_F): {spurious}"
+msgstr ""
+"{label} against {source}: states in the frozen window DFT {dft} / Wannier90 {w90}; max |ΔE| of "
+"the frozen DFT states = {deviation} meV; spurious (E − E_F): {spurious}"
+
 #: core/calculations/relax.py
 #, python-brace-format
 msgid "{moves} passo BFGS"
@@ -1451,6 +2683,11 @@ msgstr "{n_bands} bands × {n_kpoints} k-points"
 msgid "{name} = {energy} eV · PDOS = {dos} est./eV"
 msgstr "{name} = {energy} eV · PDOS = {dos} states/eV"
 
+#: core/calculations/wannier90/render_bands.py
+#, python-brace-format
+msgid "{name} [{lo}, {hi}] eV"
+msgstr "{name} [{lo}, {hi}] eV"
+
 #: core/calculations/relax.py
 #, python-brace-format
 msgid "{name} final {delta:.1e} Ry"
@@ -1471,10 +2708,25 @@ msgstr "{name} ignored: unknown format version ({version!r})."
 msgid "{name} inválido; usando ajustes padrão."
 msgstr "{name} is invalid; using the default settings."
 
+#: core/calculations/wannier90/figure_sources.py
+#, python-brace-format
+msgid "{name} não é uma entrada do pw.x"
+msgstr "{name} is not a pw.x input"
+
 #: core/analysis/expression.py
 #, python-brace-format
 msgid "{name} recebe um argumento"
 msgstr "{name} takes one argument"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "{name} tem {n} bandas, num_wann = {num_wann}"
+msgstr "{name} has {n} bands, num_wann = {num_wann}"
+
+#: core/calculations/wannier90/quantities.py
+#, python-brace-format
+msgid "{name} — usada"
+msgstr "{name} — used"
 
 #: core/calculations/bands/data.py
 #, python-brace-format
@@ -1518,10 +2770,22 @@ msgid_plural "{n} k-pontos irredutíveis"
 msgstr[0] "{n} irreducible k-point"
 msgstr[1] "{n} irreducible k-points"
 
+#: core/calculations/wannier90/figure_sources.py
+#, python-brace-format
+msgid "{reason}: {figures} não foi gerado"
+msgid_plural "{reason}: {figures} não foram gerados"
+msgstr[0] "{reason}: {figures} was not generated"
+msgstr[1] "{reason}: {figures} were not generated"
+
 #: core/calculations/scf.py
 #, python-brace-format
 msgid "{text} · precisão = {accuracy_ry:.1e} Ry"
 msgstr "{text} · accuracy = {accuracy_ry:.1e} Ry"
+
+#: core/calculations/wannier90/render_kappa.py
+#, python-brace-format
+msgid "{text}, {average} (n = {n}, θ_a = {theta} K, γ = {gamma})"
+msgstr "{text}, {average} (n = {n}, θ_a = {theta} K, γ = {gamma})"
 
 #: core/calculations/bands/params.py
 #, python-brace-format
@@ -1547,9 +2811,130 @@ msgstr[1] "{truncated} incomplete iterations ignored"
 msgid "{value} (não encontrado)"
 msgstr "{value} (not found)"
 
+#: core/calculations/wannier90/other_folders.py
+#, python-brace-format
+msgid "{what} ({name}): {error}"
+msgstr "{what} ({name}): {error}"
+
 #: core/calculations/scf.py
 msgid "|ΔE| entre iterações"
 msgstr "|ΔE| between iterations"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "Átomos da célula da camada"
+msgstr "Atoms of the layer's cell"
+
+#: core/calculations/wannier90/quantities.py
+msgid "Átomos da célula do bulk"
+msgstr "Atoms of the bulk cell"
+
+#: core/calculations/wannier90/window_figures.py
+msgid ""
+"× num estado do Wannier90 sem estado DFT a menos de 50 meV, procurado na janela congelada e em ±2"
+" eV, em cada ponto k do caminho DFT (só nos pontos de alta simetria quando os caminhos diferem ou"
+" falta a pasta de bandas)"
+msgstr ""
+"× on a Wannier90 state with no DFT state within 50 meV, looked for in the frozen window and in ±2"
+" eV, at every k-point of the DFT path (only at the high-symmetry points when the paths differ or "
+"the bands folder is missing)"
+
+#: core/calculations/wannier90/quantities.py
+msgid "δ = (V/átomo)^(1/3)"
+msgstr "δ = (V/atom)^(1/3)"
+
+#: core/calculations/wannier90/quantities.py
+msgid "θ_D impresso pelo thermo_pw"
+msgstr "θ_D printed by thermo_pw"
+
+#: core/calculations/wannier90/params.py core/calculations/wannier90/transport_figures.py
+msgid "κ_L (Slack)"
+msgstr "κ_L (Slack)"
+
+#: core/calculations/wannier90/quantities.py
+#, python-brace-format
+msgid "κ_L a {t} K (W/(m·K))"
+msgstr "κ_L at {t} K (W/(m·K))"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "κ_L da camada 2D (W/(m·K))"
+msgstr "κ_L of the 2D layer (W/(m·K))"
+
+#: core/calculations/wannier90/render_kappa.py
+#, python-brace-format
+msgid "κ_L de Slack da camada 2D (n = {n}, θ_a = {theta} K, γ = {gamma})"
+msgstr "Slack's κ_L of the 2D layer (n = {n}, θ_a = {theta} K, γ = {gamma})"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "κ_L de Slack do bulk"
+msgstr "Slack's κ_L of the bulk"
+
+#: core/calculations/wannier90/quantities_layer.py
+#, python-brace-format
+msgid "κ_L do bulk, {average} (W/(m·K))"
+msgstr "κ_L of the bulk, {average} (W/(m·K))"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "κ_e = K − T·Sᵀσ S (∝ τ)"
+msgstr "κ_e = K − T·Sᵀσ S (∝ τ)"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "κ_e com cancelamento numérico (κ_e ≤ 1e-6·K, inclui negativos): {n} valores mascarados"
+msgstr "κ_e lost to numerical cancellation (κ_e ≤ 1e-6·K, negatives included): {n} values masked"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "μ"
+msgstr "μ"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "μ − E_F"
+msgstr "μ − E_F"
+
+#: core/calculations/wannier90/params.py
+msgid "μ − E_F máx"
+msgstr "μ − E_F max"
+
+#: core/calculations/wannier90/params.py
+msgid "μ − E_F mín"
+msgstr "μ − E_F min"
+
+#: core/analysis/slack.py
+#, python-brace-format
+msgid "ν = {nu} fora de (−1, 2/3): o γ de Slack não é finito"
+msgstr "ν = {nu} outside (−1, 2/3): Slack's γ is not finite"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid "ρ2D (massa da célula / A)"
+msgstr "ρ2D (mass of the cell / A)"
+
+#: core/calculations/wannier90/quantities_layer.py
+msgid ""
+"ρ2D = massa da célula da camada / A; numa folha isotrópica, √(Y2D/(ρ2D(1 − ν2D²))) e "
+"√(Y2D/(2ρ2D(1 + ν2D)))"
+msgstr ""
+"ρ2D = mass of the layer's cell / A; on an isotropic sheet, √(Y2D/(ρ2D(1 − ν2D²))) and "
+"√(Y2D/(2ρ2D(1 + ν2D)))"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "σS"
+msgstr "σS"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "σS (sinal coerente com S)"
+msgstr "σS (sign consistent with S)"
+
+#: core/calculations/wannier90/transport_figures.py
+msgid "σS do BoltzWann, com o sinal coerente com S (∝ τ)"
+msgstr "BoltzWann's σS, with the sign consistent with S (∝ τ)"
+
+#: core/calculations/wannier90/diagnostics.py
+msgid "τ não encontrado no .wpout nem no .win: o padrão do Wannier90"
+msgstr "τ not found in the .wpout nor the .win: Wannier90's default"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "τ usado pelo BoltzWann = {tau} fs (σ, σS, K, κ_e e PF ∝ τ; S e ZT_e não dependem de τ)"
+msgstr "τ used by BoltzWann = {tau} fs (σ, σS, K, κ_e and PF ∝ τ; S and ZT_e do not depend on τ)"
 
 #: core/calculations/pdos/render.py
 msgid "↑ contínua"
@@ -1558,4 +2943,18 @@ msgstr "↑ solid"
 #: core/calculations/pdos/render.py
 msgid "↓ tracejada"
 msgstr "↓ dashed"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid ""
+"∫DOS do BoltzWann = {value} estados/célula (esperado 2·num_wann = {expected}: a DOS inclui o "
+"fator de spin 2)"
+msgstr ""
+"∫DOS of BoltzWann = {value} states/cell (expected 2·num_wann = {expected}: the DOS includes the "
+"spin factor 2)"
+
+#: core/calculations/wannier90/diagnostics.py
+#, python-brace-format
+msgid "∫DOS no gap [{a}, {b}] eV: BoltzWann {bw}; projwfc {qe}"
+msgstr "∫DOS in the gap [{a}, {b}] eV: BoltzWann {bw}; projwfc {qe}"
 

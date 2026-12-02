@@ -9,8 +9,10 @@
 |---|---|---|
 | SCF | `scf_<prefix>.in` + `scf.qsub` | [SCF](scf.md) |
 | Relaxamento | `relax_<prefix>.in` ou `vc-relax_<prefix>.in` + `relax.qsub` | [Relaxamento](relax.md) |
+| Constantes elásticas (thermo_pw) | `thermo_<prefix>.in`, `thermo_control`, `thermo_pw.qsub` + `geracao.md` | [thermo_pw](thermo-pw.md) |
 | Bandas | SCF, `bands.in`, `bands_pp*.in`, `bands.qsub` | [Bandas](bands.md) |
 | PDOS | SCF, NSCF, `projwfc.in`, `pdos.qsub` | [PDOS](pdos.md) |
+| Wannier90 (BoltzWann) | SCF, NSCF, `<seed>.pw2wan.in`, `<seed>.win`, `wannier90.qsub` | [Wannier90](wannier90.md) · [como é feito](../wannier90/create.md) |
 | Carga | SCF + `pp_<nome>_charge.in` | [Carga](charge.md) |
 | Diferença de carga | 3 SCFs + 4 `pp.x` | [Diferença de carga](charge-diff.md) |
 | Slab | `relax_*.in` do slab (ou `vc-relax_*.in`) + `geracao.md` | [Slab](slab.md) |

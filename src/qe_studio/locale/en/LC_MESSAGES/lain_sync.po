@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.1.0\n"
+"Project-Id-Version: Lain: QE Studio 1.2.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-11-17 08:38-0400\n"
-"PO-Revision-Date: 2026-11-17 08:38-0400\n"
+"POT-Creation-Date: 2026-12-02 03:58-0400\n"
+"PO-Revision-Date: 2026-12-02 03:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -35,6 +35,11 @@ msgstr "--version did not answer"
 msgid "A atualizar"
 msgstr "To update"
 
+#: core/remote/terminal.py
+#, python-brace-format
+msgid "A conexão com o cluster terminou com o código {code}. Tecle Enter para fechar."
+msgstr "The connection to the cluster ended with code {code}. Press Enter to close."
+
 #: core/sync/report.py
 msgid "A cópia local é mais recente que a do cluster: nenhuma transferência realizada."
 msgstr "The local copy is newer than the cluster's: no transfer was made."
@@ -43,14 +48,33 @@ msgstr "The local copy is newer than the cluster's: no transfer was made."
 msgid "A lixeira do cluster não recebe envios: para recuperar um item, use o terminal no cluster."
 msgstr "Files are not sent to the cluster's trash: to recover an item, use a terminal on the cluster."
 
+#: core/sync/request.py
+msgid "A pasta Metadados fica neste computador e não é sincronizada."
+msgstr "The Metadados folder stays on this computer and is not synced."
+
 #: core/remote/trash.py
 msgid "A pasta raiz do cluster (paths.remote_root) não vai para a lixeira."
 msgstr "The cluster's root folder (paths.remote_root) does not go to the trash."
+
+#: ui/cluster/run_folder.py
+#, python-brace-format
+msgid "A pasta {folder} está fora do projeto {project}: selecione-o ou “Todos” para abri-la."
+msgstr "Folder {folder} is outside project {project}: select it or “All” to open it."
+
+#: core/remote/history/folders.py
+#, python-brace-format
+msgid "A pasta {folder} não está dentro de paths.remote_root ({root})."
+msgstr "Folder {folder} is not inside paths.remote_root ({root})."
 
 #: core/remote/actions.py
 #, python-brace-format
 msgid "A pasta {folder} não está em paths.remote_root ({root})."
 msgstr "The folder {folder} is not in paths.remote_root ({root})."
+
+#: ui/cluster/run_folder.py
+#, python-brace-format
+msgid "A pasta {folder} não existe mais: aberta {parent}."
+msgstr "Folder {folder} no longer exists: opened {parent}."
 
 #: core/remote/listing.py
 msgid "A pasta é grande demais para conferir a tempo se roda um job nas subpastas."
@@ -61,6 +85,24 @@ msgstr "The folder is too large to check in time whether a job runs in its subfo
 msgid "A submissão falhou: {message}"
 msgstr "The submission failed: {message}"
 
+#: core/sync/report.py
+#, python-brace-format
+msgid "A versão anterior de {name} está em {target}"
+msgstr "The previous version of {name} is in {target}"
+
+#: core/sync/preview.py
+#, python-brace-format
+msgid "A versão do cluster vai para {trash} antes do envio"
+msgstr "The cluster's version goes to {trash} before the upload"
+
+#: ui/cluster/remote_terminal.py
+msgid "Abrir no cluster"
+msgstr "Open on the cluster"
+
+#: ui/cluster/remote_terminal.py
+msgid "Abrir terminal aqui"
+msgstr "Open terminal here"
+
 #: core/sync/_process.py
 msgid "Aguardando confirmação…"
 msgstr "Waiting for confirmation…"
@@ -68,6 +110,10 @@ msgstr "Waiting for confirmation…"
 #: ui/cluster/sync_coordinator.py
 msgid "Aguarde a sincronização em andamento."
 msgstr "Wait for the sync in progress to finish."
+
+#: ui/cluster/run_history.py
+msgid "Aguarde: o status do histórico está sendo atualizado."
+msgstr "Wait: the history status is being refreshed."
 
 #: ui/cluster/job_actions.py
 msgid "Aguarde: uma ação no cluster está em andamento."
@@ -97,6 +143,11 @@ msgstr "Large file: check the disk space before downloading"
 msgid "Arquivos do cluster"
 msgstr "Cluster files"
 
+#: core/sync/request.py
+#, python-brace-format
+msgid "As configurações do projeto ({folder}) ficam neste computador e não são enviadas."
+msgstr "The project's settings ({folder}) stay on this computer and are not uploaded."
+
 #: ui/widgets/cluster/jobs_popup.py
 #, python-brace-format
 msgid "Atualizado às {time}"
@@ -105,6 +156,14 @@ msgstr "Updated at {time}"
 #: ui/widgets/cluster/jobs_popup.py
 msgid "Atualizando…"
 msgstr "Updating…"
+
+#: ui/cluster/run_history.py
+msgid "Atualizar precisa de cluster.jobs_command: é o qstatus que diz se o job ainda está na fila."
+msgstr "Refreshing needs cluster.jobs_command: qstatus tells whether the job is still in the queue."
+
+#: ui/cluster/run_history.py
+msgid "Atualizar status"
+msgstr "Refresh status"
 
 #: core/sync/rsync_errors.py
 msgid "Autenticação recusada pelo cluster (verifique usuário, chave ou senha)."
@@ -157,6 +216,11 @@ msgstr ""
 "Unknown host key. Connect once from the terminal (ssh user@host) to confirm the cluster's "
 "identity."
 
+#: ui/widgets/cluster/jobs_popup.py
+#, python-brace-format
+msgid "Clique para abrir a pasta: {folder}"
+msgstr "Click to open the folder: {folder}"
+
 #: ui/cluster/jobs_controller.py
 #, python-brace-format
 msgid "Clique para informar a senha de {account} (não é salva)."
@@ -191,6 +255,10 @@ msgstr "Comparing modification dates…"
 #: core/sync/controller.py
 msgid "Comparando o conteúdo dos arquivos…"
 msgstr "Comparing file contents…"
+
+#: ui/widgets/cluster/history_panel.py
+msgid "Concluída"
+msgstr "Done"
 
 #: core/sync/rsync_errors.py
 msgid "Conexão interrompida (o cluster encerrou a conexão durante a transferência)."
@@ -249,6 +317,14 @@ msgstr "Copies of remote plots (tmp_remote) stay on this computer and are not up
 msgid "Data local"
 msgstr "Local date"
 
+#: ui/cluster/run_history.py
+msgid "Detalhes…"
+msgstr "Details…"
+
+#: ui/cluster/remote_terminal.py
+msgid "Disponível só no Linux por enquanto."
+msgstr "Available on Linux only for now."
+
 #: ui/cluster/job_cancel.py ui/widgets/cluster/jobs_popup.py
 msgid "Dono"
 msgstr "Owner"
@@ -291,9 +367,12 @@ msgstr "Upload to the cluster: {label}"
 msgid "Enviar {elide_start} ao cluster…"
 msgstr "Upload {elide_start} to cluster…"
 
-#: ui/cluster/job_cancel.py
-msgid "Envio"
-msgstr "Submitted"
+#: core/sync/request.py
+#, python-brace-format
+msgid "Enviar {n} arquivo ao cluster"
+msgid_plural "Enviar {n} arquivos ao cluster"
+msgstr[0] "Send {n} file to the cluster"
+msgstr[1] "Send {n} files to the cluster"
 
 #: ui/widgets/cluster/jobs_popup.py
 msgid "Envio / início"
@@ -306,6 +385,11 @@ msgstr "Upload to cluster"
 #: core/sync/report.py
 msgid "Envio cancelado."
 msgstr "Upload cancelled."
+
+#: ui/widgets/cluster/history_panel.py
+#, python-brace-format
+msgid "Envio: {date}"
+msgstr "Submitted: {date}"
 
 #: core/sync/request.py
 msgid "Escolha uma pasta de cálculo para plotar; a raiz não é copiada."
@@ -322,6 +406,19 @@ msgstr "Choose a calculation folder; the whole root folder is not uploaded."
 #: core/sync/request.py
 msgid "Escolha uma pasta de cálculo; o projeto inteiro não é enviado."
 msgstr "Choose a calculation folder; the whole project is not uploaded."
+
+#: ui/widgets/cluster/history_panel.py
+msgid "Esperando na fila"
+msgstr "Waiting in the queue"
+
+#: ui/cluster/run_history.py
+#, python-brace-format
+msgid "Estado de {job}: {state}."
+msgstr "State of {job}: {state}."
+
+#: ui/widgets/cluster/history_panel.py
+msgid "Executando"
+msgstr "Running"
 
 #: ui/cluster/jobs_controller.py
 #, python-brace-format
@@ -357,6 +454,11 @@ msgstr "Upload failed: {error}"
 msgid "Fila do cluster"
 msgstr "Cluster queue"
 
+#: ui/widgets/cluster/history_panel.py
+#, python-brace-format
+msgid "Fim: {date}"
+msgstr "End: {date}"
+
 #: core/remote/trash.py
 #, python-brace-format
 msgid "Há um job seu em execução em {folder} ({job_id}): cancele-o antes de apagar."
@@ -375,9 +477,19 @@ msgstr "ID"
 msgid "ID de job não suportado: {job_id}."
 msgstr "Unsupported job ID: {job_id}."
 
-#: ui/cluster/job_cancel.py
-msgid "Job"
-msgstr "Job"
+#: ui/widgets/cluster/history_panel.py
+#, python-brace-format
+msgid "ID do job: {job_id}"
+msgstr "Job ID: {job_id}"
+
+#: ui/widgets/cluster/history_panel.py
+msgid "Indefinido"
+msgstr "Undefined"
+
+#: ui/widgets/cluster/history_panel.py
+#, python-brace-format
+msgid "Início: {date}"
+msgstr "Start: {date}"
 
 #: core/remote/job_cancel.py
 #, python-brace-format
@@ -427,6 +539,10 @@ msgstr ""
 "A job of yours is already running in this folder: {name} (job {job_id}). Wait for it to finish or"
 " cancel it before submitting another script."
 
+#: ui/cluster/run_history.py
+msgid "Limpar histórico: apaga as execuções terminadas"
+msgstr "Clear history: deletes the finished runs"
+
 #: core/sync/_process.py
 msgid "Listando arquivos no cluster…"
 msgstr "Listing files on the cluster…"
@@ -455,6 +571,13 @@ msgstr "Cluster mode turned off: the configuration changed."
 msgid "Movendo para trash…"
 msgstr "Moving to trash…"
 
+#: core/sync/push_files.py
+#, python-brace-format
+msgid "Movendo {count} versão do cluster para a lixeira…"
+msgid_plural "Movendo {count} versões do cluster para a lixeira…"
+msgstr[0] "Moving {count} cluster version to the trash…"
+msgstr[1] "Moving {count} cluster versions to the trash…"
+
 #: core/sync/report.py
 msgid "Mudaram localmente (não baixados)"
 msgstr "Changed locally (not downloaded)"
@@ -464,13 +587,26 @@ msgstr "Changed locally (not downloaded)"
 msgid "Na fila ({n})"
 msgstr "Queued ({n})"
 
+#: core/sync/report.py
+msgid "Na lixeira do cluster"
+msgstr "In the cluster's trash"
+
 #: core/sync/preview.py core/sync/report.py
 msgid "Nada a enviar."
 msgstr "Nothing to upload."
 
+#: ui/cluster/run_history.py
+msgid "Nada a limpar: só há execuções na fila ou em execução."
+msgstr "Nothing to clear: only runs waiting in the queue or running."
+
 #: core/sync/preview.py
 msgid "Nada a transferir."
 msgstr "Nothing to transfer."
+
+#: core/sync/report.py
+#, python-brace-format
+msgid "Nada foi enviado: {error}"
+msgstr "Nothing was uploaded: {error}"
 
 #: ui/cluster/remote_trash.py
 #, python-brace-format
@@ -518,6 +654,14 @@ msgstr ""
 "No job of yours is running in this folder: no <name>.o<id> file matches a running job in qstatus."
 " A waiting job is cancelled from the cluster queue, on the top bar."
 
+#: core/remote/terminal.py
+msgid "Nenhum terminal encontrado: defina cluster.terminal no config.yaml (por exemplo, \"konsole -e\")."
+msgstr "No terminal found: set cluster.terminal in config.yaml (for example, \"konsole -e\")."
+
+#: ui/widgets/cluster/history_panel.py
+msgid "Nenhuma simulação submetida pelo Lain ainda."
+msgstr "No simulation submitted by Lain yet."
+
 #: core/remote/actions.py
 #, python-brace-format
 msgid "Nome não suportado para um comando no cluster: {name} (use letras, números, '.', '_', '+' e '-')."
@@ -528,6 +672,11 @@ msgstr ""
 #: core/sync/preview.py
 msgid "Novos"
 msgstr "New"
+
+#: ui/cluster/remote_terminal.py
+#, python-brace-format
+msgid "Não foi possível abrir o terminal: {program}."
+msgstr "Could not open the terminal: {program}."
 
 #: core/remote/job_cancel.py
 #, python-brace-format
@@ -572,9 +721,10 @@ msgstr ""
 msgid "Não lidos (ficaram de fora)"
 msgstr "Not read (left out)"
 
-#: ui/cluster/job_cancel.py ui/widgets/cluster/jobs_popup.py
-msgid "Núcleos"
-msgstr "Cores"
+#: ui/widgets/cluster/history_panel.py
+#, python-brace-format
+msgid "Núcleos: {cores}"
+msgstr "Cores: {cores}"
 
 #: ui/cluster/job_cancel.py
 #, python-brace-format
@@ -599,6 +749,16 @@ msgstr "The command {command} was not found on the cluster ({setting})."
 #, python-brace-format
 msgid "O comando {command} não foi encontrado no cluster."
 msgstr "The command {command} was not found on the cluster."
+
+#: ui/cluster/run_history.py
+#, python-brace-format
+msgid "O histórico de execuções está desligado: {reason}"
+msgstr "The run history is off: {reason}"
+
+#: ui/cluster/job_actions.py
+#, python-brace-format
+msgid "O histórico de execuções não pôde ser gravado ({error})."
+msgstr "The run history could not be written ({error})."
 
 #: core/remote/trash.py
 #, python-brace-format
@@ -637,11 +797,13 @@ msgstr ""
 #: core/remote/job_cancel.py
 #, python-brace-format
 msgid ""
-"O job {job_id} começou a rodar: o qdel não é usado em jobs em execução. Cancele pela pasta dele, "
-"no modo cluster (Cancelar simulação…)."
+"O job {job_id} começou a rodar: o qdel não é usado em jobs em execução. Cancele pelo botão dele "
+"na fila do cluster, quando o Lain o submeteu, ou pela pasta dele no modo cluster (Cancelar "
+"simulação…)."
 msgstr ""
-"Job {job_id} has started running: qdel is not used on running jobs. Cancel it from its folder, in"
-" the cluster mode (Cancel simulation…)."
+"Job {job_id} has started running: qdel is not used on running jobs. Cancel it with its button in "
+"the cluster queue, when Lain submitted it, or from its folder in the cluster mode (Cancel "
+"simulation…)."
 
 #: core/remote/job_cancel.py
 #, python-brace-format
@@ -672,6 +834,19 @@ msgstr "The log of submitted jobs could not be written ({error})."
 #, python-brace-format
 msgid "O script {script} não foi encontrado na pasta, ou passa de 1 MB."
 msgstr "The script {script} was not found in the folder, or is over 1 MB."
+
+#: ui/widgets/cluster/jobs_popup.py
+msgid "Para parar este job, abra a pasta dele no modo cluster e use Cancelar simulação…"
+msgstr "To stop this job, open its folder in the cluster mode and use Cancel simulation…"
+
+#: ui/widgets/cluster/jobs_popup.py
+#, python-brace-format
+msgid "Parar o job {job_id}: arquivo de parada do pw.x na pasta {folder}"
+msgstr "Stop job {job_id}: pw.x stop file in the folder {folder}"
+
+#: ui/widgets/cluster/jobs_popup.py
+msgid "Pasta desconhecida: este job não foi submetido pelo Lain (ou saiu do histórico)."
+msgstr "Unknown folder: this job was not submitted by Lain (or left the history)."
 
 #: core/sync/report.py
 msgid "Pasta já sincronizada: nada a transferir."
@@ -710,14 +885,30 @@ msgstr ""
 msgid "Rede indisponível."
 msgstr "Network unavailable."
 
+#: ui/cluster/run_history.py
+msgid "Remover do histórico"
+msgstr "Remove from history"
+
 #: core/remote/cluster_jobs.py
 #, python-brace-format
 msgid "Saída de {command} não reconhecida."
 msgstr "Output of {command} not recognized."
 
+#: core/sync/request.py
+msgid "Selecione arquivos de uma pasta só para enviar."
+msgstr "Select files of a single folder to upload."
+
 #: core/remote/trash.py
 msgid "Selecione itens de uma pasta só para apagar."
 msgstr "Select items of a single folder to delete."
+
+#: core/sync/request.py
+msgid "Selecione só arquivos; uma pasta se envia pelo menu dela."
+msgstr "Select files only; a folder is uploaded from its own menu."
+
+#: core/sync/request.py
+msgid "Selecione um arquivo para enviar."
+msgstr "Select a file to upload."
 
 #: core/remote/trash.py
 msgid "Selecione um item para apagar."
@@ -805,9 +996,22 @@ msgstr "Submit…"
 msgid "Submissão desligada: cluster.submit_command está vazio no config.yaml."
 msgstr "Submission turned off: cluster.submit_command is empty in config.yaml."
 
+#: core/sync/push_files.py
+msgid "Substituir arquivos precisa de cluster.jobs_command: é o qstatus que diz se um job usa a pasta."
+msgstr "Replacing files needs cluster.jobs_command: qstatus is what tells whether a job uses the folder."
+
+#: core/sync/preview.py
+msgid "Substituir no cluster"
+msgstr "Replace on the cluster"
+
 #: ui/widgets/cluster/jobs_popup.py ui/widgets/cluster/remote_panels.py
 msgid "Tentar de novo"
 msgstr "Try again"
+
+#: core/remote/terminal.py
+#, python-brace-format
+msgid "Terminal não encontrado: {program}."
+msgstr "Terminal not found: {program}."
 
 #: core/sync/_process.py
 #, python-brace-format
@@ -920,6 +1124,10 @@ msgstr "will be replaced"
 msgid "tudo"
 msgstr "everything"
 
+#: core/sync/preview.py
+msgid "vai para a lixeira"
+msgstr "goes to the trash"
+
 #: core/remote/cluster_jobs.py
 #, python-brace-format
 msgid "{command} não conseguiu ler a fila: {cause}"
@@ -939,6 +1147,11 @@ msgstr "{count} to update ({human_size})"
 #, python-brace-format
 msgid "{count} a substituir ({human_size})"
 msgstr "{count} to replace ({human_size})"
+
+#: core/sync/preview.py
+#, python-brace-format
+msgid "{count} a substituir no cluster ({size})"
+msgstr "{count} to replace on the cluster ({size})"
 
 #: core/sync/preview.py
 #, python-brace-format
@@ -974,6 +1187,13 @@ msgid "{count} arquivo enviado."
 msgid_plural "{count} arquivos enviados."
 msgstr[0] "{count} file uploaded."
 msgstr[1] "{count} files uploaded."
+
+#: core/sync/report.py
+#, python-brace-format
+msgid "{count} arquivo enviado;"
+msgid_plural "{count} arquivos enviados;"
+msgstr[0] "{count} file uploaded;"
+msgstr[1] "{count} files uploaded;"
 
 #: core/sync/preview.py
 #, python-brace-format
@@ -1038,6 +1258,13 @@ msgid_plural "{count} mais recentes no computador (não serão alterados)"
 msgstr[0] "{count} newer on this computer (will not be changed)"
 msgstr[1] "{count} newer on this computer (will not be changed)"
 
+#: core/sync/report.py
+#, python-brace-format
+msgid "{count} versão anterior na lixeira do cluster."
+msgid_plural "{count} versões anteriores na lixeira do cluster."
+msgstr[0] "{count} previous version in the cluster's trash."
+msgstr[1] "{count} previous versions in the cluster's trash."
+
 #: core/sync/_process.py
 #, python-brace-format
 msgid "{done}/{total} arquivo"
@@ -1078,6 +1305,13 @@ msgid "{n} item movido para trash"
 msgid_plural "{n} itens movidos para trash"
 msgstr[0] "{n} item moved to trash"
 msgstr[1] "{n} items moved to trash"
+
+#: ui/cluster/run_history.py
+#, python-brace-format
+msgid "{n} registro removido do histórico."
+msgid_plural "{n} registros removidos do histórico."
+msgstr[0] "{n} record removed from the history."
+msgstr[1] "{n} records removed from the history."
 
 #: core/sync/request.py
 #, python-brace-format

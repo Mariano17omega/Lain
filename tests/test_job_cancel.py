@@ -208,8 +208,9 @@ def test_an_id_that_is_not_a_number_is_never_sent():
             EMPTY.replace(
                 "jobs:\n", f"jobs:\n  25000 16 Queued-0 {USER} 10/24/2026 10:30:00 q\n", 1
             ),
-            "O job 25000 começou a rodar: o qdel não é usado em jobs em execução. Cancele pela "
-            "pasta dele, no modo cluster (Cancelar simulação…).",
+            "O job 25000 começou a rodar: o qdel não é usado em jobs em execução. Cancele pelo "
+            "botão dele na fila do cluster, quando o Lain o submeteu, ou pela pasta dele no modo "
+            "cluster (Cancelar simulação…).",
         ),
         (EMPTY, "O job 25000 não está mais na fila: nada foi feito."),
         (

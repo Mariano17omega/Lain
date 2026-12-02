@@ -42,6 +42,8 @@ Em ordem, o primeiro que existir:
 | `jobs_rotate_seconds` | `5` | Tempo de cada job seu na barra. |
 | `submit_command` | `qsub` | Programa de "Submeter…". Vazio desliga o item. |
 | `delete_command` | `qdel` | Botão de cancelar job **em espera**. Vazio desliga. |
+| `terminal` | `""` | Terminal local de "Abrir terminal aqui", com a opção que executa um comando (`konsole -e`, `gnome-terminal --`, `xterm -e`). Vazio: o primeiro encontrado. |
+| `editor_command` | `nano` | Editor de "Abrir no cluster", que roda no cluster (no `PATH` de um ssh interativo). Vazio desliga o item. |
 | `multiplex` | `true` | Uma conexão ssh compartilhada (`ControlMaster`). |
 
 !!! tip "PATH do ssh não interativo"
@@ -63,7 +65,8 @@ Em ordem, o primeiro que existir:
 
 `energy_min`/`energy_max` (janela de energia, eV), `shift_to_fermi`, e `export.formats` (`png`, `svg`, `pdf`) e
 `export.dpi` (72–2400; 300 ou 600 na prática). O **visual** de um gráfico novo vem dos
-[estilos de gráfico](plots/index.md#estilos), não daqui.
+[estilos de gráfico](plots/index.md#estilos), não daqui. `ask_figures` (padrão `false`): num cálculo com várias
+figuras ([Wannier90](plots/wannier90.md)), `false` abre todas de uma vez e `true` pergunta quais abrir.
 
 ## `ui`
 

@@ -15,7 +15,7 @@ from conftest import FIXTURES
 
 ITEM = "Visualização 3D"
 XCRYSDEN = "Abrir com XCrysDen"  # spec 45: next to it, disabled without paths.xcrysden_path
-MENU = ["Abrir local de origem", "Abrir com", "Copiar", "Renomear"]
+MENU = ["Abrir local de origem", "Abrir com", "Enviar ao cluster", "Copiar", "Renomear"]
 
 
 @pytest.fixture

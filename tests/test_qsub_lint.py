@@ -29,6 +29,8 @@ def generated_scripts():
         scf, values = al(), {}
         if calc_type.id == "bandas":
             values = {"kpath": AL_PATH}
+        elif calc_type.id == "wannier90":  # spec 111: the two fields with no default
+            values = {"kpath": AL_PATH, "num_wann": 4}
         elif calc_type.id == "charge_diff":
             scf, values = from_text(SMALL), {"atoms": (5, 6)}
         elif calc_type.id == "adsorption":  # a surface and a molecule (spec 42)
@@ -49,7 +51,7 @@ def test_the_reference_scripts_have_no_problem():
 
 def test_every_generated_script_has_no_problem():
     scripts = dict(generated_scripts())
-    assert len(scripts) == len(REGISTRY) == 10
+    assert len(scripts) == len(REGISTRY) == 12
     for type_id, text in scripts.items():
         assert lint_script(text) == [], type_id
 

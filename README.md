@@ -36,18 +36,32 @@ flowchart LR
 
 ## Features
 
-- **Detection by content**: bands, PDOS, relax / vc-relax and SCF runs are recognised from what the files contain,
-  never from their names. A missing SCF is looked up in sibling `*scf*` folders; anything else can be mapped by hand.
+- **Detection by content**: bands, PDOS, relax / vc-relax and SCF runs, and thermo_pw and Wannier90 folders, are
+  recognised from what the files contain, never from their names. A missing SCF is looked up in sibling `*scf*`
+  folders; anything else can be mapped by hand.
 - **Publication plots**: band structure, PDOS, bands + DOS, relax progress and SCF convergence; spin-polarized runs,
   gap readout in the legend, reusable plot styles, a tuning panel, PNG / SVG / PDF export and a CSV of the data.
-- **Create calculation**: SCF, Relaxation (relax or vc-relax), Bands, PDOS, Charge, Charge difference, Slab,
-  Supercell, Molecule on surface and Adsorption energy, each with the matching `.qsub`. Standard and Advanced modes,
-  live 3D preview.
-- **Cluster over ssh**: previewed pull and push with `rsync`; a cluster mode that lists, plots, submits, cancels and
-  moves to a trash straight on the cluster; your queue on the top bar. Key or password login over one shared
-  connection.
+  A Wannier90 + BoltzWann folder opens eleven figures at once (DFT × Wannier90 bands, DOS, Seebeck, σ, σS, K, κ_e,
+  power factor, ZT_e, Slack κ_L and total ZT), reading the bands, PDOS and thermo_pw folders from its
+  `fingerprint.md` or asking for them once, with a surface correction by the bulk's volume for slabs; the panel's
+  "Tipo de gráfico" picks one figure or all of them, and `plot.ask_figures: true` asks which to open.
+- **Create calculation**: SCF, Relaxation (relax or vc-relax), Elastic constants (thermo_pw, with an `ibrav = 0`
+  SCF converted to the `ibrav` of its lattice), Bands, PDOS, Wannier90 (BoltzWann: SCF, NSCF on the full mesh,
+  `pw2wannier90.x`, the `.win` with its energy windows from the gap edges, `num_wann` from a PDOS folder and the
+  band path of a bands folder, random or SCDM initial projections with SCDM's μ and σ from the PDOS run when
+  Vitale's rule holds, `wannier90.x` until it converges and `postw90.x`; the folders go into `fingerprint.md` for
+  the plots),
+  Charge, Charge difference, Slab, Supercell, Molecule on surface and Adsorption energy, each with the matching
+  `.qsub`. Standard and Advanced modes, live 3D preview.
+- **Cluster over ssh**: previewed pull and push with `rsync`; a cluster mode that lists, plots, submits, cancels,
+  moves to a trash and opens a terminal or an editor straight on the cluster; your queue on the top bar (a job
+  Lain submitted opens its folder from there, and a running one stops with one button), and a history of the jobs
+  Lain submitted (waiting, running, done or failed, with their dates) in `Metadados/`, listed in
+  the sidebar's "History" panel: a click opens the run's folder. Key or password login over one shared connection.
 - **Viewers**: QE inputs with writing checks, side-by-side comparison and a chip strip of key parameters; one-click
-  output summary (state, times, energies, gap, forces); a 3D structure viewer with distance and angle measures.
+  output summary (state, times, energies, gap, forces; for thermo_pw, elastic constants, moduli, sound velocities
+  and Debye temperature, saved to Markdown from the context menu); a 3D structure viewer with distance and angle
+  measures.
 - **Comfortable to live in**: dark / light / system themes, font scale, command palette (`Ctrl+K`), favorites,
   history, Portuguese and English interface.
 
@@ -152,7 +166,7 @@ More in the [installation guide](https://mariano17omega.github.io/Lain/en/instal
 
 ## First steps
 
-1. Pick a simulation folder in the tree; the badges (`BANDS`, `PDOS`, `RELAX`, `SCF`) show what was detected.
+1. Pick a simulation folder in the tree; the badges (`BANDS`, `PDOS`, `RELAX`, `SCF`, `TPW`, `W90`…) show what was detected.
 2. Click **Plot** (or `Ctrl+G`), tune the figure and **Exportar** (`Ctrl+E`) into the folder's `plots/`.
 3. Use **Criar cálculo** to write the next input and `.qsub`, **Enviar ao cluster** to upload them, then the cluster
    mode to submit and **Sincronizar** to bring results back.
@@ -196,6 +210,8 @@ The sources are in [`docs/`](docs/). To read them locally: `uv sync --group docs
 - Unknown ssh host keys are always refused; passwords reach ssh only through `SSH_ASKPASS`, never a command line or
   the log.
 - Pull and push always show a preview first; push only adds files and never overwrites or deletes on the cluster.
+  Sending a single file (or a few files of one folder) that differs from the cluster's first moves the cluster's
+  version into its `trash/`, after the preview and the same job checks as "Apagar…".
 - Lain never deletes on the cluster: "Apagar…" moves items into a `trash/` folder. Cluster commands run only after you
   confirm them, and only for jobs it can identify as yours.
 - Your files are never overwritten without asking; data files are written atomically.

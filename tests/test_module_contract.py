@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from matplotlib.figure import Figure
 from PyQt6.QtGui import QImage, QPainter
+from PyQt6.QtWidgets import QPushButton
 
 from qe_studio.core.calculations import REGISTRY, describe_plottable, module_for_file
 from qe_studio.core.calculations.base import (
@@ -20,6 +21,7 @@ from qe_studio.core.calculations.base import (
 from qe_studio.core.calculations.params import (
     COMMON_FIELDS,
     CommonParams,
+    PanelAction,
     ParamField,
     RenderInfo,
     SectionDef,
@@ -27,18 +29,19 @@ from qe_studio.core.calculations.params import (
     ordered_sections,
 )
 from qe_studio.core.config import AppConfig
-from qe_studio.core.detection import detect_folder, plottable_modules
+from qe_studio.core.detection import detect_folder, manual_result, plottable_modules
+from qe_studio.core.files.unique_names import write_new
 from qe_studio.core.plotting.draw import finish, new_axes
 from qe_studio.core.plotting.export import export_figure
 from qe_studio.core.plotting.plot_file import apply_stored, read_plot_file, write_plot_file
 from qe_studio.core.plotting.session import PlotSession, build_session
 from qe_studio.core.project.compounds import AtomChoices, Compound, CompoundStore
 from qe_studio.core.qe.structure import Site
-from qe_studio.core.sniff import SniffCache, sniff
+from qe_studio.core.sniff import FileKind, SniffCache, sniff
 from qe_studio.ui.dialogs.atoms import AtomsAnswer
 from qe_studio.ui.theme.manager import ThemeManager
 from qe_studio.ui.widgets.painting import paint_badge
-from qe_studio.ui.widgets.plot.param_widgets import Section
+from qe_studio.ui.widgets.plot.param_widgets import Section, action_button
 from qe_studio.ui.widgets.plot.plot_view import PlotView
 
 UI_DIR = Path(__file__).parent.parent / "src" / "qe_studio" / "ui"
@@ -67,6 +70,9 @@ class DummyModule(CalculationModule[DummyData, DummyParams]):
     badge = "DUMMY"
     display_name = "Cálculo de teste"
     plottable = True
+    excluded_by = frozenset({FileKind.THERMO_IN})
+    figures = ()  # plotted itself, not through figures of other kinds (spec 114)
+    sources_label = ""  # reads no other folder: no "Pastas…" button
     view_fields = ("ymin", "ymax")
     sections = ((SectionDef("test", "Teste"), None),)
     roles = (
@@ -97,8 +103,21 @@ class DummyModule(CalculationModule[DummyData, DummyParams]):
             ParamField("ymin", "y mín", "test", "float", optional=True, minimum=-1e6),
             ParamField("ymax", "y máx", "test", "float", optional=True, minimum=-1e6),
             ParamField("pick", "Pontos", "test", "atoms"),
+            # A button, not a parameter (spec 122): ``run_action`` writes a file in ``plots/``.
+            ParamField(
+                "note",
+                "Salvar nota",
+                "test",
+                "action",
+                action=PanelAction("Nota salva em {path}", "Sem nota: {error}"),
+            ),
             *COMMON_FIELDS,
         ]
+
+    def run_action(self, name: str, dataset: DummyData, params: DummyParams, folder: Path) -> Path:
+        assert name == "note"
+        (folder / "plots").mkdir(exist_ok=True)
+        return write_new(folder / "plots" / "nota.txt", f"{params.color}\n", first=2)
 
     def atoms_of(self, dataset: DummyData) -> AtomChoices:
         sites = tuple(Site(i, "X", float(i), 0.0, 0.0) for i in range(1, len(dataset.values) + 1))
@@ -139,6 +158,14 @@ def dummy_folder(tmp_path) -> Path:
 def detect_dummy(folder: Path) -> DetectionResult:
     (result,) = detect_folder(folder, sniff=SniffCache().sniff, modules=(DUMMY,))
     return result
+
+
+def test_a_module_is_not_detected_next_to_a_kind_it_excludes(dummy_folder):
+    detect_dummy(dummy_folder)
+    (dummy_folder / "thermo_control").write_text("&INPUT_THERMO\n what = 'scf'\n/\n")
+    assert detect_folder(dummy_folder, sniff=SniffCache().sniff, modules=(DUMMY,)) == []
+    forced = {"data": [dummy_folder / "a.dummy"]}
+    assert manual_result(DUMMY, dummy_folder, forced, SniffCache().sniff).complete
 
 
 def test_dummy_is_detected_loaded_plotted_saved_and_exported(dummy_folder):
@@ -199,6 +226,39 @@ def test_dummy_flows_through_the_window(qtbot, main_window, dummy_folder):
         "dummy_sim-dummy.svg",
         "dummy_sim-dummy.pdf",
     ]
+
+
+def test_a_panel_button_runs_the_modules_action(qtbot, main_window, dummy_folder):
+    """Spec 122: a field of kind "action" is a button of its section; the module writes in a worker
+    and the status bar says the field's message with the path."""
+    window = main_window
+    result = detect_dummy(dummy_folder)
+    window.plot_workflow.show_loaded(result, DUMMY.load_cached(result, sniff), (None, []))
+    button = next(
+        b
+        for b in window.params.body.findChildren(QPushButton)
+        if b.accessibleName() == "Salvar nota"
+    )
+    assert button.isEnabled()
+    for name in ("nota.txt", "nota_2.txt"):
+        with qtbot.waitSignal(window.panel_actions.finished, timeout=10_000) as blocker:
+            button.click()
+        assert blocker.args[0] == dummy_folder / "plots" / name
+        assert window.status.message.text() == f"Nota salva em {dummy_folder / 'plots' / name}"
+    assert (dummy_folder / "plots" / "nota.txt").read_text() == "#ff0000\n"
+
+
+def test_an_action_that_cannot_run_is_off_with_the_reason(qtbot):
+    field = ParamField(
+        "note", "Salvar nota", "test", "action", action=PanelAction("a", "b", "Sem dados")
+    )
+    button = action_button(field)
+    qtbot.addWidget(button)
+    assert not button.isEnabled() and button.toolTip() == "Sem dados"
+    assert button.accessibleName() == "Salvar nota"
+    on = action_button(dataclasses.replace(field, action=PanelAction("a", "b"), tooltip="Grava"))
+    qtbot.addWidget(on)
+    assert on.isEnabled() and on.toolTip() == "Grava"
 
 
 def test_no_file_of_the_ui_knows_the_dummy_module():
@@ -287,10 +347,16 @@ def test_base_hooks_have_neutral_defaults(dummy_folder):
     assert params == DummyParams()
     # Spec 23: its parameters live in a .plot, it can be a grid cell, its axes are its own.
     assert DUMMY.plot_file and DUMMY.grid_cell
+    # Spec 122: a module without a button of kind "action" is never asked to run one.
+    bands = next(m for m in REGISTRY if m.kind == "bands")
+    with pytest.raises(NotImplementedError):
+        bands.run_action("note", None, params, dataset.folder)
     assert DUMMY.axes_routes(Figure(), dataset) is None
     assert (
         not DUMMY.render_in_worker
     )  # spec 27-8: only a figure too slow for the GUI thread is drawn off it
+    # Spec 114: a module is its own plot and reads no other folder unless it says so.
+    assert CalculationModule.figures == () and CalculationModule.sources_label == ""
 
 
 def test_a_named_figure_keys_its_tab_by_name_and_shows_its_parts(dummy_folder, tmp_path):

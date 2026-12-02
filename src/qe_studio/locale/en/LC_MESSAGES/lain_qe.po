@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.1.0\n"
+"Project-Id-Version: Lain: QE Studio 1.2.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-11-17 08:38-0400\n"
-"PO-Revision-Date: 2026-11-17 08:38-0400\n"
+"POT-Creation-Date: 2026-12-02 03:58-0400\n"
+"PO-Revision-Date: 2026-12-02 03:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -58,6 +58,11 @@ msgstr "'/' without an open namelist"
 msgid "A deve ser positivo"
 msgstr "A must be positive"
 
+#: core/qe/wannier90/sources.py
+#, python-brace-format
+msgid "A pasta {caminho} do fingerprint.md não existe mais"
+msgstr "The folder {caminho} of fingerprint.md no longer exists"
+
 #: core/qe/scf_from_relax.py
 msgid "A saída não traz a célula final (CELL_PARAMETERS) do vc-relax"
 msgstr "The output has no final cell (CELL_PARAMETERS) from the vc-relax"
@@ -100,9 +105,29 @@ msgstr "Card {name} repeated: pw.x stops the calculation"
 msgid "Cargas de Löwdin"
 msgstr "Löwdin charges"
 
+#: core/qe/summary/thermo.py
+msgid "Cisalhamento G"
+msgstr "Shear G"
+
+#: core/qe/summary/thermo.py
+msgid "Cisalhamento V_G"
+msgstr "Shear V_G"
+
+#: core/qe/summary/thermo.py
+msgid "Compliâncias"
+msgstr "Compliances"
+
+#: core/qe/summary/thermo.py
+msgid "Compressional V_P"
+msgstr "Compressional V_P"
+
 #: core/qe/summary/build.py
 msgid "Concluído"
 msgstr "Finished"
+
+#: core/qe/summary/thermo.py
+msgid "Constantes elásticas"
+msgstr "Elastic constants"
 
 #: core/qe/summary/build.py
 #, python-brace-format
@@ -124,6 +149,11 @@ msgstr "Charge density cutoff"
 msgid "Cutoff da função de onda"
 msgstr "Wavefunction cutoff"
 
+#: core/qe/summary/thermo.py
+#, python-brace-format
+msgid "Cv {cv} · entropia {entropy} J/(K·N·mol)"
+msgstr "Cv {cv} · entropy {entropy} J/(K·N·mol)"
+
 #: core/qe/scf_from_relax.py
 msgid ""
 "Cálculo vc-relax: a célula foi escrita com ibrav = 0; o pw.x detecta a simetria pela tolerância "
@@ -135,6 +165,10 @@ msgstr ""
 #: core/qe/summary/scan.py
 msgid "DFT-D3 (3 corpos)"
 msgstr "DFT-D3 (3-body)"
+
+#: core/qe/summary/thermo.py
+msgid "Debye"
+msgstr "Debye"
 
 #: core/qe/summary/build.py
 msgid "Divisão R & G (proc/nbgrp/npool/nimage)"
@@ -170,6 +204,10 @@ msgstr "Fermi energy"
 #: core/qe/summary/build.py
 msgid "Energia de Fermi (↑ / ↓)"
 msgstr "Fermi energy (↑ / ↓)"
+
+#: core/qe/summary/thermo.py
+msgid "Energia de ponto zero"
+msgstr "Zero-point energy"
 
 #: core/qe/summary/build.py
 msgid "Energia final (BFGS)"
@@ -239,6 +277,10 @@ msgstr "Relax input not found in the folder"
 msgid "Input não pôde ser lido: {exc}"
 msgstr "The input could not be read: {exc}"
 
+#: core/qe/summary/thermo.py
+msgid "Instabilidade"
+msgstr "Instability"
+
 #: core/qe/input_semantics.py
 #, python-brace-format
 msgid ""
@@ -247,6 +289,10 @@ msgid ""
 msgstr ""
 "K_POINTS has 1 point along {axis}, which has no vacuum and measures {length} Å: the sampling is "
 "sparse in that direction"
+
+#: core/qe/summary/thermo.py
+msgid "Longitudinal L"
+msgstr "Longitudinal L"
 
 #: core/qe/summary/build.py
 msgid "Magnetização absoluta"
@@ -263,6 +309,10 @@ msgstr "Available memory"
 #: core/qe/summary/build.py
 msgid "Mensagens"
 msgstr "Messages"
+
+#: core/qe/summary/thermo.py
+msgid "Módulos elásticos (Voigt / Reuss / Hill)"
+msgstr "Elastic moduli (Voigt / Reuss / Hill)"
 
 #: core/qe/input_lint.py
 #, python-brace-format
@@ -298,6 +348,11 @@ msgstr "Nodes"
 msgid "Número inválido"
 msgstr "Invalid number"
 
+#: core/qe/wannier90/win.py
+#, python-brace-format
+msgid "O .win não tem o bloco {name}"
+msgstr "The .win has no {name} block"
+
 #: core/qe/input_lint.py
 #, python-brace-format
 msgid "O QE só ignora '#' na coluna 1: em {card} ele conta como campo e o pw.x para; comente com '!'"
@@ -311,6 +366,24 @@ msgid ""
 msgstr ""
 "The SCF uses the same prefix ({prefix}) and outdir as the relax: running it rewrites {save} and "
 "prevents restarting the relax. Change the prefix or the outdir before running it."
+
+#: core/qe/wannier90/sources.py
+#, python-brace-format
+msgid "O arquivo {caminho} do fingerprint.md não existe mais"
+msgstr "The file {caminho} of fingerprint.md no longer exists"
+
+#: core/qe/wannier90/win.py
+msgid "O bloco kpoints do .win é ilegível"
+msgstr "The kpoints block of the .win is unreadable"
+
+#: core/qe/wannier90/win.py
+msgid "O bloco unit_cell_cart do .win é ilegível"
+msgstr "The unit_cell_cart block of the .win is unreadable"
+
+#: core/qe/wannier90/win.py
+#, python-brace-format
+msgid "O bloco {name} do .win é ilegível"
+msgstr "The {name} block of the .win is unreadable"
 
 #: core/qe/scf_from_relax.py
 msgid "O input"
@@ -350,6 +423,14 @@ msgstr "Unmatched closing parenthesis"
 msgid "Passos BFGS"
 msgstr "BFGS steps"
 
+#: core/qe/wannier90/sources.py
+msgid "Pasta do thermo_pw (camada 2D)"
+msgstr "thermo_pw folder (2D layer)"
+
+#: core/qe/summary/thermo.py
+msgid "Poisson ν"
+msgstr "Poisson ν"
+
 #: core/qe/summary/projections.py
 msgid "Polarização (↑−↓)"
 msgstr "Polarization (↑−↓)"
@@ -364,6 +445,10 @@ msgstr ""
 #: core/qe/summary/build.py
 msgid "Pressão"
 msgstr "Pressure"
+
+#: core/qe/summary/thermo.py
+msgid "Pressão estimada"
+msgstr "Estimated pressure"
 
 #: core/qe/summary/build.py
 msgid "Processos MPI"
@@ -395,6 +480,10 @@ msgstr ""
 "US/PAW pseudopotential ({file}) without ecutrho: the default is 4 × ecutwfc = {rho} Ry; it "
 "usually needs 8 to 12 ×; check the cutoff suggested in the UPF"
 
+#: core/qe/summary/thermo.py
+msgid "Pugh G/B"
+msgstr "Pugh G/B"
+
 #: core/qe/summary/build.py
 msgid "RAM máx. estimada por processo"
 msgstr "Estimated max RAM per process"
@@ -406,6 +495,11 @@ msgstr "Estimated total RAM"
 #: core/qe/summary/build.py
 msgid "Resultados"
 msgstr "Results"
+
+#: core/qe/summary/markdown.py
+#, python-brace-format
+msgid "Resumo de {name}"
+msgstr "Summary of {name}"
 
 #: core/qe/pw_output.py
 msgid "SCF não convergiu"
@@ -419,9 +513,22 @@ msgstr "No convergence recorded"
 msgid "Serial"
 msgstr "Serial"
 
+#: core/qe/wannier90/win.py
+#, python-brace-format
+msgid "Sinal de menos Unicode (−) no .win, linhas {n}"
+msgstr "Unicode minus sign (−) in the .win, lines {n}"
+
 #: core/qe/summary/build.py
 msgid "Sistema"
 msgstr "System"
+
+#: core/qe/summary/thermo.py
+msgid "Temperatura de Debye"
+msgstr "Debye temperature"
+
+#: core/qe/summary/thermo.py
+msgid "Temperatura de Debye aproximada"
+msgstr "Approximate Debye temperature"
 
 #: core/qe/summary/build.py
 msgid "Tempo (CPU)"
@@ -452,6 +559,14 @@ msgstr "Missing value for {name}"
 msgid "Valor lógico inválido: use .true. ou .false."
 msgstr "Invalid logical value: use .true. or .false."
 
+#: core/qe/summary/thermo.py
+msgid "Velocidade média do som"
+msgstr "Average sound velocity"
+
+#: core/qe/summary/thermo.py
+msgid "Velocidades do som (Hill)"
+msgstr "Sound velocities (Hill)"
+
 #: core/qe/summary/build.py
 msgid "Volume (inicial → final)"
 msgstr "Volume (initial → final)"
@@ -459,6 +574,18 @@ msgstr "Volume (initial → final)"
 #: core/qe/summary/build.py
 msgid "Volume da célula"
 msgstr "Cell volume"
+
+#: core/qe/summary/thermo.py
+msgid "Volumétrica V_B"
+msgstr "Bulk V_B"
+
+#: core/qe/summary/thermo.py
+msgid "Volumétrico B"
+msgstr "Bulk B"
+
+#: core/qe/summary/thermo.py
+msgid "Young E"
+msgstr "Young E"
 
 #: core/qe/cell_card.py
 msgid "a célula"
@@ -507,6 +634,10 @@ msgstr "calculation = '{calc}' needs the &IONS namelist: pw.x stops"
 #, python-brace-format
 msgid "colunas não reconhecidas em {name}"
 msgstr "unrecognized columns in {name}"
+
+#: core/qe/summary/thermo.py
+msgid "congelados"
+msgstr "frozen"
 
 #: core/qe/lattice.py
 msgid "conjunto de celldm"
@@ -652,6 +783,10 @@ msgstr "QE default"
 msgid "pdos_tot ausente: total = soma das projeções"
 msgstr "pdos_tot missing: total = sum of the projections"
 
+#: core/qe/summary/thermo.py
+msgid "relaxados"
+msgstr "relaxed"
+
 #: core/qe/summary/build.py
 msgid "spin-órbita"
 msgstr "spin-orbit"
@@ -685,6 +820,11 @@ msgstr "{cycles} SCF cycles, {steps} BFGS steps"
 msgid "{flavor}, {count} processadores"
 msgstr "{flavor}, {count} processors"
 
+#: core/qe/wannier90/win.py
+#, python-brace-format
+msgid "{key} = {text} no .win não é um número"
+msgstr "{key} = {text} in the .win is not a number"
+
 #: core/qe/input_extract.py
 #, python-brace-format
 msgid "{mode} {n} pontos"
@@ -710,10 +850,30 @@ msgstr "{name} is not a relax/vc-relax (calculation = '{value}')"
 msgid "{name} sem dados"
 msgstr "{name} has no data"
 
+#: core/qe/wannier90/boltzwann.py
+#, python-brace-format
+msgid "{name}: a grade (μ, T) não é regular"
+msgstr "{name}: the (μ, T) grid is not regular"
+
 #: core/qe/input_diff.py
 #, python-brace-format
 msgid "{name}: arquivo grande demais para comparar"
 msgstr "{name}: file too large to compare"
+
+#: core/qe/wannier90/bands.py
+#, python-brace-format
+msgid "{name}: as bandas têm números de pontos k diferentes"
+msgstr "{name}: the bands have different numbers of k-points"
+
+#: core/qe/thermo_pw.py
+#, python-brace-format
+msgid "{name}: esperadas duas matrizes 6×6 de números"
+msgstr "{name}: expected two 6×6 matrices of numbers"
+
+#: core/qe/wannier90/boltzwann.py
+#, python-brace-format
+msgid "{name}: esperadas {expected} colunas, há {found}"
+msgstr "{name}: {expected} columns expected, {found} found"
 
 #: core/qe/projwfc.py
 #, python-brace-format
@@ -730,6 +890,36 @@ msgstr "{name}: unreadable ({exc}): total = sum of the projections"
 msgid "{name}: ilegível, ignorado ({exc})"
 msgstr "{name}: unreadable, ignored ({exc})"
 
+#: core/qe/wannier90/bands.py
+#, python-brace-format
+msgid "{name}: linha ilegível: {line}"
+msgstr "{name}: unreadable line: {line}"
+
+#: core/qe/wannier90/bands.py
+#, python-brace-format
+msgid "{name}: não são as bandas do Wannier90"
+msgstr "{name}: not the Wannier90 bands"
+
+#: core/qe/wannier90/boltzwann.py
+#, python-brace-format
+msgid "{name}: não é a DOS do BoltzWann"
+msgstr "{name}: not the BoltzWann DOS"
+
+#: core/qe/thermo_pw.py
+#, python-brace-format
+msgid "{name}: não é a tabela térmica do modelo de Debye"
+msgstr "{name}: not the thermal table of the Debye model"
+
+#: core/qe/wannier90/bands.py
+#, python-brace-format
+msgid "{name}: não é um .eig (banda, k, E)"
+msgstr "{name}: not a .eig (band, k, E)"
+
+#: core/qe/wannier90/boltzwann.py
+#, python-brace-format
+msgid "{name}: não é uma tabela do BoltzWann"
+msgstr "{name}: not a BoltzWann table"
+
 #: core/qe/input_diff.py
 #, python-brace-format
 msgid "{name}: só em A"
@@ -744,6 +934,11 @@ msgstr "{name}: only in B"
 #, python-brace-format
 msgid "{n} projeções não constam na saída do projwfc.x ({pairs}): de outra execução com o mesmo filpdos?"
 msgstr "{n} projections are not in the projwfc.x output ({pairs}): from another run with the same filpdos?"
+
+#: core/qe/summary/thermo.py
+#, python-brace-format
+msgid "{ry} Ry/célula · {kj} kJ/(N·mol)"
+msgstr "{ry} Ry/cell · {kj} kJ/(N·mol)"
 
 #: core/qe/summary/build.py
 #, python-brace-format
@@ -763,6 +958,10 @@ msgstr "{what} is invalid for this ibrav"
 #: core/qe/summary/build.py
 msgid "Átomos na célula"
 msgstr "Atoms in the cell"
+
+#: core/qe/summary/thermo.py
+msgid "Íons"
+msgstr "Ions"
 
 #: core/qe/projwfc.py
 #, python-brace-format

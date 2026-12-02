@@ -488,3 +488,22 @@ def test_a_card_glued_to_its_option_is_an_error(card):
     """pw.x reads the first word whole, so that word matches no card and the card is ignored."""
     message = "Falta um espaço entre K_POINTS e a opção: o pw.x ignora o card"
     assert found(f"&control\n/\n{card}\n1\n0 0 0 1\n") == [(3, "K_POINTS", "error", message)]
+
+
+@pytest.mark.parametrize(
+    ("rel", "program"),
+    [
+        ("qe71_ilite_wannier/ilite.pw2wan.in", "pw2wannier90"),
+        ("qe71_ilite_thermo/thermo_control", "thermo"),
+    ],
+)
+def test_inputs_of_pw2wannier90_and_thermo_pw_are_read_without_issues(rel, program):
+    doc = lint((FIXTURES / rel).read_text())
+    assert (doc.program, doc.issues) == (program, [])
+    assert doc.namelists  # ``lint`` gives an empty document when a rule raises
+
+
+def test_a_typo_of_input_thermo_is_suggested():
+    assert [m for *_, m in found("&INPUT_THERM\n what = 'scf'\n/\n")] == [
+        "Namelist desconhecida &INPUT_THERM (quis dizer &INPUT_THERMO?)"
+    ]

@@ -5,7 +5,10 @@ first answer), the failure and "Tentar de novo", an empty queue, or the jobs in 
 execução" and "Na fila", each under a coloured bar, with the user's own jobs in bold and the accent
 colour. A job of the user still waiting has a cancel button in the last column (spec 70 R5): the
 popup only says which job was asked for (``cancel_requested``); ``ui/cluster/job_cancel.py`` does
-the rest. A click outside or Esc closes it.
+the rest. A job of the user whose run the history knows (``run_of``, set by
+``ui/cluster/run_history.py``, spec 120) opens its folder when its row is clicked
+(``open_requested``) and, while it runs, has a stop button (``stop_requested``): both carry the run,
+whose folder is only where ``job_cancel.py``'s usual checks start. A click outside or Esc closes it.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ....core.remote.cluster_jobs import Job, JobsSnapshot
+from ....core.remote.history.store import Run
 from ....i18n import _
 from ...theme.manager import ThemeManager
 from ...theme.scale import scaled
@@ -43,6 +47,11 @@ BUTTON_PX = 16  # px at scale 1: a cancel button; with the item's padding, as ta
 ICON_PX = 12
 LOADING, FAILURE, EMPTY, TABLE = range(4)
 RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+RUN_ROLE = Qt.ItemDataRole.UserRole  # the Run of a row of the user that the history knows
+UNKNOWN = _("Pasta desconhecida: este job não foi submetido pelo Lain (ou saiu do histórico).")
+STOP_BY_FOLDER = _(
+    "Para parar este job, abra a pasta dele no modo cluster e use Cancelar simulação…"
+)
 
 
 def clock(epoch: float) -> str:
@@ -51,24 +60,28 @@ def clock(epoch: float) -> str:
 
 
 class CancelButton(QToolButton):
-    """The cancel button of one row: it says which job it belongs to."""
+    """The cancel button of one row: it says which job it belongs to, and sends ``payload`` (the Job
+    of a waiting job, the Run of a running one)."""
 
-    requested = pyqtSignal(object)  # the Job
+    requested = pyqtSignal(object)
 
-    def __init__(self, job: Job, parent: QWidget | None = None):
+    def __init__(self, job: Job, payload: object = None, parent: QWidget | None = None):
         super().__init__(parent)
         self.job = job
+        self.payload = job if payload is None else payload
         self.setObjectName("jobsCancel")
         self.setAutoRaise(True)
         self.clicked.connect(self._emit)
 
     def _emit(self) -> None:
-        self.requested.emit(self.job)
+        self.requested.emit(self.payload)
 
 
 class JobsPopup(QFrame):
     refresh_requested = pyqtSignal()  # "Atualizar" or "Tentar de novo"
     cancel_requested = pyqtSignal(object)  # the Job of a cancel button (spec 70 R5)
+    open_requested = pyqtSignal(object)  # the Run of a clicked row (spec 120 R2)
+    stop_requested = pyqtSignal(object)  # the Run of a running job's stop button (spec 120 R3)
 
     def __init__(self, theme: ThemeManager, parent: QWidget | None = None):
         super().__init__(parent)
@@ -82,6 +95,12 @@ class JobsPopup(QFrame):
         # Why a waiting job of the user cannot be cancelled now ("" when it can); asked per row.
         self.cancel_reason: Callable[[Job], str] | None = None
         self.cancel_buttons: list[CancelButton] = []
+        # The run of a job of the user, from the history (None: the job is unknown); not set, rows
+        # are as before spec 120. The folder as shown, and why a stop button is disabled ("": on).
+        self.run_of: Callable[[Job], Run | None] | None = None
+        self.folder_label: Callable[[str], str] = str
+        self.stop_reason: Callable[[Run], str] | None = None
+        self.stop_buttons: list[CancelButton] = []
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 8, 10, 10)
         layout.setSpacing(8)
@@ -160,6 +179,7 @@ class JobsPopup(QFrame):
         header.setSectionResizeMode(CANCEL, QHeaderView.ResizeMode.Fixed)
         header.setMinimumSectionSize(scaled(CANCEL_PX))  # the style's would widen the column
         header.resizeSection(CANCEL, scaled(CANCEL_PX))
+        tree.itemClicked.connect(self._on_item_clicked)
         return tree
 
     # -- content -----------------------------------------------------------------------------
@@ -184,6 +204,7 @@ class JobsPopup(QFrame):
         self.updated.setText(_("Atualizado às {time}").format(time=clock(snapshot.fetched_at)))
         self.tree.clear()
         self.cancel_buttons = []
+        self.stop_buttons = []
         if not snapshot.running and not snapshot.waiting:
             self._set_page(EMPTY)
             return
@@ -194,6 +215,11 @@ class JobsPopup(QFrame):
             self._section(title.format(n=len(jobs)), jobs, user, bar)
         self.tree.expandAll()
         self._set_page(TABLE)
+
+    def refresh_rows(self) -> None:
+        """The listing shown, built again: what the history knows changed (spec 120)."""
+        if self._shown is not None:
+            self.show_snapshot(*self._shown)
 
     def set_busy(self, busy: bool) -> None:
         """A query is running: "Atualizar" waits for it (the listing shown stays)."""
@@ -225,6 +251,12 @@ class JobsPopup(QFrame):
             # What the columns leave out: the queue ("running in") and the date as written.
             parts = [_("job-ID {job_id}").format(job_id=job.job_id), job.queue, job.date]
             tip = " · ".join(part for part in parts if part)
+            run = None
+            if job.owner == user and self.run_of is not None:
+                run = self.run_of(job)
+                tip = "\n".join([tip, *self._run_lines(job, run)])
+                if run is not None:
+                    row.setData(0, RUN_ROLE, run)
             for column in range(4):
                 row.setToolTip(column, tip)
                 if job.owner == user:
@@ -235,6 +267,15 @@ class JobsPopup(QFrame):
             section.addChild(row)
             if not job.running and job.owner == user:
                 self.tree.setItemWidget(row, CANCEL, self._cancel_button(job))
+            elif job.running and run is not None:
+                self.tree.setItemWidget(row, CANCEL, self._stop_button(job, run))
+
+    def _run_lines(self, job: Job, run: Run | None) -> list[str]:
+        """What the tooltip of a row of the user adds: where a click goes, or why nowhere."""
+        if run is None:
+            return [UNKNOWN, STOP_BY_FOLDER] if job.running else [UNKNOWN]
+        folder = self.folder_label(run.remote_dir)
+        return [_("Clique para abrir a pasta: {folder}").format(folder=folder)]
 
     def _cancel_button(self, job: Job) -> CancelButton:
         """The button of a job of the user that waits: disabled, with the reason, when it cannot
@@ -249,6 +290,30 @@ class JobsPopup(QFrame):
         button.requested.connect(self.cancel_requested)
         self.cancel_buttons.append(button)
         return button
+
+    def _stop_button(self, job: Job, run: Run) -> CancelButton:
+        """The button of a running job of the user whose folder the history knows: disabled, with
+        the reason, when it cannot be stopped now (an action in progress is a toast on the click)."""
+        button = CancelButton(job, run)
+        button.setIcon(self.theme.icon("close", "text_muted", size=ICON_PX))
+        button.setFixedSize(scaled(BUTTON_PX), scaled(BUTTON_PX))
+        reason = self.stop_reason(run) if self.stop_reason is not None else ""
+        tip = _("Parar o job {job_id}: arquivo de parada do pw.x na pasta {folder}")
+        button.setToolTip(
+            reason or tip.format(job_id=job.job_id, folder=self.folder_label(run.remote_dir))
+        )
+        button.setEnabled(not reason)
+        button.requested.connect(self.stop_requested)
+        self.stop_buttons.append(button)
+        return button
+
+    def _on_item_clicked(self, item: QTreeWidgetItem, column: int) -> None:
+        """A row whose run the history knows, anywhere but its button's column: its folder."""
+        run = item.data(0, RUN_ROLE)
+        if column == CANCEL or not isinstance(run, Run):
+            return
+        self.hide()
+        self.open_requested.emit(run)
 
     def _set_page(self, page: int) -> None:
         self._page = page

@@ -11,7 +11,7 @@ from PyQt6.QtCore import QObject, QThreadPool, pyqtSignal
 from ...core import cancel
 from ...core.app.logs import log_is_off
 from ...core.calculations import DetectionResult, drop_cached
-from ...core.calculations.base import feeds_parent, reads_from
+from ...core.calculations.neighbours import feeds_parent, reads_from
 from ...core.detection import detect_folder
 from ...core.files.run_errors import RunError, run_error
 from ...core.project.folder_memory import FolderMemory
@@ -47,9 +47,10 @@ def _detect(
 
 
 def _affected(key: str, folder: Path | None, parent: Path | None = None) -> bool:
-    """Detection that may change with ``folder``'s files (``core.calculations.base.reads_from``,
-    the rule ``infer_from_neighbours`` follows): the folders inside it and, when it is an SCF
-    folder, its siblings; plus ``parent``, the folder that reads its PDOS files (``feeds_parent``)."""
+    """Detection that may change with ``folder``'s files (``reads_from`` of
+    ``core.calculations.neighbours``, the rule ``infer_from_neighbours`` follows): the folders inside
+    it and, when it is an SCF folder, its siblings; plus ``parent``, the folder that reads its PDOS
+    files (``feeds_parent``)."""
     return folder is None or reads_from(Path(key), folder) or Path(key) == parent
 
 

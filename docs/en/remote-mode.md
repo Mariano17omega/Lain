@@ -58,12 +58,19 @@ sequenceDiagram
 - Rule: file only on the cluster → downloaded; cluster copy newer or different content → you choose (overwrite this /
   all in the folder / keep local / cancel); local newer → kept.
 - rsync runs with `LC_ALL=C.UTF-8`, `TZ=UTC` and `--no-h` (its output is parsed) and `--exclude` from `sync.exclude`.
-- `.lain/`, `tmp_remote/` and (at the root) `trash/` are fixed exclusions.
+- `.lain/`, `tmp_remote/` and (at the root) `trash/` and `Metadados/` are fixed exclusions.
 
 ## Upload (push)
 
 Always with a preview. It only adds files the cluster does **not** have (`--ignore-existing`); it never overwrites or
 deletes, never sends into `trash/`, and `push_exclude` (`plots/`, `*.plot`) stays out.
+
+**Enviar ao cluster** of a file, or of several files of one folder (context menu of a file or of a grid selection),
+sends only those files. A file the cluster has with a different size or date shows under "Substituir no cluster" in
+the preview: after you accept it, the cluster's version is moved into `<remote_root>/trash/` (the same checks as
+"Apagar…": refused while one of your jobs runs in that folder, and it needs `cluster.jobs_command`), and only then
+does the local file go up, still with `--ignore-existing`. If the move is refused or fails, nothing is sent. The push
+of a whole folder never replaces anything.
 
 ## Cluster mode
 
@@ -76,6 +83,14 @@ per session and refreshed in the background after 60 s. Context menu:
 - **Submeter…** (submit) — see below.
 - **Cancelar simulação…** (cancel) — see below.
 - **Apagar…** (delete) — moves to the trash, does not delete.
+- **Abrir terminal aqui** (open terminal here) — one item: a terminal on this computer, logged in to the cluster with
+  `ssh`, in the folder (of a file: the folder that holds it). You type the password or the key's passphrase there.
+- **Abrir no cluster** (open on the cluster) — one file: the same terminal, with the file open in `nano`
+  (`cluster.editor_command`), to fix it on the cluster itself. The terminal closes with the editor.
+
+The terminal is `cluster.terminal` (empty: the first found of `x-terminal-emulator`, `konsole`, `gnome-terminal`,
+`xfce4-terminal`, `xterm`). It never uses Lain's shared connection, so it stays open after Lain closes; a failed login
+waits for Enter before the window closes. Linux only for now.
 
 ### Submit
 
@@ -111,7 +126,7 @@ stateDiagram-v2
     [*] --> Query: fresh queue
     Query --> Running: job with <name>.o<id> in the folder
     Query --> Waiting: job queued, not started
-    Running --> Exit: touch prefix.EXIT (one per prefix of the SCF/relax/vc-relax inputs)
+    Running --> Exit: touch prefix.EXIT (one per prefix of the SCF/relax/vc-relax inputs; folder menu or ✕ button of the queue popup)
     Waiting --> Qdel: qdel id (✕ button of the queue popup)
     Exit --> [*]: pw.x stops at its next check
     Qdel --> [*]
@@ -122,11 +137,38 @@ to a **waiting** job, by ID. In a script from "Criar cálculo", which
 [checks every step](create-calc/index.md#check-step), the job ends after the stopped pw.x and the e-mail reports the
 failure. In an older or hand-written script, the next commands still run (nscf, bands.x, projwfc.x…).
 
+In the queue popup (the jobs indicator on the top bar), a job of yours that Lain submitted is known to the
+[history](#history): clicking its name opens its folder in the current mode, as in the "History" panel, and, when it
+is **running**, the row's ✕ button leads to the folder's own "Cancelar simulação…" (fresh queue, `<name>.o<id>` in
+the folder, dialog with the folder and the command). When the folder no longer holds the job (moved, renamed),
+nothing is created and a notice says why. A job Lain did not submit has no known folder: stop it from its folder's
+menu in cluster mode.
+
 ### Delete (trash)
 
 `<root>/project/PDOS` becomes `trash/project/PDOS_2026-10-30_14-02-11/`. Blocked when a job of yours runs in the
 folder (or below), or a Lain-submitted job is still queued; no sync starts until the `mv` ends. Lain **never** really
 deletes: empty `trash/` from a terminal on the cluster.
+
+### History
+
+Every job Lain submits becomes a row of the history (`<local_root>/Metadados/historico.sqlite`), followed on every
+answer of the queue: waiting, running, done, failed or undefined. With a cluster configured, the sidebar's
+**History** button shows the list in the left panel, the newest submission first (also **Cluster › Run history**);
+clicking it again hides the panel, and "Back to the tree" returns to the explorer.
+
+- **Click a row**: opens the simulation's folder **in the current mode**: the local folder in local mode, the cluster's
+  in cluster mode. When it was deleted, the nearest parent opens and the status bar says so. A folder outside the
+  selected project does not open: select that project or "All".
+- **Remove from history**: deletes the record only; no file, local or on the cluster, is touched.
+- **Refresh status**: decides the row's state again (the queue and, once the job left it, the folder's outputs on the
+  cluster). Useful when the state came out wrong, the results changed or the simulation was rerun by hand. Needs
+  `cluster.jobs_command`.
+- **Details…**: every stored field of the row, with "Copy".
+- **Clear history** (header button): after asking, deletes the finished runs; the ones queued or running stay.
+
+A new submission from the same folder is always a new row: fixing the error and running again does not change the
+"Failed" of the earlier attempt.
 
 ## Security summary
 
