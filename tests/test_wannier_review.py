@@ -10,6 +10,8 @@ MeHg band inside the second, with no DFT partner.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from matplotlib.figure import Figure
@@ -18,12 +20,16 @@ from qe_studio.core.analysis.band_match import path_mismatches
 from qe_studio.core.calculations import module_for
 from qe_studio.core.calculations.params import CommonParams, common_automatic
 from qe_studio.core.calculations.wannier90.data import energy_windows, gaps_reaching
-from qe_studio.core.calculations.wannier90.figure_sources import chosen_figures, figure_rows
+from qe_studio.core.calculations.wannier90.figure_sources import figure_reasons
+from qe_studio.core.calculations.wannier90.render_bands import dft_reference, dos_curves
+from qe_studio.core.calculations.wannier90.render_kappa import slack_curve
+from qe_studio.core.calculations.wannier90.table import bands_table
 from qe_studio.core.config import AppConfig
-from qe_studio.core.detection import FigureTarget, detect_folder
+from qe_studio.core.detection import FigureTarget
 from qe_studio.core.plotting.session import load_plot
 from qe_studio.core.plotting.style import figure_style
 from qe_studio.core.project.folder_memory import FolderMemory
+from qe_studio.core.qe.wannier90.sources import Sources
 from qe_studio.core.qe.wannier90.win import read_win
 from qe_studio.core.sniff import SniffCache
 
@@ -237,32 +243,58 @@ def test_the_dft_color_left_empty_is_the_texts(project):
     assert module.automatic_values(dataset, params, style)["dft_color"] == style.text
 
 
-# -- the figure "Gerar Plot" makes ----------------------------------------------------------------
-def test_one_chosen_figure_opens_alone_and_one_that_cannot_says_why():
-    figures = [("w90_bands", ""), ("w90_kappa_l", "Sem a pasta do thermo_pw")]
-    assert chosen_figures(figures, None) == (["w90_bands"], [figures[1]])
-    assert chosen_figures(figures, "w90_bands") == (["w90_bands"], [])
-    assert chosen_figures(figures, "w90_kappa_l") == ([], [figures[1]])
-    assert chosen_figures(figures, "gone") == (["w90_bands"], [figures[1]])  # all of them
-
-
-def test_the_choice_is_kept_per_folder(project, tmp_path):
+# -- the figures of the folder's tab (spec 134) ---------------------------------------------------
+def test_the_figure_seen_is_kept_per_folder(project, tmp_path):
     memory = FolderMemory(tmp_path / "folders.json", root=project.parent)
     folder = project / "7_w90"
-    assert memory.figure_choice(folder) is None
-    memory.set_figure_choice(folder, "w90_dos")
+    assert memory.last_figure(folder) is None
+    memory.set_last_figure(folder, "w90_dos")
     again = FolderMemory(tmp_path / "folders.json", root=project.parent)
-    assert again.figure_choice(folder) == "w90_dos" and again.figure_choice(project) is None
-    again.set_figure_choice(folder, None)
-    assert again.figure_choice(folder) is None
+    assert again.last_figure(folder) == "w90_dos" and again.last_figure(project) is None
+    again.set_last_figure(folder, None)
+    assert again.last_figure(folder) is None
 
 
-def test_only_a_source_left_empty_disables_a_figure(project, tmp_path):
-    (project / "7_w90" / "fingerprint.md").unlink()
-    memory = FolderMemory(tmp_path / "folders.json", root=project.parent)
-    sniff = SniffCache().sniff
-    (result,) = [r for r in detect_folder(project / "7_w90", sniff) if r.kind == "wannier90"]
-    assert all(not reason for __, reason in figure_rows(result, memory))  # still to be asked
-    memory.set_sources(project / "7_w90", {}, {"thermo_pw", "bulk_scf"})
-    rows = dict(figure_rows(result, memory))
-    assert rows["w90_kappa_l"] and rows["w90_zt"] and not rows["w90_bands"]
+def test_a_figure_that_cannot_open_says_what_it_needs():
+    parent = module_for("wannier90")
+    reasons = figure_reasons(parent, Sources())
+    assert sorted(reasons) == ["w90_kappa_l", "w90_zt", "w90_zt_t"]
+    assert set(reasons.values()) == {"precisa do thermo_pw"}
+
+
+# -- the review of the plots: references, adaptive DOS, the κ_L axis -------------------------------
+def test_without_the_wannier90_fermi_every_set_stays_absolute(project):
+    module, dataset, params = load(project, "w90_bands")
+    assert dataset.fermi is not None and dataset.dft is not None
+    absolute = replace(dataset, fermi=None)
+    assert dft_reference(dataset) == dataset.dft.fermi
+    assert dft_reference(absolute) == 0.0
+    table = bands_table(absolute, params)
+    by_name = {c.name: c.values for c in table.columns}
+    assert np.allclose(by_name["DFT banda 1 (eV)"], dataset.dft.energies[0])
+    assert np.allclose(by_name["Wannier90 banda 1 (eV)"], dataset.w90_bands.energies[0])
+    ax = draw(module, absolute, params).axes[0]
+    assert ax.get_ylabel() == "E (eV)"
+
+
+def test_an_adaptive_boltzwann_dos_is_not_broadened_again(project):
+    module, dataset, params = load(project, "w90_dos")
+    assert dataset.boltz_dos is not None
+    adaptive = replace(dataset, boltz_dos=replace(dataset.boltz_dos, smearing=None))
+    curves = dos_curves(adaptive, params)
+    assert curves.broadened is None
+    assert curves.boltzwann is not None and "gauss" not in curves.boltzwann[2]
+    if dataset.projwfc is not None:
+        assert curves.projwfc is not None
+    draw(module, adaptive, params)
+
+
+def test_the_kappa_l_axis_never_runs_backwards_on_a_cold_grid(project):
+    module, dataset, params = load(project, "w90_kappa_l")
+    cold = replace(
+        dataset, transport=replace(dataset.transport, temperature=np.array([10.0, 40.0]))
+    )
+    temperatures, __ = slack_curve(cold, params)
+    assert temperatures[0] == 10.0 and temperatures[-1] == 40.0
+    ax = draw(module, cold, params).axes[0]
+    assert ax.get_xlim()[0] < ax.get_xlim()[1]

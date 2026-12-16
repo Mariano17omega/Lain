@@ -1,0 +1,30 @@
+/* "Primeiros passos" (spec 131 R2). */
+#welcomeDialog QLabel[variant="welcomeTitle"] {
+    color: ${text};
+    font-size: 18px;
+    font-weight: 600;
+}
+#welcomeDialog QLabel[variant="welcomeSubtitle"] {
+    color: ${text_muted};
+}
+#welcomeDialog QFrame[variant="welcomeStep"] {
+    background: ${card};
+    border: 1px solid ${border};
+    border-radius: 10px;
+}
+#welcomeDialog QFrame[variant="welcomeStep"] QLabel {
+    background: transparent;
+}
+#welcomeDialog QLabel[variant="stepTitle"] {
+    color: ${text};
+    font-size: 13px;
+    font-weight: 600;
+}
+#welcomeDialog QLabel[variant="stepText"] {
+    color: ${text_meta};
+    font-size: 12px;
+}
+#welcomeDialog QFrame[variant="welcomeFooter"] {
+    border: none;
+    border-top: 1px solid ${border};
+}

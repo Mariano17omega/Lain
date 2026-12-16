@@ -25,8 +25,10 @@ from .project_data import GRIDS_FILE, StoreFile
 
 log = logging.getLogger(__name__)
 
-# {"version": 1, "grids": {name: {"rows", "cols", "cells": [{"row", "col", "path", "kind",
+# {"version": 1, "grids": {name: {"rows", "cols", "letters", "cells": [{"row", "col", "path", "kind",
 # "partner", "title"}], "params": {...}}}}
+# "letters" (spec 136) may be missing: off. A new field never changes the version, since a file of
+# another version is set aside as corrupt.
 FORMAT_VERSION = 1
 OUTSIDE = "abs:"  # a path outside the root
 
@@ -205,7 +207,7 @@ class GridStore:
                     "title": cell.title,
                 }
             )
-        return {"rows": spec.rows, "cols": spec.cols, "cells": cells}
+        return {"rows": spec.rows, "cols": spec.cols, "letters": spec.letters, "cells": cells}
 
     def _spec(self, name: str, entry: dict) -> GridSpec:
         cells = []
@@ -217,7 +219,8 @@ class GridStore:
                 self._path(partner) if isinstance(partner, str) else None,
             )
             cells.append(GridCell(int(raw["row"]), int(raw["col"]), ref, str(raw.get("title", ""))))
-        return GridSpec(name, int(entry["rows"]), int(entry["cols"]), cells)
+        letters = entry.get("letters") is True
+        return GridSpec(name, int(entry["rows"]), int(entry["cols"]), cells, letters)
 
     # -- file ------------------------------------------------------------------------------------
     def _load(self) -> dict[str, dict]:

@@ -5,7 +5,7 @@ the messages of the generation (``tests/i18n_probe.py`` adds ``SCENARIOS`` to it
   switch, the rebuild notes), step 2 of a Slab (tabs, "Arquivos", the report) and the messages the
   window shows when something is wrong. The widgets are the probe's usual texts; what no widget
   shows comes back as facts (the rows of "Arquivos", the notes of a plan, the errors of the writer).
-- ``kpath_editor``, ``derive``: the band path table and the toast and warning of the converged SCF.
+- ``kpath_editor``, ``derive``: the band path's text and the toast and warning of the converged SCF.
 - ``calc_create_notices``, ``report_text``, ``combo_data``: facts for the tests of the counts and
   notes of ``core/calc_create/preview``, of the language of ``geracao.md`` and of the value a combo
   keeps behind its label.
@@ -131,7 +131,7 @@ def calc_create_setup_scenario(window, project: Path) -> list[str]:
     dialog.set_mode("avancado")
     dialog.continue_button.click()
     dialog.set_mode("padrao")
-    facts += [dialog.step.text(), dialog.mode_switch.buttons["padrao"].text()]
+    facts += [dialog.stepper.names[1].text(), dialog.mode_switch.buttons["padrao"].text()]
     dialog.back()
     setup.set_type("scf")  # the SCF and the type of step 2 no longer match what it was built for
     facts.append(setup.rebuild_note.text())
@@ -253,14 +253,14 @@ def calc_create_errors_scenario(window, project: Path) -> list[str]:
 
 # -- the k-path editor, the derived SCF ---------------------------------------------------------
 def kpath_editor_scenario(window, project: Path) -> list[str]:
-    """The table with a segment bands.x would collapse and a jump (their tooltips are item data, so
-    they come back as facts), an invalid cell typed, and an editor with no cell to measure with."""
+    """The text with a segment bands.x would collapse and a jump (its warning is under the box), lines
+    that cannot be read, and an editor with no cell to measure with."""
     import numpy as np
     from PyQt6.QtCore import Qt
     from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
     from qe_studio.core.calc_create.kpath import KPath, KPoint
-    from qe_studio.ui.dialogs.calc_create.kpath_editor import K1, KPathEditor
+    from qe_studio.ui.dialogs.calc_create.kpath_editor import KPathEditor
 
     a = 3.16
     cell = np.array([[a, 0, 0], [-a / 2, a * 3**0.5 / 2, 0], [0, 0, a * 6.33]])
@@ -281,14 +281,9 @@ def kpath_editor_scenario(window, project: Path) -> list[str]:
     layout.addWidget(bare)
     editor.set_path(path)
     holder.show()
-    facts = []
-    for row in range(editor.table.rowCount()):
-        for column in range(editor.table.columnCount()):
-            item = editor.table.item(row, column)
-            if item is not None and (item.toolTip() or column == 4):
-                facts.append(f"cell {row},{column}: {item.text()!r} {item.toolTip()}")
-    for typed in ("abc", ""):
-        editor.table.item(0, K1).setText(typed)  # type: ignore[union-attr]
+    facts = [f"note: {editor.message.text()}"]
+    for typed in ("abc 0 0 20", "0 0 0", "0 0 0 2000", "K_POINTS tpiba_b"):
+        editor.text_box.setPlainText(typed)
         facts.append(f"typed {typed!r}: {editor.message.text()}")
     facts.append(f"no cell: {bare.distribute_button.toolTip()}")
     return facts

@@ -30,7 +30,7 @@ flowchart TD
    [initial projections](projections.md) are the choices that weigh most on the result.
 2. **Run on the cluster**: the script chains the six programs and checks each step by the last line it writes.
 3. **[Plot](plot-algorithm.md)**: after the pull, **Generate plot** reads the files, checks the convergence and opens
-   eleven figures. Without the thermo_pw folder, κ_L and the total ZT do not open; without the bands or the PDOS folder,
+   nineteen figures. Without the thermo_pw folder, κ_L and the total ZT (against μ and against T) do not open; without the bands or the PDOS folder,
    the figures come out without the comparison with the DFT.
 
 ## The physics in one chain

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 from PyQt6.QtCore import QSettings, Qt, pyqtSignal
@@ -18,9 +19,9 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ....core.calculations import source_label
 from ....core.calculations.base import Dataset
 from ....core.calculations.params import CommonParams, ParamField, ordered_sections
+from ....core.plotting.changes import changed_fields, restore_fields
 from ....core.plotting.session import PlotSession
 from ....core.project.compounds import atoms_summary
 from ....i18n import N_, _
@@ -29,10 +30,22 @@ from ...theme.manager import ThemeManager
 from ...theme.scale import scaled
 from ..common import set_variant
 from ..no_wheel import NoWheelComboBox, NoWheelDoubleSpinBox, NoWheelSpinBox
-from .param_widgets import ColorButton, Section, SeriesList, action_button, remembered_section
+from .field_marks import ChangeMarks, FieldLabel
+from .files_section import fill_files_section, has_files
+from .param_widgets import (
+    OTHER_SECTION_ICON,
+    SECTION_ICONS,
+    ColorButton,
+    Section,
+    SeriesList,
+    action_button,
+    remembered_section,
+)
+from .value_list import ValueList
 
 SECTIONS_KEY = "params/sections"  # QSettings: <kind>/<section id> → open (bool)
 CLOSED_BY_DEFAULT = ("files",)
+LABEL_COLUMN = 112  # px at the base font: a label and its ⓘ (the redesign's model)
 
 
 class ParamsBody(QWidget):
@@ -42,11 +55,12 @@ class ParamsBody(QWidget):
     current parameter values into the widgets. A field left automatic (an empty title or color, an
     optional number at None) shows what the figure uses, ``module.automatic_values``, and follows it
     after every edit; the parameter stays automatic until the user changes the field (spec 121).
+    A field that differs from the default has a dot, and its section a count and "Restaurar"
+    (spec 132); a grid, whose edits are its settings, has none.
     """
 
     changed = pyqtSignal(str)  # parameter name
     remap_requested = pyqtSignal()
-    restore_requested = pyqtSignal()
     sources_requested = pyqtSignal()  # the module's ``sources_label`` button (spec 114)
     action_requested = pyqtSignal(object, str)  # session, the name of a field of kind "action"
 
@@ -70,35 +84,30 @@ class ParamsBody(QWidget):
         self._auto: dict[str, Any] = self._automatic()  # what the automatic fields show
         self._auto_widgets: dict[str, QWidget] = {}  # the fields that can show one
 
+        self.marks = ChangeMarks()
+
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         column.addWidget(self._summary())
-        module, result = session.module, session.result
-        files = any(result.files.get(r.id) for r in module.roles)
-        if module.selectable or files or result.sources or module.sources_label:
-            column.addWidget(self._files_section())  # a grid has neither files nor a mapping
+        if has_files(session):
+            files = self._section("files", N_("Arquivos"))
+            fill_files_section(
+                files, session, self.sources_requested.emit, self.remap_requested.emit
+            )
+            column.addWidget(files)
         for definition in ordered_sections(session.module):
             fields = [f for f in self.schema if f.section == definition.id]
             if not fields:
                 continue
             section = self._section(definition.id, definition.title)
+            if session.module.plot_file:
+                self.marks.add_section(section, fields, self._restore)
             for field in fields:
                 self._add_field(section, field)
             column.addWidget(section)
-        if module.plot_file:  # what "Restaurar padrões" removes; a grid keeps its settings
-            restore = QPushButton(_("Restaurar padrões"))
-            restore.setToolTip(
-                _("Voltar todos os ajustes ao padrão e apagar {name}.plot").format(
-                    name=session.kind
-                )
-            )
-            restore.clicked.connect(self.restore_requested)
-            footer = QHBoxLayout()
-            footer.setContentsMargins(10, 10, 8, 10)
-            footer.addWidget(restore)
-            column.addLayout(footer)
         column.addStretch(1)
+        self._refresh_marks()
 
     # -- values ---------------------------------------------------------------------------------
     def refresh_values(self) -> None:
@@ -113,6 +122,19 @@ class ParamsBody(QWidget):
             self.update_readout()
         finally:
             self._updating = False
+        self._refresh_marks()
+
+    def _refresh_marks(self) -> None:
+        if self.session.module.plot_file:
+            self.marks.refresh(changed_fields(self.session, self.schema, self._auto))
+
+    def _restore(self, fields: list[ParamField]) -> None:
+        """A section's "Restaurar": its fields back to the default, then an ordinary edit of each
+        (the figure is drawn again and ``<kind>.plot`` written)."""
+        names = restore_fields(self.session, fields, self._auto)
+        self.refresh_values()
+        for name in names:
+            self._emit(name)
 
     def _automatic(self) -> dict[str, Any]:
         session = self.session
@@ -172,52 +194,19 @@ class ParamsBody(QWidget):
             layout.addWidget(label)
         return box
 
-    def _files_section(self) -> QWidget:
-        section = self._section("files", N_("Arquivos"))
-        result = self.session.result
-        for role in self.session.module.roles:
-            paths = result.files.get(role.id)
-            if not paths:
-                continue
-            text = paths[0].name if len(paths) == 1 else _("{n} arquivos").format(n=len(paths))
-            method = result.methods.get(role.id)
-            name = set_variant(QLabel(role.label), "fieldLabel")
-            value = set_variant(QLabel(text), "readout")
-            value.setMinimumWidth(0)
-            value.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-            tip = "\n".join(str(p) for p in paths[:20])
-            detected = _("(detectado por {method})").format(method=method.label) if method else ""
-            value.setToolTip(f"{tip}\n{detected}" if method else tip)
-            section.add_full(name)
-            section.add_full(value)
-        for key, path in (result.sources or {}).items():  # the other folders it reads (spec 114)
-            name = set_variant(QLabel(source_label(key)), "fieldLabel")
-            value = set_variant(QLabel(path.name), "readout")
-            value.setMinimumWidth(0)
-            value.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-            value.setToolTip(str(path))
-            section.add_full(name)
-            section.add_full(value)
-        if self.session.module.sources_label:
-            sources = QPushButton(self.session.module.sources_label)
-            sources.clicked.connect(self.sources_requested)
-            section.add_full(sources)
-        if self.session.module.selectable:  # a figure of several folders has no mapping of its own
-            remap = QPushButton(_("Remapear arquivos…"))
-            remap.clicked.connect(self.remap_requested)
-            section.add_full(remap)
-        return section
-
     def _section(self, section_id: str, title: str) -> Section:
         """An accordion section that remembers whether it is open, per kind of plot."""
-        return remembered_section(
+        section = remembered_section(
             self.theme,
             self.settings,
             f"{SECTIONS_KEY}/{self.session.kind}",
             section_id,
             title,
             section_id not in CLOSED_BY_DEFAULT,
+            SECTION_ICONS.get(section_id, OTHER_SECTION_ICON),
         )
+        section.grid.setColumnMinimumWidth(0, scaled(LABEL_COLUMN))
+        return section
 
     def _add_field(self, section: Section, field: ParamField) -> None:
         name = field.name
@@ -259,12 +248,22 @@ class ParamsBody(QWidget):
             self._series = SeriesList()
             self._series_field = field
             self._series.changed.connect(lambda: self._emit(name))
+            # Its own label, where the changed dot goes (spec 132).
+            heading = set_variant(QLabel(field.label), "fieldLabel")
+            section.add_full(self._label_cell(field, heading))
             section.add_full(self._series)
             self._refresh_series()
             self._gate(self._series, field)  # off along a direction (spec 124)
             return
         elif field.kind == "atoms":
             section.add_full(self._atoms_widget(field))
+            return
+        elif field.kind == "values":  # its label above and the whole width (spec 133)
+            heading = set_variant(QLabel(field.label), "fieldLabel")
+            section.add_full(self._label_cell(field, heading))
+            values = self._values_widget(field, value)
+            section.add_full(values)
+            self._gate(values, field)
             return
         elif field.kind == "labels":
             edit = set_variant(QLineEdit(str(value)), "mono")
@@ -275,17 +274,23 @@ class ParamsBody(QWidget):
             widget = edit
         else:  # text
             widget = self._text_widget(name, value)
-        section.add_row(field.label, widget, field.tooltip)
+        cell = partial(self._label_cell, field)
+        section.add_row(field.label, widget, field.tooltip, cell=cell)
         self._gate(widget, field)
 
+    def _label_cell(self, field: ParamField, text: QLabel) -> FieldLabel:
+        label = self.marks.labels[field.name] = FieldLabel(self.theme, text, field.tooltip)
+        return label
+
     def _gate(self, widget: QWidget, field: ParamField) -> None:
-        if field.requires or field.disabled_by:
+        if field.requires or field.disabled_by or field.locked:
             self._gated.append((widget, field))
             self._apply_gates()
 
     def _apply_gates(self) -> None:
-        """Disable the fields whose ``requires`` parameter is off, and say what to turn on, and those
-        whose ``disabled_by`` parameter is on, with their ``disabled_hint``."""
+        """Disable the fields whose ``requires`` parameter is off, and say what to turn on, those
+        whose ``disabled_by`` parameter is on, with their ``disabled_hint``, and the ``locked`` ones,
+        with why."""
         params = self.session.params
         for widget, field in self._gated:
             on = not field.requires or bool(getattr(params, field.requires))
@@ -295,6 +300,8 @@ class ParamsBody(QWidget):
                 hint = _("Ligue “{name}” para usar este campo.").format(name=needed.label)
             if on and field.disabled_by and getattr(params, field.disabled_by):
                 on, hint = False, field.disabled_hint
+            if field.locked:
+                on, hint = False, field.locked
             widget.setEnabled(on)
             widget.setToolTip("\n".join(part for part in (hint, field.tooltip) if part))
 
@@ -333,6 +340,15 @@ class ParamsBody(QWidget):
 
         show(getattr(session.params, name))
         self._setters[name] = show
+        return widget
+
+    def _values_widget(self, field: ParamField, value: str) -> ValueList:
+        name = field.name
+        widget = ValueList(self.theme, field, value, str(getattr(self.session.defaults, name)))
+        widget.setToolTip(field.tooltip)
+        widget.setAccessibleName(field.label)
+        widget.edited.connect(lambda text: self._set(name, text))
+        self._setters[name] = widget.set_text
         return widget
 
     def _text_widget(self, name: str, value: str) -> QLineEdit:
@@ -455,6 +471,7 @@ class ParamsBody(QWidget):
     def _emit(self, name: str) -> None:
         if not self._updating:
             self.changed.emit(name)
+            self._refresh_marks()  # after the receivers: a stored value is the new default
 
     def _color_typed(self, name: str, edit: QLineEdit, swatch: ColorButton) -> None:
         color = QColor(edit.text().strip())

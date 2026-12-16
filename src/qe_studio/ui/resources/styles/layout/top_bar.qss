@@ -1,4 +1,4 @@
-/* Top toolbar: path, cluster status, view toggles, primary action. */
+/* Top toolbar: path, the cluster mode, the jobs, the panel selector (spec 129). */
 #topBar {
     background: ${chrome};
     border-bottom: 1px solid ${border};
@@ -25,4 +25,31 @@ QToolButton[variant="toggle"]:checked {
     color: ${accent_text};
     background: ${accent_soft};
     border-color: ${accent_border};
+}
+/* "MODO CLUSTER · host" while the cluster mode is on (spec 129 R4). */
+#clusterModeBadge {
+    background: ${badge_error_bg};
+    border: 1px solid ${badge_error_border};
+    border-radius: 4px;
+    min-height: 20px;
+    max-height: 20px;
+}
+#clusterModeText {
+    color: ${badge_error_fg};
+    font-family: "JetBrains Mono";
+    font-size: 10px;
+    font-weight: 600;
+}
+#clusterModeExit QLabel {
+    color: ${text_secondary};
+    font-size: 12px;
+}
+#clusterModeExit #kbd {
+    font-family: "JetBrains Mono";
+    font-size: 10px;
+    color: ${text_muted};
+    background: ${panel_alt};
+    border: 1px solid ${border};
+    border-radius: 3px;
+    padding: 0 4px;
 }

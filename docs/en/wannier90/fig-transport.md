@@ -44,7 +44,7 @@ flowchart TD
     C --> D{"boltz_2d_dir"}
     D -- "x, y or z" --> E["keeps the 2×2 block<br/>of the periodic plane"]
     D -- "no" --> F["keeps the 3×3 tensors"]
-    E --> G["bad points become NaN:<br/>singular σ, σ_ii ≤ 0 or S = 0"]
+    E --> G["marks the points without carriers:<br/>singular σ, σ_ii ≤ 0 or S = 0"]
     F --> G
     G --> H["checks S = −σ⁻¹(σS) of the file<br/>and uses σS = −(σS) of the file"]
     H --> I["S, σ, σS and K figures<br/>and the derived quantities"]
@@ -64,15 +64,20 @@ On a surface (`boltz_2d_dir` = `x`, `y` or `z`) there is no response along the n
 discards the rest. To tell whether the discarding matters, the panel's warning gives the size of the components that
 involve the normal relative to the plane's first diagonal. With `boltz_2d_dir = no`, the tensors stay 3×3.
 
-#### The masked points {#masks}
+#### The points without carriers {#masks}
 
-A point (μ, T) is **bad**, and every quantity there becomes NaN (the curve is interrupted), when
+A point (μ, T) is marked as **bad** when
 
 - σ is singular: $\det\sigma / \lvert \prod_i \sigma_{ii} \rvert \le 10^{-10}$;
 - some diagonal $\sigma_{ii} \le 0$;
 - or S is zero in every component (σ = 0 inside a gap at low temperature).
 
-The panel says how many points were masked. This is expected inside a cold gap, and a sign to investigate outside it.
+There S, σ, σS and K keep the values of the file, which inside a gap are zero (BoltzWann writes S = 0 where σ = 0), and Lain
+sets [κ_e](fig-derived.md#kappa-e) to zero. The curve goes through zero instead of being interrupted; on a log scale, which
+cannot show zero, it runs along the bottom edge of the panel. So a null S in a cold gap means "no carriers", not a small
+Seebeck.
+
+The panel says how many points are bad. This is expected inside a cold gap, and a sign to investigate outside it.
 
 ## τ and the constant relaxation-time approximation {#tau}
 
@@ -110,19 +115,19 @@ rates, as in AMSET ([Ganose et al., 2021](https://doi.org/10.1038/s41467-021-224
 **What it is.** The Seebeck coefficient, the thermoelectric voltage per temperature difference in open circuit, in μV/K.
 Positive with μ near the valence band (hole conduction) and negative near the conduction band. It does not depend on τ.
 
-**Steps.** The file's tensor $S$ (9 components), in the plane block and with the bad points masked, times $10^6$
+**Steps.** The file's tensor $S$ (9 components), in the plane block, times $10^6$
 (V/K → μV/K), against $\mu - E_F$. The off-diagonal components appear dashed, **all** of them (S is not symmetric).
 
 **Equation.** $S = \sigma^{-1}(\sigma S)$, with the file's sign $S = -\sigma^{-1}(\sigma S)_{\text{file}}$.
 
-**Warnings.** The sign ([above](#sign)), the masked points and the out-of-plane components that the block discarded.
+**Warnings.** The sign ([above](#sign)), the [points without carriers](#masks) and the out-of-plane components that the block discarded.
 
 ## Electrical conductivity (σ) {#sigma}
 
 **What it is.** The CRTA conductivity tensor, in S/m, **proportional to τ**. The diagonals can be seen on a log scale
 (**Log scale (diagonal)**), which helps near a gap, where σ falls by orders of magnitude.
 
-**Steps.** The file's tensor $\sigma$ in the plane block, masked and, on a surface, multiplied by the
+**Steps.** The file's tensor $\sigma$ in the plane block and, on a surface, multiplied by the
 [surface correction](layer-2d.md#surface-correction) factor; against $\mu - E_F$.
 
 **Equation.** $\sigma_{ij} = e^2 \int dE\,(-\partial f/\partial E)\,\Sigma_{ij}(E)$.
@@ -136,13 +141,13 @@ correction on, gives the factor used.
 **What it is.** The product $\sigma S$, in A/(m·K), the coefficient that couples the temperature gradient to the electric
 current, also **proportional to τ**.
 
-**Steps.** $-(\sigma S)_{\text{file}}$ in the plane block, masked (see [the sign](#sign)) and with the surface correction,
+**Steps.** $-(\sigma S)_{\text{file}}$ in the plane block (see [the sign](#sign)), with the surface correction,
 if on.
 
 **Equation.** $(\sigma S)_{ij} = \dfrac{e}{T}\int dE\,(-\partial f/\partial E)(E-\mu)\,\Sigma_{ij}(E)$ (with the sign of $e$
 of BoltzWann's convention).
 
-**Warnings.** The sign and the masked points.
+**Warnings.** The sign and the points without carriers.
 
 ## K coefficient {#k-coefficient}
 
@@ -151,7 +156,7 @@ conductivity**: it is the response of the heat flux to the temperature gradient 
 conductivity that ZT uses is the open-circuit one, $\kappa_e = K - T\,S^{\mathsf T}\sigma S$
 ([κ_e](fig-derived.md#kappa-e)).
 
-**Steps.** The file's tensor $K$ in the plane block, masked and with the surface correction, if on.
+**Steps.** The file's tensor $K$ in the plane block, with the surface correction, if on.
 
 **Equation.** $K_{ij} = \dfrac{1}{T}\int dE\,(-\partial f/\partial E)(E-\mu)^2\,\Sigma_{ij}(E)$.
 

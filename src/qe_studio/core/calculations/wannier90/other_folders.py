@@ -5,15 +5,17 @@
   ``alat`` (the unit of the bands.x path, 2π/alat) and the high-symmetry points;
 - the PDOS run: the total DOS of projwfc.x, its E_F (NSCF, then SCF, as the script) and ``degauss``
   (printed by projwfc.x: ``ngauss,degauss=   0    0.010000``);
+- the thermo_pw output (``parse_thermo_output``, spec 110): the Hill V_P, V_G and ν of the Slack model
+  and the C_ij;
 - the bulk: the SCF input chosen for it, else the pw.x input thermo_pw reads (``BulkFacts``);
-- the thermo_pw output (``parse_thermo_output``, spec 110): the Hill V_P, V_G and ν of the Slack model;
-- on a surface, the thermo_pw run of the 2D layer (spec 123): its C_ij and the pw.x input of its
-  supercell (``analysis/layer2d.py:LayerFacts``).
+- a thermo_pw whose pw.x input has a vacuum is the run of the 2D layer's own supercell (spec 149):
+  its C_ij and that supercell are read (``analysis/layer2d.py:LayerFacts``), and its input is not the
+  bulk's. The layer taken from the bulk's C_ij needs the slab of the ``.win`` (``bulk_layer``).
 
 Each part fails on its own: its key goes to ``missing`` and the reason to ``notes``, and the rest of
-the plot goes on. The layer is optional and only some figures use it: why it is missing goes to
-``layer_reason``, which the κ_L figures show when their "Correção 2D" is on. ``detect_folder`` and ``module_for`` are imported where used: the calculation modules
-of these plots are part of the registry detection reads (spec 114).
+the plot goes on. Why a layer's run gives no layer goes to ``layer_reason``, which the κ_L figures
+show. ``detect_folder`` and ``module_for`` are imported where used: the calculation modules of these
+plots are part of the registry detection reads (spec 114).
 """
 
 from __future__ import annotations
@@ -27,15 +29,23 @@ import numpy as np
 
 from ....i18n import _
 from ...analysis.bulk import BulkFacts
-from ...analysis.layer2d import LayerFacts
+from ...analysis.layer2d import LayerFacts, input_cell
 from ...qe.projwfc import PdosFormatError, load_pdos
 from ...qe.thermo_pw import ThermoOutput, parse_thermo_output
 from ...qe.units import BOHR_TO_ANGSTROM
 from ...qe.wannier90.sources import Sources
+from ...qe.wannier90.win import WinFile
 from ...sniff import SniffCache
 from ..base import DetectionResult, LoadError, SniffFn
 
-__all__ = ["DftBands", "OtherFolders", "ProjwfcDos", "read_other"]
+__all__ = [
+    "DftBands",
+    "OtherFolders",
+    "ProjwfcDos",
+    "bulk_layer",
+    "layer_off_surface",
+    "read_other",
+]
 
 _DEGAUSS = re.compile(r"ngauss,degauss=\s*\S+\s+([-\d.EeDd+]+)")
 _PROJWFC_HEAD_LINES = 200
@@ -71,10 +81,18 @@ class OtherFolders:
     thermo_file: Path | None = None
     missing: tuple[str, ...] = ()
     notes: list[str] = field(default_factory=list)
-    layer: LayerFacts | None = None  # the 2D layer (spec 123)
-    layer_file: Path | None = None  # its thermo_pw output
-    layer_input: Path | None = None  # the pw.x input of its supercell
-    layer_reason: str = ""  # why there is no layer
+    # The thermo_pw is of a layer (its input has a vacuum, spec 149): then the layer it gives, the
+    # pw.x input of its supercell and why there is none.
+    layer_run: bool = False
+    layer: LayerFacts | None = None
+    layer_input: Path | None = None
+    layer_reason: str = ""
+    thermo_cell: np.ndarray | None = None  # of thermo_pw's pw.x input: the frame of its C_ij
+    files: tuple[Path, ...] = ()  # every file read here (spec 135: a newer one is stale data)
+
+
+def _all_of(result: DetectionResult) -> list[Path]:
+    return [path for paths in result.files.values() for path in paths]
 
 
 class _Skip(Exception):
@@ -106,11 +124,12 @@ def _alat(result: DetectionResult, sniff: SniffFn) -> float | None:
     return None
 
 
-def _bands(folder: Path, notes: list[str]) -> DftBands:
+def _bands(folder: Path, notes: list[str], files: list[Path]) -> DftBands:
     from .. import module_for
 
     sniff = SniffCache().sniff
     result = _result(folder, "bands", sniff, _("não é uma pasta de bandas"))
+    files += _all_of(result)
     try:
         dataset = module_for("bands").load(result, sniff)
     except (LoadError, OSError, ValueError) as exc:
@@ -140,9 +159,10 @@ def _degauss(path: Path | None) -> float | None:
     return float(match.group(1).replace("D", "E").replace("d", "e")) if match else None
 
 
-def _pdos(folder: Path) -> ProjwfcDos:
+def _pdos(folder: Path, files: list[Path]) -> ProjwfcDos:
     sniff = SniffCache().sniff
     result = _result(folder, "pdos", sniff, _("não é uma pasta de PDOS"))
+    files += _all_of(result)
     try:
         data = load_pdos(result.files.get("pdos_atm", []), result.file("pdos_tot"))
     except (PdosFormatError, OSError, ValueError) as exc:
@@ -168,9 +188,12 @@ def _pdos(folder: Path) -> ProjwfcDos:
     )
 
 
-def _thermo(folder: Path) -> tuple[DetectionResult, ThermoOutput | None, Path | None]:
+def _thermo(
+    folder: Path, files: list[Path]
+) -> tuple[DetectionResult, ThermoOutput | None, Path | None]:
     refused = _("não é uma pasta do thermo_pw")
     found = _result(folder, "thermo_pw", SniffCache().sniff, refused, complete=False)
+    files += _all_of(found)
     output = found.file("thermo_out")
     if output is None:
         return found, None, None
@@ -181,25 +204,52 @@ def _thermo(folder: Path) -> tuple[DetectionResult, ThermoOutput | None, Path | 
         raise _Skip(str(exc)) from exc
 
 
-def no_layer_folder() -> str:
-    return _("sem a pasta do thermo_pw da camada")
+def _input(found: DetectionResult | None) -> tuple[Path | None, str]:
+    """thermo_pw's pw.x input and its text; ("" when there is none or it cannot be read)."""
+    path = found.file("pw_in") if found is not None else None
+    if path is None:
+        return None, ""
+    try:
+        return path, path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return path, ""
 
 
-def _layer(folder: Path) -> tuple[LayerFacts, Path, Path]:
-    """The layer of a thermo_pw folder: its output's C_ij and the supercell of its pw.x input."""
-    found, thermo, output = _thermo(folder)
-    if thermo is None or output is None:
+def _layer(thermo: ThermoOutput | None, text: str) -> LayerFacts:
+    """The layer of its own thermo_pw run: the output's C_ij and the supercell of the input."""
+    if thermo is None:
         raise _Skip(_("a pasta do thermo_pw da camada não tem a saída do thermo_pw"))
     if thermo.elastic is None:
         raise _Skip(_("a saída do thermo_pw da camada não tem as constantes elásticas C_ij"))
-    pw_in = found.file("pw_in")
-    if pw_in is None:
-        raise _Skip(_("a pasta do thermo_pw da camada não tem a entrada do pw.x"))
     try:
-        text = pw_in.read_text(encoding="utf-8", errors="replace")
-        return LayerFacts.from_input(text, thermo.elastic), output, pw_in
-    except (OSError, ValueError) as exc:
+        return LayerFacts.from_input(text, thermo.elastic)
+    except ValueError as exc:
         raise _Skip(str(exc)) from exc
+
+
+def layer_off_surface() -> str:
+    return _(
+        "O thermo_pw escolhido é de uma camada com vácuo e o cálculo não é de uma superfície: "
+        "sem κ_L"
+    )
+
+
+def bulk_layer(win: WinFile, other: OtherFolders) -> tuple[LayerFacts | None, str]:
+    """The layer of the slab of ``win`` with the bulk's C_ij (spec 149), or None and why."""
+    thermo, bulk = other.thermo, other.bulk
+    if thermo is None:
+        return None, _("sem a pasta do thermo_pw")
+    if thermo.elastic is None:
+        return None, _("a saída do thermo_pw não tem as constantes elásticas C_ij")
+    if bulk is None:
+        return None, _("sem a estrutura do bulk")
+    frame = other.thermo_cell if other.thermo_cell is not None else bulk.cell
+    try:
+        labels, positions = win.atoms()
+        slab = BulkFacts.of_slab(win.cell(), labels, positions, bulk)
+        return LayerFacts.of_bulk(slab, thermo.elastic, bulk, frame), ""
+    except ValueError as exc:
+        return None, str(exc)
 
 
 def _bulk(path: Path) -> BulkFacts:
@@ -213,6 +263,7 @@ def read_other(sources: Sources) -> OtherFolders:
     """Every part ``sources`` points to; ``missing`` names those that could not be read."""
     notes: list[str] = list(sources.warnings)
     missing: list[str] = []
+    files: list[Path] = []
 
     def failed(key: str, label: str, path: Path, exc: Exception) -> None:
         missing.append(key)
@@ -222,14 +273,14 @@ def read_other(sources: Sources) -> OtherFolders:
     bulk_file = thermo_file = None
     if sources.bands is not None:
         try:
-            dft = _bands(sources.bands, notes)
+            dft = _bands(sources.bands, notes, files)
         except _Skip as exc:
             failed("bands", _("Pasta de bandas"), sources.bands, exc)
     else:
         missing.append("bands")
     if sources.pdos is not None:
         try:
-            projwfc = _pdos(sources.pdos)
+            projwfc = _pdos(sources.pdos, files)
         except _Skip as exc:
             failed("pdos", _("Pasta de PDOS"), sources.pdos, exc)
     else:
@@ -237,7 +288,7 @@ def read_other(sources: Sources) -> OtherFolders:
     thermo_result = None
     if sources.thermo_pw is not None:
         try:
-            thermo_result, thermo, thermo_file = _thermo(sources.thermo_pw)
+            thermo_result, thermo, thermo_file = _thermo(sources.thermo_pw, files)
         except _Skip as exc:
             notes.append(
                 _("{what} ({name}): {error}").format(
@@ -248,10 +299,14 @@ def read_other(sources: Sources) -> OtherFolders:
             notes.append(_("A pasta do thermo_pw não tem a saída do thermo_pw"))
     if thermo is None:
         missing.append("thermo_pw")
+    pw_in, text = _input(thermo_result)
+    read = input_cell(text)
+    thermo_cell, layer_run = read if read is not None else (None, False)
     bulk_file = sources.bulk_scf
-    if bulk_file is None and thermo_result is not None:
-        bulk_file = thermo_result.file("pw_in")
+    if bulk_file is None and not layer_run:
+        bulk_file = pw_in
     if bulk_file is not None:
+        files.append(bulk_file)
         try:
             bulk = _bulk(bulk_file)
         except _Skip as exc:
@@ -259,12 +314,10 @@ def read_other(sources: Sources) -> OtherFolders:
             bulk_file = None
     else:
         missing.append("bulk")
-    layer = layer_file = layer_input = None
-    layer_reason = no_layer_folder()
-    if sources.thermo_layer is not None:
+    layer, layer_reason = None, ""
+    if layer_run:
         try:
-            layer, layer_file, layer_input = _layer(sources.thermo_layer)
-            layer_reason = ""
+            layer = _layer(thermo, text)
         except _Skip as exc:
             layer_reason = str(exc)
     return OtherFolders(
@@ -276,8 +329,10 @@ def read_other(sources: Sources) -> OtherFolders:
         thermo_file,
         tuple(missing),
         notes,
+        layer_run,
         layer,
-        layer_file,
-        layer_input,
+        pw_in if layer_run else None,
         layer_reason,
+        thermo_cell,
+        tuple(dict.fromkeys(files)),
     )

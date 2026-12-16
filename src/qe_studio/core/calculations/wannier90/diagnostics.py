@@ -4,7 +4,7 @@ First, what the ``.wout`` says of the convergence (spec 125, ``convergence.py``)
 script printed them (``plot_wannier_pure.py:392-755``): the E_F of each source, the
 windows, τ, the volumes, the bulk, the bands against DFT, the DOS, the transport checks and the
 maxima, Slack and ZT; Slack now by both averages of the sound velocities, with the density check
-(spec 122, ``kappa_slack.py``), and the 2D layer's when it was read (spec 123, ``kappa_layer.py``). What it stopped on with ``raise`` (the volume of the ``.win`` against
+(spec 122, ``kappa_slack.py``), and the 2D layer's when there is one (specs 123, 149, ``kappa_layer.py``). What it stopped on with ``raise`` (the volume of the ``.win`` against
 BoltzWann's, high-symmetry points that differ, a temperature outside the grid, thermo_pw's atoms) is
 a warning here. The figures (spec 114) show the lines that concern them. Numbers with a decimal
 point, as everywhere in Lain.
@@ -348,9 +348,9 @@ def _transport(ds: WannierDataset) -> list[str]:
             t0=f"{t.temperature[0]:g}",
             t1=f"{t.temperature[-1]:g}",
         ),
-        _("Pontos (μ, T) com σ singular ou S = 0 (NaN): {n} de {total}").format(
-            n=int(t.bad.sum()), total=t.bad.size
-        ),
+        _(
+            "Pontos (μ, T) com σ singular ou S = 0 (gap, desenhados como zero): {n} de {total}"
+        ).format(n=int(t.bad.sum()), total=t.bad.size),
         _(
             "Convenção de sinal: S_arquivo = −σ⁻¹·(σS)_arquivo, erro relativo máx = {error} → "
             "σS físico = −(σS)_arquivo"
@@ -364,7 +364,7 @@ def _transport(ds: WannierDataset) -> list[str]:
         )
     lines.append(
         _(
-            "κ_e com cancelamento numérico (κ_e ≤ 1e-6·K, inclui negativos): {n} valores mascarados"
+            "κ_e com cancelamento numérico (κ_e ≤ 1e-6·K, inclui negativos): {n} valores tomados como zero"
         ).format(n=int(t.noise.sum()))
     )
     for name, components in ds.off_plane.items():
@@ -376,7 +376,7 @@ def _transport(ds: WannierDataset) -> list[str]:
                 ).format(name=name, list=listed)
             )
     if t.zte_infinite:
-        lines.append(_("ZT_e: {n} pontos com κ_e = 0 (descartados)").format(n=t.zte_infinite))
+        lines.append(_("ZT_e: {n} pontos com κ_e = 0 (tomados como zero)").format(n=t.zte_infinite))
     j, reference = _reference(ds)
     lines += reference
     lines += _maxima(ds, t.zte, j, _("ZT_e,{c} máx a {t} K = {z} em μ − E_F = {mu} eV"), ".3f")
@@ -390,7 +390,9 @@ def _thermo(ds: WannierDataset) -> list[str]:
     lines = []
     name = ds.thermo_file.name if ds.thermo_file is not None else ""
     sound, hill = thermo.sound, thermo.hill
-    if sound is not None and hill is not None and sound.vp is not None and sound.vg is not None:
+    # The V_P, V_G, ν and atoms of a layer's run are of its supercell, vacuum included (spec 149).
+    of_bulk = not ds.layer_run
+    if of_bulk and sound and hill and sound.vp is not None and sound.vg is not None:
         lines.append(
             _(
                 "thermo_pw ({name}, Voigt-Reuss-Hill): V_P = {vp} m/s, V_G = {vg} m/s, ν = {nu}"
@@ -401,7 +403,7 @@ def _thermo(ds: WannierDataset) -> list[str]:
     if not thermo.job_done:
         lines.append(_("O thermo_pw não terminou (sem JOB DONE)"))
     atoms = thermo.atoms_per_cell
-    if bulk is not None and atoms is not None and atoms not in (bulk.nat, bulk.n_prim):
+    if of_bulk and bulk is not None and atoms is not None and atoms not in (bulk.nat, bulk.n_prim):
         lines.append(_("O thermo_pw tem {n} átomos e o bulk {m}").format(n=atoms, m=bulk.nat))
     lines += density_lines(ds)
     # Both averages (spec 122 R3); the maxima of the ZT total with the default, the directional one.

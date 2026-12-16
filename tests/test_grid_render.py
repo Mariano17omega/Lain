@@ -248,3 +248,31 @@ def test_a_shifted_legend_goes_with_the_cell_and_stays_inside_it(tmp_path):
     inverse = legend.axes.transAxes.inverted()
     anchor = legend.get_bbox_to_anchor()
     assert tuple(inverse.transform((anchor.x0, anchor.y0))) == pytest.approx((1.3, 0.8))
+
+
+def letters_of(cell) -> list[str]:
+    return [t.get_text() for t in cell.texts if t.get_text().startswith("(")]
+
+
+def test_the_letters_follow_the_reading_order_and_stay_clear_of_the_axes(tmp_path):
+    """Spec 136 R3: (a)–(c) on the filled panels, one of them unavailable."""
+    grid = grid_of(
+        [(1, 0, None, ""), (0, 0, BANDS, "Título"), (0, 1, PDOS, "")], tmp_path, rows=2, cols=2
+    )
+    grid.dataset.spec.letters = True
+    figure = draw(grid)
+    first, second, third, empty = cells_of(figure)
+    assert [letters_of(c) for c in (first, second, third, empty)] == [["(a)"], ["(b)"], ["(c)"], []]
+    assert third.texts[0].get_text().startswith("Plot indisponível")
+    for cell in (first, second):
+        letter = next(t for t in cell.texts if t.get_text().startswith("("))
+        box = letter.get_window_extent()
+        assert box.x0 >= cell.bbox.x0 and box.y1 <= cell.bbox.y1 + 1
+        assert all(ax.get_window_extent().y1 <= box.y0 for ax in cell.axes)
+
+
+def test_without_the_letters_a_grid_is_drawn_as_before(tmp_path):
+    grid = grid_of([(0, 0, BANDS, ""), (0, 1, PDOS, "")], tmp_path)
+    assert not grid.dataset.spec.letters
+    figure = draw(grid)
+    assert not any(letters_of(cell) for cell in cells_of(figure))

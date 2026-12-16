@@ -1,0 +1,183 @@
+{% extends "qsub/_base.qsub.j2" %}
+{% block inputs %}
+{{ super() }}
+{% if ecut %}
+# Lain: the series of the convergence test. To run other values, change them here and submit again.
+# With another ECUTRHO_FACTOR or base input, the earlier series is moved to previous_series_N/.
+# ecutwfc goes from ECUT_START to ECUT_STOP in steps of ECUT_STEP, in Ry (decimals with a point).
+ECUT_START={{ ecut[0] }}
+ECUT_STOP={{ ecut[1] }}
+ECUT_STEP={{ ecut[2] }}
+# ecutrho = ECUTRHO_FACTOR x ecutwfc
+ECUTRHO_FACTOR={{ ecut[3] }}
+{% else %}
+# Lain: the series of the convergence test. To run other meshes, change them here and submit again.
+# With another base input, the earlier series is moved to previous_series_N/.
+# One mesh of K_POINTS automatic per line: "n1 n2 n3 s1 s2 s3".
+KMESHES=(
+{% for mesh in meshes %}
+    "{{ mesh }}"
+{% endfor %}
+)
+{% endif %}
+{% endblock %}
+{% block body %}
+# Lain: the job also ends, before pw.x, when an input of the series is not the one asked for.
+stop_job() {  # stop_job <reason>
+    echo "Job failed: $1"
+    sendMail "Job failed: $1" 1
+    exit 1
+}
+
+# The whole series is checked before the first run.
+{% if ecut %}
+TABLE="total_energy_vs_ecutwfc.txt"
+SERIES=$(LC_ALL=C awk -v start="$ECUT_START" -v stop="$ECUT_STOP" -v step="$ECUT_STEP" \
+    -v factor="$ECUTRHO_FACTOR" '
+    function positive(text) {
+        return (text ~ /^[0-9]+[.]?[0-9]*$/ || text ~ /^[.][0-9]+$/) && text + 0 > 0
+    }
+    BEGIN {
+        if (!positive(start) || !positive(stop) || !positive(step) || !positive(factor)) exit 1
+        if (stop + 0 < start + 0 || factor + 0 <= 1) exit 1
+        last = int((stop - start) / step + 1e-6)
+        for (i = 0; i <= last; i++) {
+            ecutwfc = start + i * step
+            printf "%.10g:%.10g\n", ecutwfc, ecutwfc * factor
+        }
+    }') || stop_job "invalid ECUT_START, ECUT_STOP, ECUT_STEP or ECUTRHO_FACTOR"
+{% else %}
+TABLE="total_energy_vs_kpoints.txt"
+SERIES=$(printf '%s\n' "${KMESHES[@]}" | LC_ALL=C awk '
+    {
+        good = (NF == 3 || NF == 6)
+        for (i = 1; i <= NF; i++) if ($i !~ /^[0-9]+$/) good = 0
+        for (i = 1; i <= 3; i++) if ($i + 0 < 1) good = 0
+        for (i = 4; i <= NF; i++) if ($i + 0 > 1) good = 0
+        if (!good) { bad = 1; exit }
+        printf "%d_%d_%d_%d_%d_%d\n", $1, $2, $3, $4, $5, $6
+    }
+    END { exit bad }') || stop_job "invalid mesh in KMESHES"
+{% endif %}
+
+# A series run with other settings does not share the plot: it is moved aside, never overwritten.
+[ -r "${QE_INPUTFILE}" ] || stop_job "cannot read ${QE_INPUTFILE}"
+{% if ecut %}
+factor=$(LC_ALL=C awk -v factor="$ECUTRHO_FACTOR" 'BEGIN { printf "%.10g", factor }')
+SETTINGS="$factor $(cksum < "${QE_INPUTFILE}")"
+{% else %}
+SETTINGS=$(cksum < "${QE_INPUTFILE}")
+{% endif %}
+if [ -f series_settings.txt ] && [ "$(cat series_settings.txt)" != "$SETTINGS" ]; then
+    n=1
+    while [ -e "previous_series_$n" ]; do n=$((n + 1)); done
+    mkdir "previous_series_$n" || stop_job "cannot create previous_series_$n"
+    for item in inputs outputs "$TABLE" series_settings.txt; do
+        [ ! -e "$item" ] || mv "$item" "previous_series_$n/" \
+            || stop_job "cannot move $item to previous_series_$n"
+    done
+fi
+
+mkdir -p inputs outputs || stop_job "cannot create inputs/ and outputs/"
+printf '%s\n' "$SETTINGS" > series_settings.txt || stop_job "cannot write series_settings.txt"
+: > "$TABLE" || stop_job "cannot write $TABLE"
+
+{% if ecut %}
+for pair in $SERIES; do
+    label="${pair%%:*}"
+    ecutwfc="$label"
+    ecutrho="${pair##*:}"
+    input="inputs/ecutwfc${label}.in"
+    output="outputs/ecutwfc${label}.out"
+
+    # The base input with other cutoffs: each key must be there once, and only its number changes.
+    LC_ALL=C awk -v ecutwfc="$ecutwfc" -v ecutrho="$ecutrho" '
+        function put(key, value,    code, name, start, size, head) {
+            code = tolower($0)
+            sub(/!.*/, "", code)
+            name = "(^|[ \t,])" key "[ \t]*="
+            if (match(code, name "[ \t]*[0-9.][-+0-9.de]*")) {
+                start = RSTART
+                size = RLENGTH
+                if (substr(code, start + size, 1) ~ /^[ \t\r,\/]?$/) {
+                    head = substr(code, start, size)
+                    sub(/[0-9.][-+0-9.de]*$/, "", head)
+                    $0 = substr($0, 1, start - 1 + length(head)) value substr($0, start + size)
+                    changed[key]++
+                }
+            }
+            found[key] += gsub(name, "&", code)
+        }
+        { put("ecutwfc", ecutwfc); put("ecutrho", ecutrho); print }
+        END {
+            exit !(found["ecutwfc"] == 1 && changed["ecutwfc"] == 1 \
+                && found["ecutrho"] == 1 && changed["ecutrho"] == 1)
+        }' "${QE_INPUTFILE}" > "$input" \
+        || stop_job "$input: ecutwfc or ecutrho not found in ${QE_INPUTFILE}"
+
+    # The new input is read again before it runs.
+    LC_ALL=C awk -v ecutwfc="$ecutwfc" -v ecutrho="$ecutrho" '
+        function value(key,    code) {
+            code = tolower($0)
+            sub(/!.*/, "", code)
+            if (!match(code, "(^|[ \t,])" key "[ \t]*=[ \t]*")) return ""
+            code = substr(code, RSTART + RLENGTH)
+            sub(/[ \t\r,\/].*/, "", code)
+            return code
+        }
+        {
+            if ((text = value("ecutwfc")) != "") read["ecutwfc"] = text
+            if ((text = value("ecutrho")) != "") read["ecutrho"] = text
+        }
+        END { exit !(read["ecutwfc"] "" == ecutwfc "" && read["ecutrho"] "" == ecutrho "") }' "$input" \
+        || stop_job "$input: not the ecutwfc and ecutrho asked for"
+{% else %}
+for label in $SERIES; do
+    mesh="${label//_/ }"
+    input="inputs/kpt${label}.in"
+    output="outputs/kpt${label}.out"
+
+    # The base input with another mesh: one K_POINTS automatic, and only its six integers change.
+    LC_ALL=C awk -v mesh="$mesh" '
+        tolower($0) ~ /^[ \t]*k_points/ {
+            cards++
+            if (tolower($0) ~ /^[ \t]*k_points[ \t]*[({]?[ \t]*automatic/) waiting = 1
+            print
+            next
+        }
+        waiting && !/^[ \t\r]*$/ && !/^[ \t]*[!#]/ {
+            waiting = 0
+            six = "^[ \t]*[0-9]+[ \t]+[0-9]+[ \t]+[0-9]+[ \t]+[0-9]+[ \t]+[0-9]+[ \t]+[0-9]+"
+            if (match($0, six) && substr($0, RLENGTH + 1, 1) ~ /^[ \t\r]?$/) {
+                rest = substr($0, RLENGTH + 1)
+                match($0, /^[ \t]*/)
+                $0 = substr($0, 1, RLENGTH) mesh rest
+                changed++
+            }
+        }
+        { print }
+        END { exit !(cards == 1 && changed == 1) }' "${QE_INPUTFILE}" > "$input" \
+        || stop_job "$input: K_POINTS automatic not found in ${QE_INPUTFILE}"
+
+    # The new input is read again before it runs.
+    LC_ALL=C awk -v mesh="$mesh" '
+        { sub(/\r$/, "") }
+        waiting && NF && $1 !~ /^[!#]/ {
+            read = $1 " " $2 " " $3 " " $4 " " $5 " " $6
+            waiting = 0
+        }
+        tolower($0) ~ /^[ \t]*k_points/ { waiting = 1 }
+        END { exit !(read == mesh) }' "$input" \
+        || stop_job "$input: not the mesh asked for"
+{% endif %}
+
+    # A random pause, as runs one right after the other have got in the way of each other.
+    sleep $((RANDOM % 10))
+    ${MPICOMMAND} ${QE_COMMAND} -i "$input" > "$output"
+    check_step $? "$output"
+
+    energy=$(LC_ALL=C awk '/^!.*total energy/ { sub(/.*=/, ""); last = $1 } END { print last }' "$output")
+    [ -n "$energy" ] || stop_job "$output: no total energy"
+    printf '%s\t%s\n' "$label" "$energy" >> "$TABLE"
+done
+{% endblock %}

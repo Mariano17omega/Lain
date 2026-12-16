@@ -1,6 +1,6 @@
 # From the disk to the figure: the plotting algorithm
 
-A Wannier90 folder does not have a single plot, but eleven, which start from the same data. This page follows the path
+A Wannier90 folder does not have a single plot, but nineteen, which start from the same data. This page follows the path
 from **Generate plot** to the figure. The following pages detail what each figure computes; the panel's buttons are in
 [Plots ▸ Wannier90](../plots/wannier90.md).
 
@@ -22,14 +22,14 @@ sequenceDiagram
     end
     G->>T: load the dataset
     T->>C: reads the files and computes the derived data
-    C-->>G: one dataset, for the eleven figures
+    C-->>G: one dataset, for the nineteen figures
     G->>T: load each figure that can open (its .plot)
     T-->>G: parameters and data ready
-    G-->>U: one tab per figure, with warnings and the CSV table
+    G-->>U: one tab with every figure, with warnings and the CSV table
 ```
 
 The interface never reads or interprets files: reading and computing run in the background, and the dataset is read
-**once** for the eleven figures (an unreadable file becomes one message, not eleven). It is cached, tied to the
+**once** for the nineteen figures (an unreadable file becomes one message, not nineteen). It is cached, tied to the
 modification time and the size of each file read, including those of the support folders: a refresh or a pull of any of
 them discards it.
 
@@ -37,7 +37,7 @@ them discards it.
 
 ```mermaid
 flowchart TD
-    A["support folder:<br/>bands, PDOS, thermo_pw,<br/>layer thermo_pw, bulk SCF"] --> B{"chosen in the dialog<br/>and stored in .lain/?"}
+    A["support folder:<br/>bands, PDOS,<br/>thermo_pw, bulk SCF"] --> B{"chosen in the dialog<br/>and stored in .lain/?"}
     B -- yes --> U["uses the chosen one"]
     B -- no --> C{"is it in the fingerprint.md<br/>of the Wannier90 folder?"}
     C -- yes --> V["uses the one in fingerprint.md"]
@@ -47,9 +47,9 @@ flowchart TD
 ```
 
 An explicit choice is newer than the file, so it wins over `fingerprint.md` (which Lain never changes). Each chosen
-folder is checked by its **content**, and a wrong one says why. The 2D layer's thermo_pw folder is only asked for by
-itself when the `.win` has `boltz_2d_dir` = `x`, `y` or `z`, and the bulk SCF only on a surface without the thermo_pw
-folder (the `pw.x` input in it is already the bulk).
+folder is checked by its **content**, and a wrong one says why. The bulk SCF is only asked for on a surface without a
+thermo_pw of the bulk (the `pw.x` input in it is already the bulk). On a surface the dialog also opens once for the
+[**Use the 2D approximation**](layer-2d.md#layer) box.
 
 ## What is read and what is derived {#dataset}
 
@@ -67,7 +67,6 @@ flowchart TD
         PD["projwfc.x PDOS"]
         BK["bulk SCF"]
         TP["thermo_pw output"]
-        LY["layer thermo_pw"]
     end
     GR --> TS["tensors in the plane block<br/>with sign and masks"]
     WIN --> JA["windows, cell,<br/>boltz_2d_dir"]
@@ -76,14 +75,14 @@ flowchart TD
     JA --> SF
     BK --> SL["Slack κ_L<br/>(two averages)"]
     TP --> SL
-    LY --> L2["2D moduli and layer κ_L"]
+    TP --> L2["2D moduli and layer κ_L"]
     BA --> CP["comparison with the DFT:<br/>× and ■"]
     DB --> CP
     DB --> GP["DFT gaps"]
     BA --> GP
     PD --> DS["compared DOS"]
     BD --> DS
-    TS --> F["the eleven figures"]
+    TS --> F["the nineteen figures"]
     SF --> F
     SL --> F
     L2 --> F
@@ -129,21 +128,26 @@ flowchart LR
 ```
 
 A temperature off the BoltzWann grid uses the nearest one, with a warning. The exported CSV carries only what is drawn.
+
+The **× T** sisters follow the same path with the axes swapped: the energy μ − E_F is fixed (the nearest on the μ grid,
+with a warning when it is not on it) and the X axis is BoltzWann's temperature grid. With no μ axis there are no shaded
+gaps: an energy inside a DFT gap becomes a warning. **ZT total × T** uses the Slack κ_L of each temperature of the grid
+and shades T < θ_a.
 Each figure has its own `<type>.plot` in `plots/`, its own export and its own panel.
 
 ## Which figures open {#availability}
 
 ```mermaid
 flowchart TD
-    A["dataset loaded"] --> B["Bands, DOS, S, σ, σS, K, κ_e, PF and ZT_e<br/>always open"]
+    A["dataset loaded"] --> B["Bands, DOS, S, σ, σS, K, κ_e, PF and ZT_e<br/>and their × T sisters always open"]
     A --> C{"thermo_pw folder<br/>known?"}
-    C -- yes --> D["κ_L (Slack) and total ZT open"]
-    C -- no --> E["disabled, with the reason in the tooltip"]
+    C -- yes --> D["κ_L (Slack), total ZT<br/>and ZT total × T open"]
+    C -- no --> E["greyed in the list, with the reason"]
     B --> F["without the bands or PDOS folder:<br/>comes out without the corresponding comparison"]
 ```
 
-With **All plots** (the default) the eleven open together; with `plot.ask_figures: true` in `config.yaml`, Lain asks which
-to open. The panel's choice (**Plot type**) is stored per folder.
+The nineteen are generated together in one tab; with `plot.ask_figures: true` in `config.yaml`, Lain asks which to
+generate, and the others are generated when you go to them. The figure seen last is stored per folder.
 
 ## Common conventions
 
@@ -154,4 +158,4 @@ to open. The panel's choice (**Plot type**) is stored per folder.
 
 Code: `core/calculations/wannier90/` (`data.py` builds the dataset; `own_files.py` and `other_folders.py` read the folders;
 `figure_sources.py` resolves the support folders; `figure_base.py`, `transport_figures.py`, `window_figures.py`,
-`render_mu.py`, `render_bands.py` and `render_kappa.py` draw), `ui/plot/figure_set.py` (the sequence above).
+`render_mu.py`, `render_bands.py` and `render_kappa.py` draw), `ui/plot/figure_set.py` (the sequence above) and `ui/plot/figure_tabs.py` (the tab).

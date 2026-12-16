@@ -12,6 +12,7 @@ only that kind's ``<kind>.plot`` and figures count. Reads the folder, so it runs
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from pathlib import Path
 from typing import get_args
 
@@ -29,7 +30,7 @@ def was_plotted(folder: Path, kind: str | None = None) -> bool:
     """True when ``folder/plots`` has a ``.plot`` file or an exported figure of the folder's own;
     with ``kind``, of that kind: its ``<kind>.plot`` or a figure named after it (``…-<kind>``, the
     default ``export_stem``, or ``…-<kind>_2``). Never raises."""
-    named = None if kind is None else re.compile(rf"(^|-){re.escape(kind)}(_\d+)?$")
+    named = None if kind is None else named_stem((kind,))
     try:
         return any(
             _is_settings(e, kind) or (_is_figure(e) and (named is None or named.search(e.stem)))
@@ -37,6 +38,36 @@ def was_plotted(folder: Path, kind: str | None = None) -> bool:
         )
     except OSError:
         return False
+
+
+def named_stem(stems: Iterable[str]) -> re.Pattern[str]:
+    """The names an export of one of ``stems`` has: ``…-<stem>``, or ``…-<stem>_2`` if taken."""
+    return re.compile(rf"(^|-)({'|'.join(re.escape(stem) for stem in stems)})(_\d+)?$")
+
+
+def has_export(folder: Path, stems: Iterable[str]) -> bool:
+    """True when ``folder/plots`` has a figure, in any export format, under one of ``stems``. Never
+    raises."""
+    named = named_stem(stems)
+    try:
+        return any(_is_figure(e) and named.search(e.stem) for e in plots_folder(folder).iterdir())
+    except OSError:
+        return False
+
+
+def exported_images(folder: Path, stems: Iterable[str]) -> list[Path]:
+    """The PNG figures in ``folder/plots`` exported under one of ``stems``, oldest first. Never
+    raises."""
+    named = named_stem(stems)
+    try:
+        found = [
+            e
+            for e in plots_folder(folder).iterdir()
+            if e.suffix.lower() == ".png" and _is_figure(e) and named.search(e.stem)
+        ]
+        return sorted(found, key=lambda e: e.stat().st_mtime_ns)
+    except OSError:
+        return []
 
 
 def _is_settings(entry: Path, kind: str | None = None) -> bool:

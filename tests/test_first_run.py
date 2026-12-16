@@ -13,6 +13,7 @@ from qe_studio.core.config_template import template_text, with_local_root
 from qe_studio.core.sync import monitor
 from qe_studio.ui.shell import first_run as first_run_module
 from qe_studio.ui.shell.first_run import AFTER_EDIT, TEMPORARY
+from toast_helpers import told
 
 CONFIRM = "ask_create_with_folder"
 
@@ -127,7 +128,7 @@ def test_create_config_writes_the_template_and_opens_it(
     qtbot.waitUntil(
         lambda: any(path.as_uri() in args for _program, args, _cwd in launched), timeout=5000
     )
-    assert window.status.message.text() == AFTER_EDIT
+    assert told(window) == AFTER_EDIT
     assert window.first_run.overlay.isVisible()  # until the user reloads
 
 
@@ -196,7 +197,7 @@ def test_choosing_a_folder_there_is_temporary_and_leaves_the_config_alone(
     assert digest(config) == before  # PRD §6: Lain never rewrites an existing config
     assert window.root == demo_project and window.loaded.path == config
     assert not window.first_run.overlay.isVisible()
-    assert window.status.message.text() == TEMPORARY
+    assert told(window) == TEMPORARY
     qtbot.waitUntil(lambda: "01_relax" in tree_names(window), timeout=5000)
     # The next reload goes back to what the file says.
     window._actions["config.reload"].trigger()

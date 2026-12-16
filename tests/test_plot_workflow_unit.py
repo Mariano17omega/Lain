@@ -19,8 +19,9 @@ from qe_studio.ui.plot.plot_workflow import PlotWorkflow
 from qe_studio.ui.theme.manager import ThemeManager
 from qe_studio.ui.widgets.plot.plot_params import ParamsPanel
 from qe_studio.ui.widgets.plot.plot_view import PlotView
-from qe_studio.ui.widgets.shell.bars import StatusBar
+from qe_studio.ui.widgets.shell.busy_toast import BusyToast
 from qe_studio.ui.widgets.shell.workspace import Workspace
+from qe_studio.ui.widgets.toast import Toast
 
 
 class Rig:
@@ -36,7 +37,7 @@ class Rig:
         self.workspace = Workspace(theme, self.parent)
         settings = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
         self.params = ParamsPanel(theme, settings=settings, parent=self.parent)
-        self.status = StatusBar(theme, self.parent)
+        self.busy_toast = BusyToast(theme, Toast(theme, self.parent), self.parent)
         self.settings = PlotSettingsStore(self.parent)
         self.workflow = PlotWorkflow(
             service=self.service,
@@ -44,7 +45,7 @@ class Rig:
             params=self.params,
             memory=self.memory,
             settings=self.settings,
-            status=self.status,
+            busy_toast=self.busy_toast,
             theme=theme,
             config=lambda: self.config,
             dialog_parent=self.parent,
@@ -86,8 +87,8 @@ def test_generate_opens_a_tab_and_asks_for_the_panels(qtbot, rig, demo_project):
     assert rig.workflow.current_plot() is view and rig.params.session is session
     assert rig.panels == ["workspace", "params"]
     assert ("Estrutura de bandas: 03_bands", "info") in rig.messages
-    assert rig.status.readout.full_text().startswith("03_bands · E_F = 8.0584 eV")
-    assert rig.status.spinner.isHidden() and rig.workflow.busy.labels == []
+    assert rig.params.body.readout.text().startswith("E_F = 8.0584 eV")
+    assert rig.busy_toast.isHidden() and rig.workflow.busy.labels == []
 
 
 def test_export_writes_in_a_worker_and_reports(qtbot, rig, demo_project):
@@ -223,7 +224,7 @@ def test_a_remap_during_a_load_replaces_it(qtbot, rig, demo_project, monkeypatch
     assert len(shown) == 1 and fake.targets[1].mapping == second
     assert shown[0].result is fake.results[1][0]
     assert rig.workspace.current().session is shown[0]
-    assert rig.workflow.busy.labels == [] and rig.status.spinner.isHidden()
+    assert rig.workflow.busy.labels == [] and rig.busy_toast.isHidden()
 
 
 @pytest.mark.parametrize(

@@ -152,7 +152,7 @@ SEEBECK = np.diag([1.0e-4, -2.0e-4, 0.0])
 KAPPA = np.diag([1.0, 2.0, 0.1])
 
 
-def test_a_singular_sigma_or_a_zero_s_is_masked():
+def test_a_singular_sigma_or_a_zero_s_is_drawn_as_zero_not_nan():
     found = synthetic(SIGMA, SEEBECK, KAPPA, mu=(0.0, 0.1, 0.2, 0.3))
     found["elcond"].data[1] = _six(np.array([[1.0, 1.0, 0], [1.0, 1.0, 0], [0, 0, 1.0]]))  # det = 0
     found["elcond"].data[2] = _six(np.diag([-1.0, 1.0, 1.0]))  # σ_xx ≤ 0
@@ -160,11 +160,15 @@ def test_a_singular_sigma_or_a_zero_s_is_masked():
     found["sigmas"].data[3] = 0.0
     result = transport(found)
     assert result.bad[:, 0].tolist() == [False, True, True, True]
-    assert np.isnan(result.sigma[1:]).all() and np.isnan(result.kappa_e[1:]).all()
-    assert np.isfinite(result.sigma[0]).all()
+    # No NaN (it would break every curve across the gap): the file's values, κ_e and ZT_e zero.
+    for name in ("seebeck", "sigma", "sigma_s", "k", "kappa_e", "power", "zte"):
+        assert np.isfinite(getattr(result, name)).all(), name
+    assert (result.kappa_e[1:] == 0).all() and (result.zte[1:] == 0).all()
+    assert (result.seebeck[3] == 0).all() and (result.pf[3] == 0).all()
+    np.testing.assert_array_equal(result.sigma[1, 0], [[1.0, 1.0], [1.0, 1.0]])  # the file's
 
 
-def test_kappa_e_lost_to_cancellation_is_masked_at_low_temperature():
+def test_kappa_e_lost_to_cancellation_is_zero_at_low_temperature():
     """K_xx = T·S_xx²·σ_xx (1 + 1e-9) at 50 K: κ_e,xx keeps less than seven digits of K."""
     temperatures = (50.0, 300.0)
     found = synthetic(SIGMA, SEEBECK, KAPPA, temperatures=temperatures)
@@ -173,7 +177,8 @@ def test_kappa_e_lost_to_cancellation_is_masked_at_low_temperature():
     result = transport(found)
     assert result.noise[0, 0].tolist() == [True, False]  # xx at 50 K only
     assert not result.noise[0, 1].any()
-    assert np.isnan(result.kappa_e[0, 0, 0, 0]) and np.isnan(result.zte[0, 0, 0])
+    assert result.kappa_e[0, 0, 0, 0] == 0 and result.zte[0, 0, 0] == 0
+    assert result.zte_infinite == 0  # a lost κ_e is not a κ_e of zero
     assert np.isfinite(result.kappa_e[0, 0, 1, 1]) and np.isfinite(result.zte[0, 1]).all()
     assert result.bad.sum() == 0  # σ is fine: only κ_e is lost
 
@@ -182,7 +187,7 @@ def test_a_kappa_e_of_zero_gives_no_infinite_zt():
     found = synthetic(SIGMA, SEEBECK, KAPPA)
     found["kappa"].data[0, 0, 0] = 300.0 * 1e-8 * 1e4  # κ_e,xx = 0 exactly
     result = transport(found)
-    assert np.isnan(result.zte[0, 0, 0]) and result.zte_infinite == 0
+    assert result.zte[0, 0, 0] == 0 and result.zte_infinite == 0
 
 
 def test_the_full_tensor_with_no_2d_direction():
@@ -269,5 +274,5 @@ def test_a_wannier90_state_with_no_dft_state_nearby_is_spurious():
     gamma, x = checks
     assert gamma.spurious == (0.3,) and gamma.n_frozen_dft == 1 and gamma.n_frozen_w90 == 2
     assert gamma.max_deviation == pytest.approx(0.001)
-    assert gamma.marks == ((0.0, 0.3),)  # at its own x, as the script (``:478``)
+    assert gamma.marks == ((0.0, 0.3), (1.0, 0.3))  # at each end of the path
     assert x.spurious == (0.2,) and x.max_deviation == pytest.approx(0.02)

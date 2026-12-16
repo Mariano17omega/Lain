@@ -11,12 +11,15 @@ import sqlite3
 import time
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
+from ... import cancel
 from ...config import AppConfig
 from ..cluster_jobs import JobsSnapshot, fetch_jobs
 from ..failure import RemoteFailure
 from .dates import noticed
 from .evaluate import evaluate
+from .folders import failure_log
 from .lifecycle import changes, queue_fields
 from .store import HistoryStore, HistoryUnavailable, Run, history_path
 
@@ -157,6 +160,20 @@ def read_runs(config: AppConfig) -> list[Run] | HistoryOff:
     except (HistoryUnavailable, sqlite3.Error, OSError) as exc:
         log.warning("file: run history off: %s", exc)
         return HistoryOff(str(exc))
+
+
+def read_panel(config: AppConfig) -> tuple[list[Run], dict[int, Path]] | HistoryOff:
+    """What the panel shows (spec 137): every row, as ``read_runs``, and the local copy of the file
+    that judged each failure, by row id, for those that have one."""
+    runs = read_runs(config)
+    if isinstance(runs, HistoryOff):
+        return runs
+    logs: dict[int, Path] = {}
+    for run in runs:
+        cancel.check()
+        if (path := failure_log(config, run)) is not None:
+            logs[run.id] = path
+    return runs, logs
 
 
 def active_runs(config: AppConfig) -> list[Run] | HistoryOff:

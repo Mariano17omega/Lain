@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import QLabel
 from qe_studio.core.remote import actions
 from qe_studio.core.remote import submit as submit_module
 from qe_studio.core.remote.failure import RemoteFailure
-from qe_studio.core.remote.submit import SubmitBlocked, SubmitPlan, Submitted
+from qe_studio.core.remote.submit import SubmitBlocked, SubmitPlan, Submitted, SubmitUnsure
 from qe_studio.core.sync.command import CommandResult, remote_command
 from qe_studio.core.sync.monitor import ConnectionState
 from qe_studio.ui.cluster import job_actions, jobs_controller
@@ -22,6 +22,7 @@ from qe_studio.ui.cluster.job_actions import NO_QUEUE, NO_SUBMIT, WAIT
 from qe_studio.ui.dialogs.cluster_action import SameNameDialog, SubmitDialog, ask_same_name
 from qe_studio.ui.widgets.cluster.remote_model import RemotePath
 from test_atoms_dialog import drive_modal
+from toast_helpers import told
 
 from action_helpers import FakeCommand, toasts
 from jobs_helpers import EMPTY, FakeFetch, snapshot, with_mine
@@ -170,7 +171,7 @@ def test_confirming_submits_and_says_so(qtbot, window, monkeypatch, cluster):
     ((plan, _account),) = cluster.asked.plans
     assert cluster.run.argvs == [remote_command(window.config, plan.line)]
     assert ("Job 24123 (Bands-kao-b) submetido.", "info") in toasts(window)
-    assert window.status.message.text() == "Job 24123 (Bands-kao-b) submetido."
+    assert told(window) == "Job 24123 (Bands-kao-b) submetido."
     assert cluster.folders.calls == [BANDS, BANDS]  # checked again right before qsub
     qtbot.waitUntil(lambda: len(cluster.queue.calls) > queries)  # the new job in the queue
     assert window.remote.browser is not None and window.remote.browser.get(BANDS) is None
@@ -212,6 +213,17 @@ def test_a_failure_says_why(qtbot, window, monkeypatch, cluster):
     assert isinstance(result, RemoteFailure)
     text = "A submissão falhou: qsub terminou com código 1: Unable to read script file"
     assert (text, "error") in toasts(window)
+
+
+def test_a_submission_without_an_answer_warns_and_asks_the_queue(
+    qtbot, window, monkeypatch, cluster
+):
+    cluster.run.result = CommandResult(None, "", "", timed_out=True)
+    queries = len(cluster.queue.calls)
+    result = submit_item(qtbot, window, monkeypatch)
+    assert isinstance(result, SubmitUnsure) and (result.message, "warning") in toasts(window)
+    assert not any(level == "error" for _text, level in toasts(window))
+    qtbot.waitUntil(lambda: len(cluster.queue.calls) > queries)
 
 
 def test_a_refused_login_forgets_the_password(

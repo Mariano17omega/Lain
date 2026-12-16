@@ -89,7 +89,7 @@ def test_a_cell_without_vacuum_is_not_a_layer():
     cell, frac = np.diag([3.0, 4.0, 5.0]), np.array([[0, 0, 0], [0.5, 0.5, 0.5]])
     with pytest.raises(ValueError, match="não tem vácuo"):
         layer_moduli(XY, cell, frac)
-    assert "escolha o da supercélula da camada" in no_vacuum()
+    assert "um vazio de pelo menos 5 Å" in no_vacuum()
 
 
 def test_a_plane_off_the_cartesian_axes_is_refused():

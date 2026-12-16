@@ -12,12 +12,10 @@ from PyQt6.QtGui import QIcon, QImage, QPainter, QPixmap
 from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (
     QFileDialog,
-    QLabel,
     QMenu,
     QMessageBox,
     QStackedWidget,
     QTabBar,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -32,6 +30,7 @@ from ..spinner import CircularProgress
 from ..viewer.diff_view import DiffView, diff_key, diff_title
 from ..viewer.summary_view import SummaryView, summary_key
 from ..viewer.text_viewer import TextViewer
+from .empty_workspace import EmptyWorkspace
 from .workspace_tabs import DocumentTabs, add_action
 
 log = logging.getLogger(__name__)
@@ -138,7 +137,7 @@ class Workspace(QStackedWidget):
     tab_closing = pyqtSignal(object)  # tab widget about to be removed
     external_open_requested = pyqtSignal(Path)  # a text viewer asks for the default program
     reveal_requested = pyqtSignal(Path)  # tab menu "Revelar no explorador"
-    message = pyqtSignal(str, str, int)  # footer text, level, timeout (ms): from the text viewers
+    message = pyqtSignal(str, str, int)  # a notice: text, level, timeout (ms), from the viewers
 
     def __init__(
         self,
@@ -149,18 +148,7 @@ class Workspace(QStackedWidget):
         super().__init__(parent)
         self.theme = theme
         self._settings = settings  # where a text viewer keeps "Texto / Renderizado"
-        self.empty = QWidget()
-        self.empty.setObjectName("emptyWorkspace")
-        self.empty.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        empty_layout = QVBoxLayout(self.empty)
-        hint = QLabel(
-            _(
-                "Selecione um arquivo para visualizar\n"
-                "ou use “Gerar Gráfico” em uma pasta de simulação."
-            )
-        )
-        hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        empty_layout.addWidget(hint)
+        self.empty = EmptyWorkspace(theme)
         self.tabs = DocumentTabs()
         self.tabs.setObjectName("workspaceTabs")
         self.tabs.setTabsClosable(True)
@@ -222,6 +210,7 @@ class Workspace(QStackedWidget):
             widget = TextViewer(path, self.theme, settings=self._settings)
             widget.external_requested.connect(self.external_open_requested)
             widget.compare_requested.connect(self.compare_with)
+            widget.summary_requested.connect(self.open_summary)
             widget.render_mode_changed.connect(self._sync_render_mode)
             widget.message.connect(self.message)
         else:
@@ -307,6 +296,11 @@ class Workspace(QStackedWidget):
     def close_others(self, index: int) -> None:
         keep = self.tabs.widget(index)
         self._close_widgets([w for w in self._in_order() if w is not keep])
+
+    def close_other_tabs(self) -> None:
+        """ "Fechar as outras abas" of the "Arquivo" menu: all but the current tab."""
+        if self.tabs.count():
+            self.close_others(self.tabs.currentIndex())
 
     def close_right(self, index: int) -> None:
         """The tabs after ``index`` in the order shown (tabs can be dragged around)."""

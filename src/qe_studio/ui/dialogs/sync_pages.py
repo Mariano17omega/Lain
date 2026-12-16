@@ -25,6 +25,7 @@ from ..theme.manager import ThemeManager
 from ..theme.scale import scaled
 from ..widgets.common import set_variant
 from ..widgets.spinner import CircularProgress
+from .sync_conflict import ConflictNotice
 
 COLUMNS = (
     _("Arquivo"),
@@ -74,7 +75,8 @@ class SearchPage(QWidget):
 
 
 class PreviewPage(QWidget):
-    """Page 1: what the pull would do, grouped by action and folder, large files first."""
+    """Page 1: what the pull would do, grouped by action and folder, large files first; a pull's
+    conflicts are decided here, in the callout above the list (spec 138)."""
 
     def __init__(self, theme: ThemeManager, parent: QWidget | None = None):
         super().__init__(parent)
@@ -96,8 +98,11 @@ class PreviewPage(QWidget):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for column in range(1, len(COLUMNS)):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+        self.conflict = ConflictNotice(theme)  # a pull's conflict, above the list (spec 138 R3)
+        self.conflict.hide()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.conflict)
         layout.addWidget(self.summary)
         layout.addWidget(self.large)
         layout.addWidget(self.tree, 1)
@@ -171,7 +176,7 @@ class PreviewPage(QWidget):
 
 
 class TransferPage(QWidget):
-    """Page 2: conflict prompts, then the transfer's progress."""
+    """Page 2: the transfer's progress."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)

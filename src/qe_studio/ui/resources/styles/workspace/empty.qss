@@ -1,0 +1,52 @@
+/* The workspace with nothing open (spec 131 R1). */
+#emptyWorkspace {
+    background: ${workspace};
+}
+#emptyWorkspace QLabel[variant="emptyIcon"] {
+    background: ${accent_soft};
+    border: 1px solid ${accent_border};
+    border-radius: 16px;
+}
+#emptyWorkspace QLabel[variant="emptyTitle"] {
+    color: ${text};
+    font-size: 17px;
+    font-weight: 600;
+}
+#emptyWorkspace QLabel[variant="emptyText"] {
+    color: ${text_muted};
+    font-size: 13px;
+}
+QPushButton[variant="quickCard"] {
+    background: ${card};
+    border: 1px solid ${border};
+    border-radius: 9px;
+    padding: 0;
+    text-align: left;
+}
+QPushButton[variant="quickCard"]:hover {
+    border-color: ${accent_border};
+}
+QPushButton[variant="quickCard"]:pressed {
+    background: ${card_hover};
+}
+QPushButton[variant="quickCard"] QLabel {
+    background: transparent;
+}
+QPushButton[variant="quickCard"] QLabel[variant="cardName"] {
+    color: ${text};
+    font-size: 13px;
+    font-weight: 600;
+}
+QPushButton[variant="quickCard"] QLabel[variant="cardLine"] {
+    color: ${text_meta};
+    font-size: 12px;
+}
+QPushButton[variant="quickCard"] QLabel[variant="kbd"] {
+    background: ${panel_alt};
+    color: ${text_secondary};
+    border: 1px solid ${border_strong};
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: "JetBrains Mono";
+    font-size: 11px;
+}

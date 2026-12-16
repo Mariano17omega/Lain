@@ -1,7 +1,8 @@
-"""Step 1 of "Criar cálculo" (spec 26 R3, spec 28 R5.3): the type, the SCF input, the folder name
-(optional: the folder is then the type's prefix alone), "Numerar" (spec 51: the place's next number in
-front of the name, for every type) and where it goes. A type that runs several SCFs (``multi_scf``,
-spec 79) gets a list (``scf_list.ScfList``) in place of the one SCF field.
+"""Step 1 of "Criar cálculo" (spec 26 R3, spec 28 R5.3): the type (a card each, ``type_cards``:
+spec 139), the SCF input, the folder name (optional: the folder is then the type's prefix alone),
+"Numerar" (spec 51: the place's next number in front of the name, for every type) and where it goes.
+A type that runs several SCFs (``multi_scf``, spec 79) gets a list (``scf_list.ScfList``) in place of
+the one SCF field.
 
 The SCF is checked (its head, ``looks_like_input``) and read in a worker (``read_other_scf``), so
 nothing reads the disk on the GUI thread; the file is never written. The name and the place are
@@ -13,16 +14,15 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
     QFileDialog,
-    QGridLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -30,19 +30,24 @@ from PyQt6.QtWidgets import (
 from ....core.calc_create.naming import inherited_suffix
 from ....core.calc_create.preview import SITE_PLACEHOLDER, location_warnings, target_text
 from ....core.calc_create.scf_info import ScfInfo, ScfInputError, read_other_scf
-from ....core.calc_create.types import REGISTRY, CalcType
+from ....core.calc_create.types import CalcType
 from ....core.calc_create.writer import validate_parent, validate_parts, validate_suffix
 from ....core.tasks import TaskGroup
 from ....i18n import _
 from ...shell.busy import BusyTracker
+from ...theme.manager import ThemeManager
+from ...theme.scale import scaled
 from ...widgets.common import set_variant
+from ...widgets.switch import Switch
 from .labels import NO_FILE, READING, message_label, show_message
 from .scf_list import INPUT_FILTER, ScfList
+from .type_cards import TypeCards
 
 log = logging.getLogger(__name__)
 
 CHOOSE_TYPE = _("Escolha o tipo de cálculo")
 CHOOSE_SCF = _("Escolha o input de SCF")
+SCF_VALID = _("✓ SCF válido")
 REBUILD_NOTE = _("Esta mudança refaz a próxima etapa: os campos voltam aos padrões")
 REBUILD_EDITS_NOTE = _("{note} e as edições dos arquivos se perdem").format(
     note=REBUILD_NOTE
@@ -79,6 +84,7 @@ class SetupPage(QWidget):
 
     def __init__(
         self,
+        theme: ThemeManager,
         root: Path,
         start: Path,
         busy: BusyTracker | None = None,
@@ -92,6 +98,9 @@ class SetupPage(QWidget):
         self._inheritable = ""  # the suffix of the SCF's folder (spec 77)
         self._reading = False
         self._location = start
+        self._prefix: tuple[CalcType, str] | None = (
+            None  # the folder's, as step 2 left it (spec 147)
+        )
         # What keeps "Continuar" off as of the last ``_update``: the window reads this instead of
         # asking the disk again for every keystroke (``problems()`` is the live answer).
         self.last_problems: list[str] = []
@@ -100,13 +109,9 @@ class SetupPage(QWidget):
         # call a plain callable on it after freeing it, which crashed the test run.
         self._busy_key = f"calc:scf:{id(self)}"
 
-        self.type_combo = QComboBox()
-        self.type_combo.setAccessibleName(_("Tipo de cálculo"))
-        for calc_type in REGISTRY:
-            self.type_combo.addItem(calc_type.label, calc_type.id)
-        self.type_combo.setPlaceholderText(CHOOSE_TYPE)
-        self.type_combo.setCurrentIndex(-1)
-        self.type_combo.currentIndexChanged.connect(self._update)
+        self.type_cards = TypeCards(theme)
+        self.type_cards.setAccessibleName(_("Tipo de cálculo"))
+        self.type_cards.changed.connect(self._update)
         self.scf_edit = set_variant(QLineEdit(), "mono")
         self.scf_edit.setReadOnly(True)
         self.scf_edit.setPlaceholderText(NO_FILE)
@@ -118,26 +123,27 @@ class SetupPage(QWidget):
         self.scf_box = self._with_button(self.scf_edit, self.scf_button)
         self.scf_list = ScfList(start, CalcType.scf_label, busy)
         self.scf_list.changed.connect(self._update)
+        self.scf_list.setMaximumHeight(scaled(112))  # a few rows: the page has the cards too
         self.scfs_label = set_variant(QLabel(), "fieldLabel")
         self.suffix_edit = QLineEdit()
         self.suffix_edit.setAccessibleName(_("Nome da pasta"))
         self.suffix_edit.setPlaceholderText(_("opcional, ex.: Al, Fe_teste"))
         self.suffix_edit.textChanged.connect(self._update)
         self.suffix_message = message_label("error")
-        self.number_check = QCheckBox(_("Numerar"))
+        self.number_check = Switch(theme, _("Numerar"))
         self.number_check.setObjectName("numberCheck")
         self.number_check.setAccessibleName(_("Numerar"))
         self.number_check.setToolTip(NUMBER_TIP)
         self.number_check.toggled.connect(self._update)
-        self.site_check = QCheckBox(_("Sítio no nome"))
+        self.site_check = Switch(theme, _("Sítio no nome"))
         self.site_check.setObjectName("siteTagCheck")
         self.site_check.setToolTip(SITE_TAG_TIP)
         self.site_check.toggled.connect(self._update)
-        self.inherit_check = QCheckBox()
+        self.inherit_check = Switch(theme)
         self.inherit_check.setObjectName("inheritCheck")
         self.inherit_check.setToolTip(INHERIT_TIP)
         self.inherit_check.toggled.connect(self._update)
-        self.fingerprint_check = QCheckBox(_("Gerar fingerprint.md"))  # spec 80
+        self.fingerprint_check = Switch(theme, _("Gerar fingerprint.md"))  # spec 80
         self.fingerprint_check.setObjectName("fingerprintCheck")
         self.fingerprint_check.setToolTip(FINGERPRINT_TIP)
         self.fingerprint_check.toggled.connect(self._update)
@@ -153,53 +159,77 @@ class SetupPage(QWidget):
         for button in (self.scf_button, self.location_button):
             button.setAutoDefault(False)
 
-        grid = QGridLayout()
-        grid.setColumnStretch(1, 1)
-        grid.setVerticalSpacing(6)
-        rows: list[tuple[str | QLabel, QWidget, tuple[QWidget, ...]]] = [
-            (_("Tipo de cálculo"), self.type_combo, ()),
-            (
-                self.scf_label,
-                self.scf_box,
-                (self.scf_message,),
-            ),
-            (self.scfs_label, self.scf_list, ()),
-            (
-                _("Nome da pasta"),
-                self.suffix_edit,
-                (
-                    self.suffix_message,
-                    self.number_check,
-                    self.site_check,
-                    self.inherit_check,
-                    self.fingerprint_check,
-                ),
-            ),
-            (
-                _("Local"),
-                self._with_button(self.location_edit, self.location_button),
-                (self.location_message,),
-            ),
-        ]
-        row = 0
-        for label, widget, below in rows:  # ``below``: under the field, in its column
-            if isinstance(label, str):
-                label = set_variant(QLabel(label), "fieldLabel")
-            top = widget is self.scf_list  # the list's label sits at its top
-            grid.addWidget(label, row, 0, Qt.AlignmentFlag.AlignTop if top else Qt.AlignmentFlag(0))
-            grid.addWidget(widget, row, 1)
-            row += 1
-            for extra in below:
-                grid.addWidget(extra, row, 1)
-                row += 1
-        layout = QVBoxLayout(self)
-        layout.addLayout(grid)
-        layout.addSpacing(8)
-        layout.addWidget(self.reason)
-        layout.addWidget(self.name_preview)
-        layout.addWidget(self.rebuild_note)
-        layout.addStretch(1)
+        self._lay_out()
         self._update()
+
+    def _lay_out(self) -> None:
+        """The cards, then two columns of fields with their label above (spec 139 R2, R3), in a
+        page that scrolls. The list of a ``multi_scf`` type takes the whole width, above them."""
+        title = set_variant(QLabel(_("Tipo de cálculo").upper()), "calcSection")
+        self.scf_cell = self._cell(self.scf_label, self.scf_box, self.scf_message)
+        self.scfs_cell = self._cell(self.scfs_label, self.scf_list)
+        name = self._cell(
+            self._label(_("Nome da pasta")),
+            self.suffix_edit,
+            self.suffix_message,
+            self.name_preview,
+        )
+        options = self._cell(
+            self._label(_("Opções")),
+            self.number_check,
+            self.site_check,
+            self.inherit_check,
+            self.fingerprint_check,
+        )
+        place = self._cell(
+            self._label(_("Local")),
+            self._with_button(self.location_edit, self.location_button),
+            self.location_message,
+        )
+        columns = QHBoxLayout()
+        columns.setSpacing(16)
+        for cells in ((self.scf_cell, options), (name, place)):
+            side = QVBoxLayout()
+            side.setSpacing(12)
+            for cell in cells:
+                side.addWidget(cell)
+            side.addStretch(1)
+            columns.addLayout(side, 1)
+        body = QWidget()
+        body.setObjectName("calcSetupBody")
+        page = QVBoxLayout(body)
+        page.setContentsMargins(0, 0, 8, 0)
+        page.addWidget(title)
+        page.addWidget(self.type_cards)
+        page.addSpacing(10)
+        page.addWidget(self.scfs_cell)
+        page.addLayout(columns)
+        page.addSpacing(8)
+        page.addWidget(self.reason)
+        page.addWidget(self.rebuild_note)
+        page.addStretch(1)
+        self.scroller = QScrollArea()
+        self.scroller.setObjectName("calcSetupScroll")
+        self.scroller.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroller.setWidgetResizable(True)
+        self.scroller.setWidget(body)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.scroller)
+
+    @staticmethod
+    def _label(text: str) -> QLabel:
+        return set_variant(QLabel(text), "fieldLabel")
+
+    @staticmethod
+    def _cell(*widgets: QWidget) -> QWidget:
+        cell = QWidget()
+        column = QVBoxLayout(cell)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(5)
+        for widget in widgets:
+            column.addWidget(widget)
+        return cell
 
     @staticmethod
     def _with_button(edit: QLineEdit, button: QPushButton) -> QWidget:
@@ -213,11 +243,10 @@ class SetupPage(QWidget):
     # -- what was chosen -----------------------------------------------------------------------
     @property
     def calc_type(self) -> CalcType | None:
-        index = self.type_combo.currentIndex()
-        return REGISTRY[index] if 0 <= index < len(REGISTRY) else None
+        return self.type_cards.calc_type
 
     def set_type(self, type_id: str) -> None:
-        self.type_combo.setCurrentIndex(self.type_combo.findData(type_id))
+        self.type_cards.set_type(type_id)
 
     @property
     def multi(self) -> bool:
@@ -352,6 +381,12 @@ class SetupPage(QWidget):
         self.location_edit.setText(str(path))
         self._update()
 
+    def set_prefix(self, calc_type: CalcType, prefix: str) -> None:
+        """The prefix step 2 gives the folder of ``calc_type`` now ("": the type's), for the name shown
+        here when the user comes back."""
+        self._prefix = (calc_type, prefix)
+        self._update()
+
     def show_rebuild_note(self, shown: bool, lose_edits: bool = False) -> None:
         note = REBUILD_EDITS_NOTE if lose_edits else REBUILD_NOTE
         show_message(self.rebuild_note, note if shown else "")
@@ -385,14 +420,24 @@ class SetupPage(QWidget):
                 self.numbered,
                 self.inherited,
                 SITE_PLACEHOLDER if self.site_tag else "",
+                self.root,
+                self._prefix[1] if self._prefix and self._prefix[0] is calc_type else "",
             )
         show_message(self.name_preview, preview)
         if not self._reading and not self.multi:  # the type's refusal is the SCF's message too
-            show_message(self.scf_message, self._scf_problem or self._refused(), "error")
+            self._show_scf_state()
         problems = self._problems(named, place)
         self.last_problems = problems
         self.show_reason(problems[0] if problems else "")
         self.changed.emit()
+
+    def _show_scf_state(self) -> None:
+        """Under the SCF field: why it cannot be used, or that it can (spec 139 R3)."""
+        problem = self._scf_problem or self._refused()
+        if problem:
+            show_message(self.scf_message, problem, "error")
+        else:
+            show_message(self.scf_message, SCF_VALID if self._scf is not None else "", "success")
 
     def _show_scf_rows(self, scf_label: str) -> None:
         """The one SCF field, or the list for a ``multi_scf`` type (spec 79 R1.1)."""
@@ -401,9 +446,9 @@ class SetupPage(QWidget):
             label.setText(f"{scf_label} *")
         self.scf_edit.setAccessibleName(scf_label)
         self.scf_list.list.setAccessibleName(scf_label)
-        for widget in (self.scf_label, self.scf_box):
+        for widget in (self.scf_cell, self.scf_label, self.scf_box):
             widget.setVisible(not multi)
-        for widget in (self.scfs_label, self.scf_list):
+        for widget in (self.scfs_cell, self.scfs_label, self.scf_list):
             widget.setVisible(multi)
         if multi:
             self.scf_message.hide()

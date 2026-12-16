@@ -3,10 +3,10 @@
 Each quantity is the component of its tensor along the unit vector ``n̂ = n/|n|``, ``n̂ᵀT n̂``, over
 the axes of the plane block (``TransportSet.axes``): the Seebeck ``S_n`` measured along n with the
 gradient along n, σ_n, (σS)_n and K_n. The power factor is ``PF_n = n̂ᵀ(Sᵀσ S)n̂``, which is not
-``S_n²σ_n``, and ``κ_e,n = K_n − T·PF_n`` (``n̂ᵀκ_e n̂`` by linearity, from tensors without the
-diagonal's noise mask, which ``0·NaN`` would spread), so ``T·PF_n + κ_e,n = K_n``. A κ_e,n at or below
-``NOISE_RATIO``·K_n is NaN, as on the diagonals; ``ZT_e,n = T·PF_n/κ_e,n`` and ``ZT_n = T·PF_n/(κ_e,n +
-κ_L)``. The surface correction is applied before (``TransportSet.scaled``).
+``S_n²σ_n``, and ``κ_e,n = K_n − T·PF_n`` (``n̂ᵀκ_e n̂`` by linearity, from K and Sᵀσ S, not from
+κ_e, whose zeroed diagonals would leak into it), so ``T·PF_n + κ_e,n = K_n``. A κ_e,n at or below
+``NOISE_RATIO``·K_n, or at a point of the gap, is 0, as on the diagonals; ``ZT_e,n = T·PF_n/κ_e,n`` and
+``ZT_n = T·PF_n/(κ_e,n + κ_L)``, 0 where they are not finite. The surface correction is applied before (``TransportSet.scaled``).
 """
 
 from __future__ import annotations
@@ -27,8 +27,7 @@ def project(t: np.ndarray, unit: np.ndarray) -> np.ndarray:
 
 
 def _finite(values: np.ndarray) -> np.ndarray:
-    values[~np.isfinite(values)] = np.nan
-    return values
+    return np.where(np.isfinite(values), values, 0.0)
 
 
 @dataclass(frozen=True, eq=False)
@@ -40,7 +39,7 @@ class Along:
     sigma: np.ndarray
     sigma_s: np.ndarray
     k: np.ndarray
-    kappa_e: np.ndarray  # K_n − T·PF_n, NaN where it lost its digits
+    kappa_e: np.ndarray  # K_n − T·PF_n, 0 where it lost its digits or in the gap
     pf: np.ndarray  # n̂ᵀ(Sᵀσ S)n̂
     zte: np.ndarray  # T·PF_n / κ_e,n
     noise: np.ndarray  # κ_e,n ≤ 1e-6·K_n at a good point
@@ -71,7 +70,7 @@ def along(transport: TransportSet, n: Sequence[float] | np.ndarray) -> Along:
     kappa_e = k - temperature * pf
     with np.errstate(invalid="ignore"):
         noise = ~transport.bad & (kappa_e <= NOISE_RATIO * k)
-    kappa_e = np.where(noise, np.nan, kappa_e)
+    kappa_e = np.where(noise | transport.bad, 0.0, kappa_e)
     with np.errstate(divide="ignore", invalid="ignore"):
         zte = _finite(pf * temperature / kappa_e)
     return Along(

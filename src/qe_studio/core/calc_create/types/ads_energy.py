@@ -68,6 +68,8 @@ def prefix_of(text: str) -> str:
 class AdsEnergyType(CalcType):
     id: ClassVar[str] = "ads_energy"
     label: ClassVar[str] = _("Energia de adsorção")
+    badge: ClassVar[str] = "E_ads"
+    summary: ClassVar[str] = _("A partir dos SCF da superfície, da molécula e do conjunto")
     folder_prefix: ClassVar[str] = "Ads_energy"
     script_stem: ClassVar[str] = "ads_energy"
     script_template: ClassVar[str] = "qsub/scf.qsub.j2"

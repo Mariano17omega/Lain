@@ -10,6 +10,7 @@ sequential ramp (``TEMPERATURE_MAP``), not a style.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -64,6 +65,10 @@ class WannierParams(CommonParams):
     panels: str = "both"  # "both" (diagonal and off-diagonal panels) | "diagonal"
     mu_min: float | None = None  # eV, μ − E_F; None = the whole grid
     mu_max: float | None = None
+    # The figures against T (spec 127): the fixed energies (eV, μ − E_F; μ without E_F) and the T window.
+    energies: str = "0"
+    t_min: float | None = None  # K; None = the whole grid
+    t_max: float | None = None
     y_log: bool = False  # the diagonal panels in log scale
     shade_gaps: bool = True  # the DFT gaps shaded
     surface_correction: bool = False  # multiply by V_supercell / V_material (spec 113 R2.4)
@@ -102,9 +107,10 @@ class WannierParams(CommonParams):
     )
     mark_theta_a: bool = True
     theta_a_color: str = field(default="#BFBFBF", metadata={"kind": "color"})
-    # κ_L of the 2D layer (spec 123): on by default with ``boltz_2d_dir`` (``WannierFigure``), and the
-    # layer's thickness t (Å; None = automatic, the surface correction's).
-    layer_2d: bool = False
+    # κ_L of the 2D layer (specs 123, 149): "Usar aproximação 2D", one per folder, kept with the
+    # folder's sources (``.lain/``), not in the ``.plot``; and the layer's thickness t (Å; None =
+    # automatic, the surface correction's).
+    layer_2d: bool = field(default=False, metadata={"store": "folder"})
     layer_thickness: float | None = None
     # The transport figures along a direction n (spec 124), Cartesian in the ``.win``'s axes: off, the
     # diagonals. n starts with 1 on the block's first axis (``direction.start_direction``).
@@ -132,6 +138,11 @@ def parse_temperatures(text: str) -> tuple[list[float], list[str]]:
     return values, ignored
 
 
+def nearest(grid: np.ndarray, value: float) -> int:
+    """The index of the point of ``grid`` nearest to ``value`` (the first of two equally near)."""
+    return int(np.argmin(np.abs(grid - value)))
+
+
 def chosen_temperatures(text: str, grid: np.ndarray) -> tuple[list[int], list[str]]:
     """The indices in ``grid`` of the typed temperatures, the nearest when one is not on it (with a
     note), each once; ``T_REF`` (or its nearest) when nothing valid was typed."""
@@ -143,7 +154,7 @@ def chosen_temperatures(text: str, grid: np.ndarray) -> tuple[list[int], list[st
         values = [T_REF]
     indices: list[int] = []
     for value in values:
-        j = int(np.argmin(np.abs(grid - value)))
+        j = nearest(grid, value)
         used = float(grid[j])
         if not np.isclose(used, value):
             message = _("T = {t} K não está na grade do BoltzWann: usada {used} K")
@@ -169,8 +180,28 @@ def _float(name: str, label: str, section: str, **extra) -> ParamField:
     )
 
 
+def temperature_snap(grid: np.ndarray | None) -> Callable[[float], float] | None:
+    """The nearest temperature of ``grid`` (the one BoltzWann wrote, in K), by the rule that draws
+    the figure, so that the chip is the curve. Only a temperature ``parse_temperatures`` takes counts
+    (finite, above zero); None without one."""
+    if grid is None:
+        return None
+    valid = grid[np.isfinite(grid) & (grid > 0)]
+    if not valid.size:
+        return None
+
+    def snap(value: float) -> float:
+        return float(valid[nearest(valid, value)])
+
+    return snap
+
+
 def transport_fields(
-    *, off_diagonal: bool, log: bool = True, direction: list[ParamField] | None = None
+    *,
+    off_diagonal: bool,
+    log: bool = True,
+    direction: list[ParamField] | None = None,
+    temperature_grid: np.ndarray | None = None,
 ) -> list[ParamField]:
     """Temperatures, the direction (``direction``: its fields, spec 124), panels, log scale and gaps
     of a figure against μ − E_F."""
@@ -179,11 +210,14 @@ def transport_fields(
             "temperatures",
             _("Temperaturas (K)"),
             "transport",
-            "text",
+            "values",
+            suffix="K",
+            parse=parse_temperatures,
+            snap=temperature_snap(temperature_grid),
             tooltip=_(
-                "Uma ou mais, separadas por vírgula ou espaço (ex.: 100, 300, 500). Uma temperatura "
-                "fora da grade do BoltzWann usa a mais próxima. Com várias, uma curva por "
-                "temperatura e um painel por componente diagonal."
+                "Digite uma temperatura em “+ K” e tecle Enter; o × remove. Uma temperatura fora da "
+                "grade do BoltzWann vira a mais próxima. Com várias, uma curva por temperatura e um "
+                "painel por componente diagonal."
             ),
         ),
         *(direction or []),
@@ -241,18 +275,21 @@ SLACK_AVERAGES = (
 )
 
 
-def layer_fields() -> list[ParamField]:
-    """The 2D correction of κ_L (spec 123 R2, R3): the box and the layer's thickness."""
+def layer_fields(locked: str = "") -> list[ParamField]:
+    """The 2D approximation of κ_L (specs 123, 149): the box, off and checked with ``locked`` (why),
+    and the layer's thickness."""
     return [
         ParamField(
             "layer_2d",
-            _("Correção 2D (camada)"),
+            _("Usar aproximação 2D"),
             "slack",
             "bool",
             tooltip=_(
-                "Marcada, o κ_L vem dos módulos 2D da camada (thermo_pw da camada); desmarcada, do "
-                "bulk (3D)"
+                "Marcada, o κ_L vem dos módulos 2D da camada: do thermo_pw do bulk (C2D = t·C) ou do "
+                "thermo_pw da própria camada, com vácuo (C2D = h·C). Desmarcada, do bulk (3D). Vale "
+                "para todas as figuras desta pasta"
             ),
+            locked=locked,
         ),
         ParamField(
             "layer_thickness",
@@ -268,17 +305,21 @@ def layer_fields() -> list[ParamField]:
             requires="layer_2d",
             tooltip=_(
                 "Vazio: t = N·(volume por átomo do bulk)/A, N os átomos da camada de elementos do "
-                "bulk e A a área da célula da camada, a espessura da correção de superfície. Com as "
-                "velocidades fixas, κ_L ∝ t^(−2/3)."
+                "bulk e A a área da célula da camada, a espessura da correção de superfície. Com o "
+                "thermo_pw da camada, κ_L ∝ t^(−2/3); com o do bulk, C2D = t·C e as velocidades "
+                "também mudam com t."
             ),
         ),
     ]
 
 
-def slack_fields(unavailable: str, *, mark: bool, layer: bool = False) -> list[ParamField]:
+def slack_fields(
+    unavailable: str, *, mark: bool, layer: bool = False, locked: str = ""
+) -> list[ParamField]:
     """The section "κ_L (Slack)" (spec 122): the average of the sound velocities, the mark of the
-    range T < θ_a (``mark``: the κ_L figure), on a surface (``layer``) the 2D correction (spec 123)
-    and "Salvar grandezas", off with ``unavailable``."""
+    range T < θ_a (``mark``: the κ_L figure), on a surface (``layer``) the 2D approximation (specs
+    123, 149; ``locked``: why its box cannot be changed) and "Salvar grandezas", off with
+    ``unavailable``."""
     found = [
         ParamField(
             "slack_average",
@@ -294,7 +335,7 @@ def slack_fields(unavailable: str, *, mark: bool, layer: bool = False) -> list[P
                 "1963). θ_D, θ_a, κ_L e o ZT total seguem a escolhida."
             ),
             disabled_by="layer_2d" if layer else "",
-            disabled_hint=_("Na correção 2D as velocidades vêm de K2D e G2D da camada"),
+            disabled_hint=_("Na aproximação 2D as velocidades vêm de K2D e G2D da camada"),
         )
     ]
     if mark:
@@ -311,7 +352,7 @@ def slack_fields(unavailable: str, *, mark: bool, layer: bool = False) -> list[P
             )
         )
     if layer:
-        found += layer_fields()
+        found += layer_fields(locked)
     found.append(
         ParamField(
             "save_quantities",

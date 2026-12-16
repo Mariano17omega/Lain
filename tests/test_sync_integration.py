@@ -262,7 +262,8 @@ def test_cancel_during_transfer_leaves_no_partial(qtbot, dirs):
     report, _ = run_sync(qtbot, controller, local, Endpoint(str(remote)), on_stage=on_stage)
     assert report.status is SyncStatus.CANCELLED
     assert not (local / "big.out").exists()
-    assert [p.name for p in local.iterdir()] == []
+    # rsync's receiver child removes its temporary file a few ms after the parent has exited
+    qtbot.waitUntil(lambda: not any(local.iterdir()), timeout=5000)
 
 
 def test_missing_remote_folder_fails(qtbot, dirs):

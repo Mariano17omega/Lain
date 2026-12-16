@@ -1,0 +1,147 @@
+
+     Program PWSCF v.7.1 starts on 27Nov2026 at  8:19: 1 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on    64 processors
+
+     MPI processes distributed on     2 nodes
+     53748 MiB available memory on the printing compute node when the environment starts
+ 
+     Reading input from nscf.in
+
+     Current dimensions of program PWSCF are:
+     Max number of different atomic species (ntypx) = 10
+     Max number of k-points (npk) =  40000
+     Max angular momentum in pseudopotentials (lmaxx) =  4
+
+     Atomic positions and unit cell read from directory:
+     ./tmp/ilite.save/
+     Atomic positions from file used, from input discarded
+ 
+     file Al.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file O.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+     file Si.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file K.pbe-spn-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S renormalized
+     file H.pbe-kjpaw_psl.0.1.UPF: wavefunction(s)  1S renormalized
+     signal trapping enabled: kill the code with -SIGUSR1 to stop cleanly the simulation 
+ 
+     K-points division:     npool     =       8
+     R & G space division:  proc/nbgrp/npool/nimage =       8
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     one sub-group per band group will be used
+     ELPA distributed-memory algorithm (size of sub-group:  2*  2 procs)
+
+ 
+     Parallelization info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Min        5166    2582    715               449890   159055   23193
+     Max        5167    2583    716               449891   159057   23196
+     Sum       41331   20659   5725              3599127  1272445  185555
+ 
+     Using Slab Decomposition
+ 
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =      19.7404  a.u.
+     unit-cell volume          =   20266.8257 (a.u.)^3
+     number of atoms/cell      =           92
+     number of atomic types    =            5
+     number of electrons       =       468.00
+     number of Kohn-Sham states=          300
+     kinetic-energy cutoff     =      60.0000  Ry
+     charge density cutoff     =     480.0000  Ry
+     Exchange-correlation= SLA  PW   PBX  PBC
+                           (   1   4   3   4   0   0   0)
+
+     celldm(1)=  19.740421  celldm(2)=   0.000000  celldm(3)=   0.000000
+     celldm(4)=   0.000000  celldm(5)=   0.000000  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   0.999999   0.000000  -0.001617 )  
+               a(2) = (   0.000000   2.777044   0.000000 )  
+               a(3) = (  -0.187639   0.000000   0.949015 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = (  1.000321  0.000000  0.197783 )  
+               b(2) = (  0.000000  0.360095  0.000000 )  
+               b(3) = (  0.001704  0.000000  1.054061 )  
+
+
+     number of k points=    25  Gaussian smearing, width (Ry)=  0.0100
+
+     Band Structure Calculation
+     Davidson diagonalization with overlap
+     c_bands: 12 eigenvalues not converged
+     c_bands: 16 eigenvalues not converged
+     c_bands: 11 eigenvalues not converged
+     c_bands: 12 eigenvalues not converged
+
+     ethr =  2.14E-10,  avg # of iterations =120.0
+
+     total cpu time spent up to now is     4879.3 secs
+
+     End of band structure calculation
+
+     the Fermi energy is    -3.4682 ev
+     (compare with:    -3.4682 eV, computed in scf)
+
+     Writing all to output data dir ./tmp/ilite.save/
+ 
+     init_run     :     23.65s CPU     25.33s WALL (       1 calls)
+     electrons    :   4746.67s CPU   4852.54s WALL (       1 calls)
+
+     Called by init_run:
+     wfcinit      :      0.00s CPU      0.01s WALL (       1 calls)
+     potinit      :      1.80s CPU      3.03s WALL (       1 calls)
+     hinit0       :     18.44s CPU     18.51s WALL (       1 calls)
+
+     Called by electrons:
+     c_bands      :   4746.66s CPU   4852.52s WALL (       1 calls)
+     v_of_rho     :      1.33s CPU      1.45s WALL (       1 calls)
+     newd         :      0.93s CPU      1.22s WALL (       1 calls)
+     PAW_pot      :      0.14s CPU      0.29s WALL (       1 calls)
+
+     Called by c_bands:
+     init_us_2    :      0.91s CPU      1.10s WALL (       4 calls)
+     init_us_2:cp :      0.91s CPU      1.10s WALL (       4 calls)
+     cegterg      :   4668.66s CPU   4759.19s WALL (      24 calls)
+
+     Called by *egterg:
+     cdiaghg      :     68.63s CPU     72.96s WALL (     484 calls)
+     h_psi        :   2643.28s CPU   2713.20s WALL (     508 calls)
+     s_psi        :    446.07s CPU    446.13s WALL (     508 calls)
+     g_psi        :     15.74s CPU     15.75s WALL (     480 calls)
+
+     Called by h_psi:
+     h_psi:calbec :    413.77s CPU    414.52s WALL (     508 calls)
+     vloc_psi     :   1770.63s CPU   1837.72s WALL (     508 calls)
+     add_vuspsi   :    437.74s CPU    437.78s WALL (     508 calls)
+
+     General routines
+     calbec       :    413.76s CPU    414.52s WALL (     508 calls)
+     fft          :      1.06s CPU      1.19s WALL (      13 calls)
+     ffts         :      0.03s CPU      0.03s WALL (       1 calls)
+     fftw         :   1316.29s CPU   1369.41s WALL (  165860 calls)
+     interpolate  :      0.12s CPU      0.13s WALL (       1 calls)
+     davcio       :      0.01s CPU      0.49s WALL (       8 calls)
+ 
+     Parallel routines
+ 
+     PWSCF        :      1h19m CPU      1h22m WALL
+
+ 
+   This run was terminated on:   9:41:57  27Nov2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

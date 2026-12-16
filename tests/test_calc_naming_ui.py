@@ -102,14 +102,14 @@ def test_step_1_names_the_folder_with_the_inherited_suffix_and_a_site_to_come(
 ):
     fill_setup(qtbot, dialog, "adsorption", scf=surface, suffix="x")
     preview = dialog.setup.name_preview
-    assert preview.text() == "Será criada: Adsorption_x"
+    assert preview.text() == "Será criada em Adsorption_x"
     dialog.setup.number_check.setChecked(True)
     dialog.setup.inherit_check.setChecked(True)
-    assert preview.text() == "Será criada: 2_Adsorption_x_teste_O11"
+    assert preview.text() == "Será criada em 2_Adsorption_x_teste_O11"
     dialog.setup.site_check.setChecked(True)
-    assert preview.text() == "Será criada: 2_Adsorption_x_teste_O11_<sítio>"
+    assert preview.text() == "Será criada em 2_Adsorption_x_teste_O11_<sítio>"
     dialog.setup.inherit_check.setChecked(False)
-    assert preview.text() == "Será criada: 2_Adsorption_x_<sítio>"
+    assert preview.text() == "Será criada em 2_Adsorption_x_<sítio>"
 
 
 def test_every_box_marked_names_the_folder(qtbot, main_window, place, surface, monkeypatch):

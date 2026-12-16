@@ -4,6 +4,7 @@ import pytest
 import yaml
 
 import qe_studio
+from qe_studio.core.app.startup_language import configured_language
 from qe_studio.core.config import (
     ENV_CONFIG,
     ENV_NO_CHECKOUT,
@@ -214,6 +215,20 @@ def test_invalid_configs(tmp_path, text, fragment):
     with pytest.raises(ConfigError) as info:
         load_config(write(tmp_path / "bad.yaml", text), environ={}, cwd=tmp_path)
     assert fragment in str(info.value)
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["# simulações\npaths: {}\n".encode("latin-1"), b"paths: {data: 2026-99-01}\n"],
+    ids=["latin-1", "impossible date"],
+)
+def test_a_file_yaml_cannot_build_says_which_one(tmp_path, content):
+    path = tmp_path / "bad.yaml"
+    path.write_bytes(content)
+    with pytest.raises(ConfigError) as info:
+        load_config(path, environ={}, cwd=tmp_path)
+    assert "YAML inválido" in str(info.value) and str(path) in str(info.value)
+    assert configured_language(path) == "auto"
 
 
 def test_paths_are_expanded(monkeypatch, tmp_path):

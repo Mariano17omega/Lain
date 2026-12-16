@@ -19,6 +19,9 @@ from ..base import (
     SniffFn,
     output_of,
 )
+from ..explanations import BANDS
+from ..figure_text import MethodBlock
+from ..methods import bands_method
 from ..params import ParamField, RenderInfo, SectionDef
 from . import params as params_mod
 from . import render as render_mod
@@ -42,7 +45,9 @@ class BandsModule(CalculationModule[BandsDataset, BandsParams]):
         (SectionDef("spin", N_("Spin")), "style"),
     )
     display_name: ClassVar[str] = _("Estrutura de bandas")
+    short_name: ClassVar[str] = _("Bandas")
     description: ClassVar[str] = _("bands.x/.gnu detectados")
+    explanation: ClassVar[str] = BANDS
     plottable: ClassVar[bool] = True
     has_table: ClassVar[bool] = True
     roles: ClassVar[tuple[FileRole, ...]] = (
@@ -162,6 +167,9 @@ class BandsModule(CalculationModule[BandsDataset, BandsParams]):
 
     def table(self, dataset: BandsDataset, params: BandsParams) -> PlotTable:
         return table_mod.bands_table(dataset, params)
+
+    def method(self, dataset: BandsDataset, params: BandsParams) -> tuple[MethodBlock, ...]:
+        return bands_method(dataset, params)
 
     def format_coordinates(
         self, x: float, y: float, axes_index: int, dataset: BandsDataset, params: BandsParams

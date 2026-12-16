@@ -2,7 +2,7 @@
 
 Uma figura com o **eixo de energia compartilhado**: bandas à esquerda, PDOS à direita. Nunca é detectada; nasce de
 **duas pastas** selecionadas na grade (uma `BANDS`, uma `PDOS`), por **Bandas com DOS** no menu de contexto ou por
-**Plot**/**Gerar Plot** com as duas selecionadas. Fica salva em `plots/` da pasta de bandas.
+**Plotar**/**Gerar Plot** com as duas selecionadas. Fica salva em `plots/` da pasta de bandas.
 
 - Parâmetros de bandas (referência, janela, linhas, cores, canais de spin) e de PDOS (agrupamento, átomos, séries,
   total, preenchimento) juntos, mais `dos_width_ratio` (largura do painel da DOS, padrão 0,35 do painel das bandas).

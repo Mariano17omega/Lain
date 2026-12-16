@@ -30,6 +30,14 @@ log = logging.getLogger(__name__)
 MARGIN = 16
 RETRY_MS = 50  # matplotlib busy with an export: render or draw again after this
 RESIZE_MS = 150  # a figure drawn by a worker is drawn again this long after the last resize
+EXPORT_TIP = _("Salvar em plots/ (Ctrl+E)")
+
+
+def export_size(params) -> str:
+    """The size of the exported picture, "1800×1350 px (300 DPI)" (spec 130 R4)."""
+    dpi = params.export_dpi
+    width, height = round(params.figure_width * dpi), round(params.figure_height * dpi)
+    return f"{width}×{height} px ({dpi} DPI)"
 
 
 class ScaledFigureCanvas(FigureCanvasQTAgg):
@@ -197,7 +205,7 @@ class PlotToolbar(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.nav = _Navigation(canvas, self, coordinates=False)
         self.nav.hide()
-        layout = QHBoxLayout(self)
+        self.row = layout = QHBoxLayout(self)  # a tab of several figures adds to it (spec 134)
         layout.setContentsMargins(8, 0, 8, 0)
         layout.setSpacing(4)
 
@@ -217,7 +225,7 @@ class PlotToolbar(QWidget):
         self.message = QLabel()
         self.message.setObjectName("plotMessage")
         layout.addWidget(self.message, 1)
-        self.export = tool("download", _("Exportar"), _("Salvar em plots/ (Ctrl+E)"))
+        self.export = tool("download", _("Exportar"), EXPORT_TIP)
 
         self.reset.clicked.connect(self.reset_requested)
         self.back.clicked.connect(self._back)
@@ -226,6 +234,10 @@ class PlotToolbar(QWidget):
         self.zoom.clicked.connect(self._zoom)
         self.export.clicked.connect(self.export_requested)
         self.nav.on_message = self.message.setText
+
+    def set_export_size(self, params) -> None:
+        """The tooltip of "Exportar" says the size of the picture it writes (spec 130 R4)."""
+        self.export.setToolTip(f"{EXPORT_TIP}\n{export_size(params)}")
 
     def _back(self) -> None:
         self.nav.back()
@@ -266,6 +278,7 @@ class PlotView(QWidget):
         self.theme, self.session = theme, session
         # Axis limits the params already describe, per session the axes belong to (a grid's cells).
         self._limits: dict[int, AxesLimits] = {}
+        self._drawn: PlotSession | None = None  # whose figure is on show
         self._retry = QTimer(self)  # render again once an export releases matplotlib
         self._retry.setSingleShot(True)
         self._retry.setInterval(RETRY_MS)
@@ -309,6 +322,24 @@ class PlotView(QWidget):
         return self.session.paths
 
     @property
+    def sessions(self) -> tuple[PlotSession, ...]:
+        """What the tab holds: this plot; every generated figure in a tab of several (spec 134)."""
+        return (self.session,)
+
+    @property
+    def load_keys(self) -> tuple[str, ...]:
+        """The plots whose pending loads closing the tab ends."""
+        return (self.session.key,)
+
+    def set_session(self, session: PlotSession) -> None:
+        """Show ``session`` instead, on the same canvas (another figure of the tab). Until its
+        drawing is on show (an export may hold matplotlib), pan and zoom store nothing."""
+        self.cancel_load()  # a worker still drawing the previous one
+        self.session, self._drawn, self._limits, self._target_now = session, None, {}, None
+        self.canvas.worker_draws = session.module.render_in_worker
+        self.render()
+
+    @property
     def render_pending(self) -> bool:
         """A render waits for an export to release matplotlib, or a worker is drawing the figure."""
         return self._retry.isActive() or self.drawing or self._resize_timer.isActive()
@@ -335,7 +366,7 @@ class PlotView(QWidget):
             self.canvas.rc = style.rc(params.font_size)
             info = self.session.render(self.figure, style)
             self._install_readout()
-            self._limits = self._axis_limits()
+            self._drawn, self._limits = self.session, self._axis_limits()
             self.canvas.draw_idle()
             self.toolbar.nav.update()  # drop the pan/zoom history of the previous drawing
         finally:
@@ -346,6 +377,7 @@ class PlotView(QWidget):
         if self.canvas._inches != params.figure_size:
             self.canvas.set_inches(*params.figure_size)
             self.box.set_ratio(params.figure_width / params.figure_height)
+        self.toolbar.set_export_size(params)
 
     # -- a figure drawn by a worker (spec 27-8 R2 step 3) --------------------------------------------
     def _target(self, params) -> Target:
@@ -384,7 +416,7 @@ class PlotView(QWidget):
         self.figure = drawn.figure
         self.canvas.adopt(drawn)
         self._install_readout()
-        self._limits = self._axis_limits()
+        self._drawn, self._limits = self.session, self._axis_limits()
         self.toolbar.nav.update()  # drop the pan/zoom history of the previous drawing
         self.drawing_changed.emit(self.session.key, False)
         self.rendered.emit(drawn.info)
@@ -449,6 +481,8 @@ class PlotView(QWidget):
     def _on_release(self, _event=None) -> None:
         """Pan/zoom, scroll or Back/Forward: store the new view in the params (exports). In a grid
         only the cells whose view changed are told, so the others keep their automatic limits."""
+        if self._drawn is not self.session:
+            return  # the axes on show are not this session's yet
         limits = self._axis_limits()
         owners = {id(owner): owner for owner in self._owners()}
         # Compared with the last stored view, not the rendered one: Back to the first view

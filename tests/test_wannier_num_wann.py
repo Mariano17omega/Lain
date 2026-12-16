@@ -11,6 +11,7 @@ import pytest
 
 from qe_studio.core.calc_create.wannier.num_wann import (
     THRESHOLD,
+    bands_top_checks,
     count_wannier,
     window_checks,
 )
@@ -147,3 +148,16 @@ def test_the_checks_find_a_short_outer_window_and_a_cut_top(pdos):
     )
     assert window_checks(np.empty((0, 0)), high, 147) == []
     assert window_checks(pdos.eigenvalues, high, None) == []
+
+
+# -- review: the top band of the bands folder against dis_win_max ----------------------------------
+def test_the_bands_folder_warns_when_the_top_band_dips_under_the_outer_window():
+    ranges = [(-5.0, -1.0), (0.0, 2.0), (4.0, 7.0)]
+    found = dict(bands_top_checks(ranges, 3, 5.0))
+    assert found["dis_win_max"].startswith("Na pasta de bandas, a banda 3 (a mais alta do NSCF)")
+    assert "4.000 eV" in found["dis_win_max"]
+    assert (
+        bands_top_checks(ranges, 3, 3.9) == []
+    )  # the window ends under the lowest point of band 3
+    assert bands_top_checks(ranges, 4, 5.0) == []  # the folder has fewer bands than the NSCF
+    assert bands_top_checks(ranges, None, 5.0) == bands_top_checks(ranges, 3, None) == []

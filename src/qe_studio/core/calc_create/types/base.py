@@ -61,6 +61,9 @@ FieldKind = Literal[
     "atoms",
     "scf_file",
     "folder",  # a folder read in a worker by the reader in ``data`` (spec 112)
+    "table",  # read-only, ``auto``: the ``FieldTable`` the plan puts in ``CalcPlan.auto`` (spec 142)
+    "info",  # read-only, ``auto``: the text the plan puts in ``CalcPlan.auto`` (spec 147)
+    "lines",  # a text of several lines, as typed; ``hint`` is its example in gray (spec 147)
 ]
 FileKind = Literal["pw_input", "qe_input", "qsub", "notes", "report"]
 Mode = Literal["padrao", "avancado"]
@@ -95,6 +98,10 @@ class FormField:
     # The key ``fingerprint.md`` writes the path of this field's file or folder under, in code, so a
     # reader finds it in any language (spec 112 R5): "" lists it by its label only.
     source_key: str = ""
+    # A ``choice`` drawn as one radio button per choice (spec 142); its ``data``, when given, maps a
+    # choice to why it is off (``CalcType.field_data``), which the window shows on that button.
+    radio: bool = False
+    choice_tips: tuple[tuple[str, str], ...] = ()  # (choice, tooltip of its radio button)
 
 
 def is_visible(form_field: FormField, mode: Mode) -> bool:
@@ -159,6 +166,7 @@ class CalcPlan:
     auto: Mapping[str, Any] = field(default_factory=dict)
     # Field id → a warning the window shows under the field (also in ``notes``): never blocks (spec 105).
     advice: Mapping[str, str] = field(default_factory=dict)
+    folder_prefix: str = ""  # in place of ``CalcType.folder_prefix``: a field decides it (spec 147)
 
     @property
     def ok(self) -> bool:
@@ -198,6 +206,7 @@ class Work:
     errors: list[str] = field(default_factory=list)
     problems: dict[str, str] = field(default_factory=dict)  # field id → its problem (marked)
     folder_tag: str = ""  # ``CalcPlan.folder_tag``
+    folder_prefix: str = ""  # ``CalcPlan.folder_prefix``
     scfs: tuple[ScfInfo, ...] = ()  # step 1's list, for a ``multi_scf`` type (spec 79)
     # What the script declares, in the order ``run`` was called: (variable, input's name), spec 86.
     script_inputs: list[tuple[str, str]] = field(default_factory=list)
@@ -257,8 +266,12 @@ class CalcType:
     ``input_files`` / ``input_fields`` / ``inputs``; the script (always the first file) is common."""
 
     id: ClassVar[str]
-    label: ClassVar[str]  # in the type dropdown
+    label: ClassVar[str]  # on the type's card in step 1
+    badge: ClassVar[str]  # a short mark before the label (spec 139)
+    badge_style: ClassVar[str] = "calc"  # which ``badge_*`` colours of the theme the mark takes
+    summary: ClassVar[str]  # one line on what the type is for
     folder_prefix: ClassVar[str]  # the new folder is <folder_prefix>_<suffix>, or <folder_prefix>
+    other_prefixes: ClassVar[tuple[str, ...]] = ()  # what ``CalcPlan.folder_prefix`` can be instead
     script_stem: ClassVar[str]  # the script is <script_stem>.qsub
     script_template: ClassVar[str]  # under templates/
     input_templates: ClassVar[tuple[str, ...]] = ()  # the other templates it renders
@@ -271,6 +284,8 @@ class CalcType:
         False  # the plan's ``folder_tag`` can end the folder's name (spec 77)
     )
     multi_scf: ClassVar[bool] = False  # step 1 picks a list of SCFs, two or more (spec 79)
+    # The script runs a loop over inputs it makes from the planned one, not the planned files (spec 147).
+    runs_series: ClassVar[bool] = False
 
     @property
     def script_name(self) -> str:
@@ -328,6 +343,13 @@ class CalcType:
         """Template variables of the script besides the common ones: the runs, by name."""
         return {}
 
+    def pool_kpoints(self, work: Work, inputs: Sequence[PlannedFile]) -> int | None:
+        """The k-points the automatic ``nk`` follows (None: unknown): the fewest of the pw.x ``inputs``
+        (spec 102)."""
+        from .pools import planned_kpoints
+
+        return planned_kpoints(inputs)
+
     def text_errors(self, files: Sequence[PlannedFile]) -> list[str]:
         """What keeps "Criar" disabled in the texts of ``files`` as they will be written, an edit by
         hand included (none for most types; spec 79: two SCFs that would share their data)."""
@@ -381,7 +403,7 @@ class CalcType:
             inputs = self.inputs(work)
             later = work.notes[mark:]
             del work.notes[mark:]
-            pools = choose_pools(work, inputs, jobs)
+            pools = choose_pools(work, self.pool_kpoints(work, inputs), jobs)
             files.append(script_file(self, work, jobs, pools))
             work.notes.extend(later)
             files.extend(inputs)
@@ -403,4 +425,5 @@ class CalcType:
             text_errors,
             {**work.auto, **auto},
             dict(work.advice),
+            work.folder_prefix,
         )

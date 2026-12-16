@@ -124,6 +124,11 @@ def _sync_dir(folder: Path) -> None:
             os.close(fd)
 
 
+def atomic_write_bytes(path: Path, data: bytes) -> None:
+    """``atomic_write_text`` for a file that is not text (a thumbnail, spec 135)."""
+    _atomic_write(path, data, None, "wb", None)
+
+
 def atomic_write_text(path: Path, text: str, mode: int | None = None) -> None:
     """Write ``text`` to ``path`` so a reader (or a crash) sees the old file or the whole new one.
 
@@ -131,11 +136,17 @@ def atomic_write_text(path: Path, text: str, mode: int | None = None) -> None:
     it), is flushed to disk before ``os.replace`` and is removed when anything fails (spec 27-3 R4).
     ``mode``: the permissions it gets before it takes the name.
     """
+    _atomic_write(path, text, mode, "w", "utf-8")
+
+
+def _atomic_write(
+    path: Path, data: str | bytes, mode: int | None, how: str, encoding: str | None
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = _new_temp(path)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(text)
+        with os.fdopen(fd, how, encoding=encoding) as handle:
+            handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
         if mode is not None:

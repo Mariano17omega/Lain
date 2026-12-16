@@ -1,8 +1,10 @@
 """What an answer of the queue changes in the run history (spec 118 R4.1, R8.3), and the run of a
 job of the queue popup (spec 120 R1)."""
 
+from dataclasses import replace
+
 from qe_studio.core.remote.history.lifecycle import changes, run_for
-from qe_studio.core.remote.history.store import DONE
+from qe_studio.core.remote.history.store import DONE, RUNNING
 from qe_studio.core.remote.history.update import active_runs
 from run_history_helpers import ACCOUNT, a_run, add_run, open_store
 from test_run_history_folders import config_for
@@ -46,6 +48,19 @@ def test_a_job_out_of_the_queue_left(tmp_path):
     assert change.left and change.fields == {}
     other_id = add_run(store, "24000", "Outro")  # same ID, another name: not this job
     assert changes([other_id], snapshot(with_mine("Bands")), USER, ACCOUNT)[0].left
+
+
+def test_a_job_submitted_after_the_queue_was_asked_is_left_alone(tmp_path):
+    store = open_store(tmp_path)
+    run = add_run(store, "24000", epoch=100.0)
+    asked_before = replace(snapshot(with_mine("Outro")), asked_at=99.0)
+    assert changes([run], asked_before, USER, ACCOUNT) == []
+    asked_after = replace(asked_before, asked_at=101.0)
+    assert changes([run], asked_after, USER, ACCOUNT)[0].left
+    # an answer that does have the job is used, whenever it was asked
+    with_job = replace(snapshot(with_mine("Bands-kao-b")), asked_at=99.0)
+    (change,) = changes([run], with_job, USER, ACCOUNT)
+    assert not change.left and change.fields["status"] == RUNNING
 
 
 def test_other_accounts_and_finished_rows_are_ignored(tmp_path):

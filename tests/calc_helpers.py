@@ -105,6 +105,13 @@ def expanded(script: str) -> str:
     return script
 
 
+CLEANUP = (
+    "# Lain: only a job in which every step passed gets here; a failed or interrupted one keeps "
+    "./tmp/.\nrm -rf ./tmp/*\n\n"
+)
+
+
 def without_checks(script: str) -> str:
-    """``script`` without the step checks Lain adds to the cluster's model (spec 103)."""
-    return CHECK_LINE.sub("", CHECK_FUNCTION.sub("", script, count=1))
+    """``script`` without what Lain adds to the cluster's model: the step checks (spec 103) and the
+    emptying of ``./tmp/`` at the end."""
+    return CHECK_LINE.sub("", CHECK_FUNCTION.sub("", script, count=1)).replace(CLEANUP, "", 1)

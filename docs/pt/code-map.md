@@ -26,6 +26,8 @@ Onde revisar ou modificar cada parte. Caminhos relativos a `src/qe_studio/`.
 | Plano/prévia de sync, push | `core/sync/planner.py`, `preview.py`, `push.py`, `push_plan.py` |
 | Chaves do `config.yaml` | `core/config.py` + `config.example.yaml` (raiz) **e** `resources/config.example.yaml` (idênticos) |
 | Visualização 3D | `core/structure3d/*` (lógica), `ui/widgets/structure3d/*`, `ui/tools/structure3d_controller.py` |
+| Exportar projeto (LaTeX e PDF) | `core/plotting/document/*`, `ui/dialogs/project_export/*`, `ui/tools/project_export_controller.py`; textos em `core/calculations/explanations.py`, `methods.py` e nos de `wannier90/` |
+| Conversão de unidades, de `ibrav = 0` e de CIF | `core/calc_create/convert/*`, `core/calc_create/ibrav/*`, `ui/dialogs/convert/*`, `ui/tools/convert_controller.py` |
 | Visualizador de texto/inputs | `core/viewer/*`, `core/qe/input_lexer.py`, `input_lint.py`, `input_semantics.py`, `ui/widgets/viewer/*` |
 | Menus, atalhos | `ui/actions.py` |
 | Tema/cores/QSS | `ui/resources/themes/*.yaml`, `ui/resources/styles/*` |

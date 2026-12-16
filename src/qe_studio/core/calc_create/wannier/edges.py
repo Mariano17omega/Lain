@@ -10,6 +10,8 @@ folder gives them instead, by the rule of the user's ``plot_wannier_pure.py``:
 2. The lower edge is the top of the last block that starts at or below E_F (the block holding E_F, or
    the one under the gap E_F sits in); the upper edge is the bottom of the next block.
 3. With no block above, there is no gap near E_F: both edges are E_F, with a warning.
+4. A lower edge more than ``MU_BELOW`` above E_F (E_F inside a wide block, a metal) would start the
+   range of μ above E_F, so BoltzWann would never scan μ = E_F: both edges are E_F, with a warning.
 
 A PDOS folder gives the same from the regions of its total DOS without states.
 """
@@ -20,9 +22,10 @@ from collections.abc import Iterable
 
 from ....i18n import _
 from ...qe.projwfc import EmptyRegion
-from .windows import Edges
+from .windows import MU_BELOW, Edges
 
 __all__ = [
+    "FERMI_IN_BAND",
     "GAP_MIN",
     "NO_GAP_BANDS",
     "NO_GAP_PDOS",
@@ -35,6 +38,9 @@ __all__ = [
 GAP_MIN = 0.1
 NO_GAP_BANDS = _("Sem gap perto do E_F nas bandas: janelas a partir do E_F")
 NO_GAP_PDOS = _("Sem região sem estados perto do E_F na PDOS: janelas a partir do E_F")
+FERMI_IN_BAND = _(
+    "O E_F está dentro de uma banda larga (metal): μ e as janelas saem do E_F, não da borda da banda"
+)
 
 
 def blocks(
@@ -50,6 +56,11 @@ def blocks(
     return joined
 
 
+def _reaches(edges: Edges, fermi: float) -> bool:
+    """Whether the range of μ the edges give (from ``low - MU_BELOW`` up) still holds ``fermi``."""
+    return edges.low - fermi <= MU_BELOW
+
+
 def edges_from_bands(
     ranges: Iterable[tuple[float, float]], fermi: float, gap_min: float = GAP_MIN
 ) -> tuple[Edges, str | None]:
@@ -61,7 +72,10 @@ def edges_from_bands(
         return Edges(fermi, fermi), NO_GAP_BANDS
     if not under:  # E_F below every band read: only the upper edge is known
         return Edges(fermi, above[0][0], "E_F", "CBM(bands)"), None
-    return Edges(under[-1][1], above[0][0], "VBM(bands)", "CBM(bands)"), None
+    edges = Edges(under[-1][1], above[0][0], "VBM(bands)", "CBM(bands)")
+    if not _reaches(edges, fermi):
+        return Edges(fermi, fermi), FERMI_IN_BAND
+    return edges, None
 
 
 def edges_from_pdos(
@@ -73,4 +87,7 @@ def edges_from_pdos(
     region = next((region for region in wide if region.high > fermi), None)
     if region is None:
         return Edges(fermi, fermi), NO_GAP_PDOS
-    return Edges(region.low, region.high, "VBM(PDOS)", "CBM(PDOS)"), None
+    edges = Edges(region.low, region.high, "VBM(PDOS)", "CBM(PDOS)")
+    if not _reaches(edges, fermi):
+        return Edges(fermi, fermi), FERMI_IN_BAND
+    return edges, None

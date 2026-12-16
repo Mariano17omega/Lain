@@ -296,7 +296,8 @@ def test_a_local_underscore_is_found():
 # form.py, the rule of the fixed atoms; 57: the rules and the coordination in the tooltips and in
 # geracao.md, the label of a pp.x code, the title of a tab of fields; 82: the warning of a key
 # config.yaml no longer has, test_config.py; 119: the states, reasons and sources of the run history,
-# test_run_history_panel.py). A new one goes here, with that test.
+# test_run_history_panel.py; 137: its seals and chips, test_history_filters.py). A new one goes here,
+# with that test.
 DYNAMIC = [
     ("core/calc_create/surface/fixing.py", "rule"),
     ("core/calc_create/types/adsorption.py", "FROM_COORDS"),
@@ -314,10 +315,13 @@ DYNAMIC = [
     ("core/calculations/relax_panels.py", "QE_DEFAULT"),
     ("core/config.py", "message"),
     ("ui/dialogs/calc_create/form.py", "choice"),
+    ("ui/dialogs/calc_create/radio_choice.py", "token"),  # spec 142: the radios of a choice
     ("ui/dialogs/calc_create/tabs_page.py", "group"),
-    ("ui/dialogs/run_details.py", "REASON_TEXT[run.reason]"),
     ("ui/dialogs/run_details.py", "SOURCE_TEXT[source]"),
-    ("ui/widgets/cluster/history_panel.py", "STATUS_TEXT[status]"),
+    ("ui/widgets/cluster/history_filters.py", "self._labels[key]"),
+    ("ui/widgets/cluster/run_texts.py", "BADGE_TEXT[status]"),
+    ("ui/widgets/cluster/run_texts.py", "REASON_TEXT[run.reason]"),
+    ("ui/widgets/cluster/run_texts.py", "STATUS_TEXT[status]"),
     ("ui/widgets/files/filter_bar.py", "value"),
     ("ui/widgets/files/filter_bar.py", "value"),
     ("ui/widgets/plot/param_widgets.py", "title"),
@@ -332,7 +336,7 @@ def test_dynamic_translations_are_declared():
 
 # -- R5: the leak probe -------------------------------------------------------------------------
 MENUS = ["Arquivo", "Navegar", "Cluster", "Gráficos", "Ferramentas", "Ajuda"]
-SIDE_BAR = ["Árvore", "Grade", "Plot", "Grids", "Rsync", "Criar", "Tema"]
+SIDE_BAR = ["Árvore", "Ajustes", "Plotar", "Criar", "Grids", "Rsync", "Tema"]
 # Spec 54: the viewers (text, input, diff, Markdown, .qsub) and the Resumo.
 AREA_54 = [
     "text_viewer",
@@ -374,7 +378,8 @@ AREA_58 = ["sync_preview_pull", "sync_preview_push", "sync_report", "sync_menu",
 AREA_59 = ["view3d_window", "view3d_measures", "view3d_atom_panel", "view3d_print"]
 # The scenarios with texts to check for leaks: spec 52's two, spec 53's eleven (the window, its
 # menus and the general dialogs), spec 54's six, spec 55's nine, spec 56's five, spec 57's twenty,
-# spec 58's five, spec 59's four. The next specs of the series add theirs.
+# spec 58's five, spec 59's four, spec 144's one, spec 145's one and spec
+# 146's one. The next specs add theirs.
 LEAK_SCENARIOS = [
     "main",
     "plot",
@@ -394,6 +399,10 @@ LEAK_SCENARIOS = [
     *AREA_57,
     *AREA_58,
     *AREA_59,
+    "convert_windows",  # spec 144: both conversion windows
+    "convert_cif_window",  # spec 145: the CIF one, refused and converted
+    "project_export_window",  # spec 146: its pages, with every warning
+    "welcome",  # spec 131; it closes every tab, so near the end
     "first_run",
 ]
 # What no widget shows (the probe's "facts"). They run before ``first_run``, whose overlay stays on.
@@ -859,7 +868,7 @@ def test_the_plot_files_do_not_follow_the_language(plot_files):
     in_portuguese, in_english = plot_files
     assert in_english == in_portuguese
     *cases, window = in_english
-    assert len(cases) == 21  # seven modules, three facts each
+    assert len(cases) == 24  # eight figures, three facts each
     for changed, original, again in zip(cases[0::3], cases[1::3], cases[2::3], strict=True):
         assert changed.endswith("]") and not changed.endswith(" []"), changed  # choices did change
         file_before, file_after = original.partition(":\n")[2], again.partition(":\n")[2]
@@ -928,13 +937,15 @@ def test_the_atoms_and_grids_windows_speak_english(english, portuguese):
         "Marque ao menos um átomo",
     ]
     grid = english["grid_dialog#facts"]
-    assert grid[:5] == [
+    assert grid[:6] == [
         "Could not open the grid “inexistente”.",
         "There is no saved grid named “1”.",
-        "Cells 1 and 2 are at the same position (1, 1).",
+        "Selected cell: 2,1 · click a figure on the right to place it.",
         "Grid “1” saved.",
         "Grid “1” opened.",
+        "2 figures were left out: a grid goes up to 6 × 6.",
     ]
+    assert "Cells 1 and 2 are at the same position (1, 1)." in grid
     assert "Cell 1: position (1, 2) is outside the 1 × 1 grid." in grid
     assert "Rows and columns range from 1 to 6." in grid
     assert "Grade “1” salva." in portuguese["grid_dialog#facts"]
@@ -1027,8 +1038,8 @@ def test_combo_data_is_the_value(english, portuguese):
 def test_the_window_of_calc_create_follows_the_language(english, portuguese):
     """Step 1 and the switch of modes (R3.1): the title of the step, the switch and the rebuild notes."""
     en, pt = english["calc_create_setup#facts"], portuguese["calc_create_setup#facts"]
-    assert en[0].startswith("Will be created: ") and pt[0].startswith("Será criada: ")
-    assert en[1:3] == ["2 · Files", "Standard"] and pt[1:3] == ["2 · Arquivos", "Padrão"]
+    assert en[0].startswith("Will be created in ") and pt[0].startswith("Será criada em ")
+    assert en[1:3] == ["Files", "Standard"] and pt[1:3] == ["Arquivos", "Padrão"]
     assert en[3] == "This change redoes the next step: the fields go back to their defaults"
     assert en[4] == f"{en[3]} and the file edits are lost"
     assert pt[4] == f"{pt[3]} e as edições dos arquivos se perdem"
@@ -1053,7 +1064,7 @@ def test_the_errors_of_the_window_and_the_core_follow_the_language(english, port
                 "name: Use only unaccented letters, digits, dot, hyphen and underscore in the name",
                 "not an input: bands.dat.gnu does not look like a Quantum ESPRESSO input",
                 "not an scf: The file is not an SCF (calculation = 'relax')",
-                "taken: Will be created: Bands_Al_1 — Bands_Al already exists",
+                "taken: Will be created in Bands_Al_1 — Bands_Al already exists",
                 "writer name: Invalid file name: 'a/b'",
                 "writer place: The folder <dir>/nao_existe does not exist",
                 "scf head: The file is not a pw.x input (no &SYSTEM)",
@@ -1069,7 +1080,7 @@ def test_the_errors_of_the_window_and_the_core_follow_the_language(english, port
                 "name: Use só letras sem acento, números, ponto, hífen e sublinhado no nome",
                 "not an input: bands.dat.gnu não parece um input do Quantum ESPRESSO",
                 "not an scf: O arquivo não é um SCF (calculation = 'relax')",
-                "taken: Será criada: Bands_Al_1 — já existe Bands_Al",
+                "taken: Será criada em Bands_Al_1 — já existe Bands_Al",
                 "writer name: Nome de arquivo inválido: 'a/b'",
                 "writer place: A pasta <dir>/nao_existe não existe",
                 "scf head: O arquivo não é um input do pw.x (sem &SYSTEM)",
@@ -1128,24 +1139,23 @@ def test_the_cluster_reminder_names_the_action_as_the_menu_does(po):
 
 def test_the_k_path_editor_follows_the_language(english, portuguese):
     en, pt = english["kpath_editor#facts"], portuguese["kpath_editor#facts"]
-    assert len(en) == len(pt)  # the same cells carry a note
-    assert "cell 3,4: 'break' The path jumps from this point to the next one (weight 1)" in en
-    assert "cell 3,4: 'quebra' O caminho salta deste ponto para o próximo (peso 1)" in pt
-    assert any("Segment A→L collapses on the x axis of bands.x" in text for text in en)
-    assert all("‘Distribute by length’" in text for text in en if "Segment" in text)
-    assert all("‘Distribuir pelo comprimento’" in text for text in pt if "Segmento" in text)
+    assert len(en) == len(pt)
+    assert en[0].startswith("note: Segment A→L collapses on the x axis of bands.x")
+    assert "‘Distribute by length’" in en[0] and "‘Distribuir pelo comprimento’" in pt[0]
     assert [text for text in en if text.startswith("typed")] == [
-        "typed 'abc': Invalid value: abc",
-        "typed '': Invalid value: empty",
+        "typed 'abc 0 0 20': Line 1: Invalid value: abc",
+        "typed '0 0 0': Line 1: write k1 k2 k3 and the number of points; the label goes after !",
+        "typed '0 0 0 2000': Line 1: the number of points is an integer from 0 to 1000, not 2000",
+        "typed 'K_POINTS tpiba_b': Line 1: only K_POINTS crystal_b (coordinates in the reciprocal "
+        "basis)",
     ]
-    assert [text for text in pt if text.startswith("typed")] == [
-        "typed 'abc': Valor inválido: abc",
-        "typed '': Valor inválido: vazio",
-    ]
+    assert [text for text in pt if text.startswith("typed")][0] == (
+        "typed 'abc 0 0 20': Linha 1: Valor inválido: abc"
+    )
     assert "no cell: SCF structure not readable" in en
     assert "no cell: Estrutura do SCF não legível" in pt
     shown = english["kpath_editor"]
-    for text in ("Label", "Points", "Move up", "Mark segment break", "Points per Å⁻¹"):
+    for text in ("Distribute by length", "Points per Å⁻¹"):
         assert text in shown
 
 
@@ -1162,11 +1172,11 @@ def test_the_converged_scf_speaks_english(english, portuguese):
 
 # -- spec 57: the calculation types of "Criar cálculo" ---------------------------------------------
 TYPES_EN = (
-    "types: SCF | Relaxation | Elastic constants (thermo_pw) | Bands | PDOS | Wannier90 (BoltzWann)"
+    "types: SCF | Convergence test | Relaxation | Elastic constants (thermo_pw) | Bands | PDOS | Wannier90 (BoltzWann)"
     " | Charge | Charge difference | Slab | Supercell | Molecule on surface | Adsorption energy"
 )
 TYPES_PT = (
-    "types: SCF | Relaxamento | Constantes elásticas (thermo_pw) | Bandas | PDOS"
+    "types: SCF | Teste de convergência | Relaxamento | Constantes elásticas (thermo_pw) | Bandas | PDOS"
     " | Wannier90 (BoltzWann) | Carga | Diferença de carga | Slab | Supercélula"
     " | Molécula na superfície | Energia de adsorção"
 )
@@ -1501,17 +1511,25 @@ def test_the_preview_of_a_download_follows_the_language(english, portuguese):
         "1: Transferring 1 file… | 1/1 file",
         "2: Transferring 2 files… | 1/2 files",
     ]
-    assert sync_facts(en, "pull waiting: ") == ["Waiting for your decision…"]
-    assert sync_facts(pt, "pull waiting: ") == ["Aguardando sua decisão…"]
-    shown = english["sync_preview_pull"]
-    for text in ("Keep local", "Overwrite this one", "Overwrite all in this folder", "Cancel sync"):
-        assert text in shown
-    assert "The local file would be overwritten" in shown
+    # Spec 138: the steps, what the footer says of each one and the conflict inside the window.
+    assert sync_facts(en, "pull steps: ") == ["List | Preview | Transfer"]
+    assert sync_facts(pt, "pull steps: ") == ["Listar | Prévia | Transferir"]
+    assert sync_facts(en, "pull note: ") == [
+        "Simulation (dry run) finished: nothing has been copied yet."
+    ]
+    assert sync_facts(en, "pull copying: ") == ["Copying…"]
+    assert sync_facts(en, "pull conflict: ") == ["relax.out changed here and on the cluster."]
+    assert sync_facts(pt, "pull conflict: ") == ["relax.out mudou aqui e no cluster."]
+    assert sync_facts(en, "pull conflict buttons: ") == [
+        "Keep the local one | Overwrite this one | Overwrite all in this folder"
+    ]
 
 
 def test_the_preview_of_an_upload_says_what_is_not_changed(english, portuguese):
     """The sentences that promise something stay as promises: the subject and the negation (R1.2)."""
     en, pt = english["sync_preview_push#facts"], portuguese["sync_preview_push#facts"]
+    assert sync_facts(en, "push steps: ") == ["List | Preview | Upload"]
+    assert sync_facts(en, "push copying: ") == ["Uploading…"]
     assert sync_facts(en, "push summary: ") == [
         "2 files to upload (101.0 MB) · 1 already on the cluster (will not be changed)"
     ]

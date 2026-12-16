@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import QMenu
 
 from grid_helpers import menu_texts
 from qe_studio.ui.widgets.files.nav_sections import NavSection
+from toast_helpers import told
 
 JSON = "navigation.json"
 
@@ -55,7 +56,7 @@ def test_adding_and_removing_a_favorite(main_window, demo_project, menus, tmp_pa
     assert section.isHidden()  # nothing to list yet
     favorite(window, demo_project / "03_bands", menus)
     assert not section.isHidden() and section.labels() == ["03_bands"]
-    assert window.status.message.text() == "Adicionado aos favoritos: 03_bands"
+    assert told(window) == "Adicionado aos favoritos: 03_bands"
     data = json.loads((tmp_path / JSON).read_text())  # saved at once, with relative paths
     assert list(data["projects"].values())[0]["favorites"] == ["03_bands"]
     assert str(demo_project) not in json.dumps(data["projects"][next(iter(data["projects"]))])
@@ -102,7 +103,7 @@ def test_a_missing_favorite_is_dimmed_and_stays(window_factory, demo_project, me
     assert section.labels() == ["02_scf"] and not section.entries[0].exists
     assert section.list.item(0).toolTip() == "não encontrada"
     section._on_clicked(section.list.item(0))  # does not navigate
-    assert window.status.message.text() == "Pasta não existe mais: 02_scf"
+    assert told(window) == "Pasta não existe mais: 02_scf"
     assert window.files.folder != demo_project / "02_scf"
 
 
@@ -189,7 +190,7 @@ def test_sections_remember_whether_they_are_open(window_factory, demo_project, m
 def test_a_corrupt_navigation_file_is_set_aside_with_a_message(window_factory, tmp_path):
     (tmp_path / JSON).write_text("{broken")
     window = window_factory()
-    assert "estava corrompido" in window.status.message.text()
+    assert "estava corrompido" in told(window)
     assert list(tmp_path.glob("navigation.json.corrompido-*"))
     assert window.explorer.favorites.isHidden()
 

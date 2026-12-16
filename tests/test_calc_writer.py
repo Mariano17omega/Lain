@@ -62,6 +62,7 @@ def test_without_a_name_the_folder_is_the_prefix(tmp_path):
     names = [folder_name(t, "") for t in REGISTRY]
     assert names == [
         "SCF",
+        "Conv_ecutwfc",
         "Relax",
         "Thermo",
         "Bands",

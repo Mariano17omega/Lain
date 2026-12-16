@@ -4,12 +4,15 @@ tag."""
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from ...i18n import _
 from ..sniff import FileKind, FileSniff
-from .base import CalculationModule, FileRole, output_of
+from .base import CalculationModule, DetectionResult, FileRole, output_of
 from .params import CommonParams
+
+if TYPE_CHECKING:
+    from ..project.folder_memory import FolderMemory
 
 
 def _any_output(s: FileSniff) -> bool:
@@ -38,6 +41,7 @@ class ThermoPwModule(CalculationModule[None, CommonParams]):
 class Wannier90Module(CalculationModule[None, CommonParams]):
     kind: ClassVar[str] = "wannier90"
     badge: ClassVar[str] = "W90"
+    badge_token: ClassVar[str | None] = "w90"
     display_name: ClassVar[str] = _("Wannier90")
     description: ClassVar[str] = _("Wannier90 e BoltzWann (transporte)")
     # Never a plot itself: "Gerar gráfico" opens its figures (spec 114), in this order.
@@ -56,6 +60,42 @@ class Wannier90Module(CalculationModule[None, CommonParams]):
         "w90_zte",
         "w90_kappa_l",
         "w90_zt",
+        "w90_seebeck_t",  # against T at a fixed energy (spec 127)
+        "w90_sigma_t",
+        "w90_sigma_s_t",
+        "w90_k_t",
+        "w90_kappa_e_t",
+        "w90_pf_t",
+        "w90_zte_t",
+        "w90_zt_t",
+    )
+    figure_groups: ClassVar[tuple[tuple[str, tuple[str, ...]], ...]] = (
+        (_("Janela"), ("w90_bands", "w90_dos")),
+        (
+            _("Transporte × μ − E_F"),
+            (
+                "w90_seebeck",
+                "w90_sigma",
+                "w90_sigma_s",
+                "w90_k",
+                "w90_kappa_e",
+                "w90_pf",
+                "w90_zte",
+            ),
+        ),
+        (
+            _("Transporte × T"),
+            (
+                "w90_seebeck_t",
+                "w90_sigma_t",
+                "w90_sigma_s_t",
+                "w90_k_t",
+                "w90_kappa_e_t",
+                "w90_pf_t",
+                "w90_zte_t",
+            ),
+        ),
+        (_("Rede e ZT total"), ("w90_kappa_l", "w90_zt", "w90_zt_t")),
     )
     roles: ClassVar[tuple[FileRole, ...]] = (
         FileRole("win", _("Entrada do Wannier90 (.win)"), output_of(FileKind.W90_WIN), anchor=True),
@@ -76,6 +116,16 @@ class Wannier90Module(CalculationModule[None, CommonParams]):
             "scf_out", _("Saída SCF (pw.x)"), output_of(FileKind.PW_OUT, "scf"), ("scf*.out",)
         ),
     )
+
+    def figure_availability(
+        self, result: DetectionResult, memory: FolderMemory | None
+    ) -> dict[str, str]:
+        # Imported here: the figure modules are built on this one.
+        from .wannier90.figure_sources import figure_reasons, resolve_sources
+        from .wannier90.own_files import required
+
+        required(result)  # no .win or no transport grid: LoadError, no figure
+        return figure_reasons(self, resolve_sources(result.folder, memory).sources)
 
 
 class CalcModule(CalculationModule[None, CommonParams]):

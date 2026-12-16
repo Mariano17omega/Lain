@@ -3,7 +3,8 @@
 For each row of the account still waiting or running: its job (same ID, and a name ``same_job_name``
 accepts, since the queue may cut it) among the running jobs → ``running``, with the start and the
 cores of the queue; among the waiting ones → still ``waiting``, the first time with the queue's
-"submit time" and cores; in neither → it left the queue and its folder decides (``evaluate``).
+"submit time" and cores; in neither → it left the queue and its folder decides (``evaluate``), unless it was submitted after the
+queue was asked: that answer cannot know it, and the next one decides.
 Rows that are done, failed or undefined are never looked at.
 """
 
@@ -75,7 +76,8 @@ def changes(runs: Iterable[Run], snapshot: JobsSnapshot, user: str, account: str
             continue
         values = queue_fields(run, snapshot, user)
         if values is None:
-            found.append(Change(run, left=True))
+            if snapshot.asked_at is None or run.submitted_epoch < snapshot.asked_at:
+                found.append(Change(run, left=True))
         elif values:
             found.append(Change(run, values))
     return found

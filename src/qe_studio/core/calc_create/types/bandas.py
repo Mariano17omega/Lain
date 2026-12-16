@@ -59,6 +59,9 @@ def constrained_magnetization(scf: ScfInfo) -> bool:
 class BandasType(CalcType):
     id: ClassVar[str] = "bandas"
     label: ClassVar[str] = _("Bandas")
+    badge: ClassVar[str] = "BND"
+    badge_style: ClassVar[str] = "bands"
+    summary: ClassVar[str] = _("Caminho k a partir do SCF")
     folder_prefix: ClassVar[str] = "Bands"
     script_stem: ClassVar[str] = "bands"
     script_template: ClassVar[str] = "qsub/bands.qsub.j2"
@@ -83,7 +86,10 @@ class BandasType(CalcType):
                 None,
                 required=True,
                 group=BANDS_KEY,
-                tooltip=_("K_POINTS crystal_b: pontos de alta simetria e pontos até o próximo"),
+                tooltip=_(
+                    "K_POINTS crystal_b, uma linha por ponto: k1 k2 k3, pontos até o próximo e "
+                    "! rótulo. 1 ponto salta para o próximo (X|U)"
+                ),
                 standard=True,
             ),
             FormField(

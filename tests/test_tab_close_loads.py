@@ -8,7 +8,8 @@ from PyQt6.QtWidgets import QMessageBox
 
 from qe_studio.core.calculations import module_for
 from qe_studio.core.calculations.load_cache import CACHE
-from qe_studio.ui.plot import plot_workflow
+from qe_studio.ui.plot import plot_tabs
+from toast_helpers import busy_shown
 
 
 @pytest.fixture
@@ -52,14 +53,14 @@ def test_closing_the_tab_during_a_regenerate_does_not_reopen_it(
     window.workspace.close_key(key)
     assert handle.cancelled
     assert window.workspace.widget_for(key) is None
-    assert window.status.spinner.isHidden() and window.plot_workflow._loading == {}
+    assert not busy_shown(window) and window.plot_workflow._loading == {}
 
     gate.set()
     assert handle.wait(5)
     qtbot.wait(100)
     assert window.workspace.widget_for(key) is None  # the load ended: nothing opens
     assert window.plot_workflow.current_plot() is None
-    assert window.status.spinner.isHidden()
+    assert not busy_shown(window)
 
 
 def test_a_plot_can_be_generated_again_after_closing_it_mid_load(
@@ -81,7 +82,7 @@ def test_closing_the_tab_frees_its_dataset_when_it_is_big(
     qtbot, main_window, demo_project, monkeypatch, no_dialogs
 ):
     window = main_window
-    monkeypatch.setattr(plot_workflow, "CLOSE_DROP_MIN_BYTES", 1)  # any dataset counts as big
+    monkeypatch.setattr(plot_tabs, "CLOSE_DROP_MIN_BYTES", 1)  # any dataset counts as big
     key = open_bands(qtbot, window, demo_project)
     assert len(CACHE) >= 1
     window.workspace.close_key(key)
@@ -101,7 +102,7 @@ def test_generating_again_keeps_the_dataset_of_the_tab_it_replaces(
     qtbot, main_window, demo_project, monkeypatch, no_dialogs
 ):
     window = main_window
-    monkeypatch.setattr(plot_workflow, "CLOSE_DROP_MIN_BYTES", 1)
+    monkeypatch.setattr(plot_tabs, "CLOSE_DROP_MIN_BYTES", 1)
     key = open_bands(qtbot, window, demo_project)
     with qtbot.waitSignal(window.plot_ready, timeout=10_000):
         window.generate_plot_for(demo_project / "03_bands", auto_export=False)

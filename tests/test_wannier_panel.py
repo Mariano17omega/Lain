@@ -1,7 +1,6 @@
 """The panel of the Wannier90 figures (spec 121), in the window: the title and the other values left
-automatic shown in their fields (and still automatic until edited), "Tipo de gráfico", the
-figure "Gerar Plot" makes of the selected Wannier90 folder, kept in ``.lain/``, and the section
-"κ_L (Slack)" with "Salvar grandezas" (spec 122).
+automatic shown in their fields (and still automatic until edited), and the section "κ_L (Slack)"
+with "Salvar grandezas" (spec 122). The tab of the figures itself is ``test_figure_tabs.py``.
 
 The tree is the fixtures' slab inside the window's root, with its ``fingerprint.md``
 (``wannier_helpers``) and the 2D layer's folder left empty: no dialog asks for the other folders.
@@ -10,52 +9,23 @@ The tree is the fixtures' slab inside the window's root, with its ``fingerprint.
 from __future__ import annotations
 
 import pytest
-from PyQt6.QtGui import QStandardItemModel
 from PyQt6.QtWidgets import QCheckBox, QComboBox, QDoubleSpinBox, QLineEdit, QPushButton, QWidget
 
-from qe_studio.core.calculations import module_for
+from figure_tab_helpers import WAIT_MS, open_figure
 from qe_studio.core.plotting.plot_file import read_plot_file
 from qe_studio.core.plotting.style import figure_style
 from qe_studio.ui.widgets.plot.param_widgets import SeriesList
-from qe_studio.ui.widgets.plot.plot_view import PlotView
+from toast_helpers import told
 
-from wannier_helpers import decline_layer, wannier_project, write_fingerprint
-
-FIGURES = module_for("wannier90").figures
-WAIT_MS = 30_000
+from wannier_helpers import answer_2d, wannier_project, write_fingerprint
 
 
 @pytest.fixture
 def proj(demo_project, main_window):
     proj = wannier_project(demo_project)
     write_fingerprint(proj / "7_w90")
-    decline_layer(main_window.memory, proj / "7_w90")  # the slab has boltz_2d_dir (spec 123)
+    answer_2d(main_window.memory, proj / "7_w90")  # the slab is a surface (spec 149)
     return proj
-
-
-def figures_open(window) -> list[str]:
-    views = (w for __, w in window.workspace.items() if isinstance(w, PlotView))
-    return sorted(view.session.kind for view in views if view.session.kind in FIGURES)
-
-
-def open_figure(qtbot, window, folder, kind: str) -> None:
-    """Only ``kind``, as "Tipo de gráfico" makes "Gerar Plot" do."""
-    window.memory.set_figure_choice(folder, kind)
-    window.generate_plot_for(folder, auto_export=False)
-    qtbot.waitUntil(lambda: figures_open(window) == [kind], timeout=WAIT_MS)
-    qtbot.waitUntil(lambda: window.current_plot().session.kind == kind, timeout=WAIT_MS)
-
-
-def figure_section(qtbot, window, folder):
-    """Select ``folder`` in the tree and wait for "Tipo de gráfico" (built the first time)."""
-    window.explorer.folder_selected.emit(folder)
-
-    def shown() -> bool:
-        section = window.params.figure_choice
-        return section is not None and not section.isHidden()
-
-    qtbot.waitUntil(shown, timeout=WAIT_MS)
-    return window.params.figure_choice
 
 
 def field(body, label: str, kind: type = QWidget):
@@ -145,13 +115,18 @@ def test_the_average_changes_the_title_and_save_quantities_writes_new_files(
     body = main_window.params.body
     title = field(body, "Título", QLineEdit)
     assert "média direcional" in title.text()
-    # boltz_2d_dir = z: the 2D correction is on, without the layer's folder (spec 123 R2).
-    layer = field(body, "Correção 2D (camada)", QCheckBox)
+    # A surface: "Usar aproximação 2D" is off, answered before (spec 149).
+    layer = field(body, "Usar aproximação 2D", QCheckBox)
     average = field(body, "Média das velocidades", QComboBox)
     thickness = field(body, "Espessura da camada t (Å)")
-    assert layer.isChecked() and not average.isEnabled() and thickness.isEnabled()
-    assert average.toolTip().startswith("Na correção 2D as velocidades vêm de K2D e G2D da camada")
-    assert "κ_L de Slack do bulk" in title.text()  # the bulk's, with a note
+    assert not layer.isChecked() and average.isEnabled() and not thickness.isEnabled()
+    assert "κ_L de Slack do bulk" in title.text()
+    layer.setChecked(True)
+    assert not average.isEnabled() and thickness.isEnabled()
+    assert average.toolTip().startswith(
+        "Na aproximação 2D as velocidades vêm de K2D e G2D da camada"
+    )
+    assert title.text().startswith("κ_L de Slack da camada 2D")
     layer.setChecked(False)
     assert average.isEnabled() and not thickness.isEnabled()
     assert main_window.current_plot().session.params.layer_2d is False
@@ -170,40 +145,4 @@ def test_the_average_changes_the_title_and_save_quantities_writes_new_files(
     plots = folder / "plots"
     assert written == [plots / "ilite_grandezas.md", plots / "ilite_grandezas_2.md"]
     assert "Hill (isotrópica) — usada" in written[0].read_text(encoding="utf-8")
-    assert main_window.status.message.text() == f"Grandezas salvas em {written[1]}"
-
-
-# -- "Tipo de gráfico" ----------------------------------------------------------------------------
-def test_the_figure_section_follows_the_selected_folder_and_keeps_the_choice(
-    qtbot, main_window, proj
-):
-    folder = proj / "7_w90"
-    assert main_window.params.figure_choice is None  # built only for such a folder
-    section = figure_section(qtbot, main_window, folder)
-    combo = section.combo
-    assert combo.count() == 1 + len(FIGURES)
-    assert combo.itemText(0) == "Todos os gráficos" and combo.currentIndex() == 0
-    section.choose(combo.findData("w90_dos"))
-    assert main_window.memory.figure_choice(folder) == "w90_dos"
-    main_window.generate_plot_for(folder, auto_export=False)
-    qtbot.waitUntil(lambda: figures_open(main_window) == ["w90_dos"], timeout=WAIT_MS)
-    section.choose(0)  # all of them again
-    assert main_window.memory.figure_choice(folder) is None
-    main_window.generate_plot_for(folder, auto_export=False)
-    qtbot.waitUntil(lambda: len(figures_open(main_window)) == len(FIGURES), timeout=WAIT_MS)
-    main_window.explorer.folder_selected.emit(proj / "5_bands")
-    qtbot.waitUntil(section.isHidden, timeout=WAIT_MS)
-
-
-def test_a_figure_whose_source_was_left_empty_is_disabled(qtbot, main_window, proj):
-    folder = proj / "7_w90"
-    (folder / "fingerprint.md").unlink()
-    main_window.memory.set_sources(folder, {}, {"thermo_pw", "bulk_scf"})
-    section = figure_section(qtbot, main_window, folder)
-    model = section.combo.model()
-    assert isinstance(model, QStandardItemModel)
-    enabled = {
-        section.combo.itemData(row): model.item(row).isEnabled()
-        for row in range(1, section.combo.count())
-    }
-    assert not enabled["w90_kappa_l"] and not enabled["w90_zt"] and enabled["w90_bands"]
+    assert told(main_window) == f"Grandezas salvas em {written[1]}"

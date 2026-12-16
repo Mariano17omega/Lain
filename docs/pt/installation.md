@@ -4,6 +4,7 @@
 
 - **Python ≥ 3.11** e [uv](https://docs.astral.sh/uv/) (gerenciador de ambiente usado pelo projeto).
 - `rsync` (≥ 3.1) e `ssh` no `PATH` — necessários só para falar com o cluster.
+- `pdflatex`, opcional: cria o PDF de um projeto exportado ([LaTeX](#latex-opcional)).
 - Linux é o alvo principal (o app também tem caminhos para Windows no ssh/askpass).
 
 ## Script de instalação
@@ -109,6 +110,15 @@ uv sync && uv run lain
 ```
 
 Roda direto do ambiente do repositório; é o que se usa para desenvolver e testar.
+
+## LaTeX (opcional) { #latex-opcional }
+
+Só o PDF de [Exportar um projeto](features/project-export.md) precisa dele. O [TinyTeX](https://yihui.org/tinytex/) é
+pequeno, não pede senha de administrador e já traz todos os pacotes usados. No Debian ou Ubuntu também serve:
+
+```bash
+sudo apt install texlive-latex-recommended texlive-fonts-recommended lmodern
+```
 
 ## Integração com o desktop (opcional)
 

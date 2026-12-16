@@ -5,6 +5,10 @@ filter on the window places it again on resize and show, and stops it when the w
 One notice at a time from a queue: a 3 px countdown bar runs out (the animation is the timer,
 paused while the mouse is over it), then the notice fades out and the next one comes. A click
 closes it at once.
+
+The window has no status bar (spec 130): what went to it comes here through ``tell``, an
+information for ``INFO_MS`` and a warning or error for the usual time. The same notice sent again
+while it is on screen restarts its countdown instead of queueing a copy.
 """
 
 from __future__ import annotations
@@ -42,6 +46,7 @@ from ..theme.manager import ThemeManager
 log = logging.getLogger(__name__)
 
 TOAST_MS = 6000
+INFO_MS = 3000  # an information that went to the status bar (spec 130 R2)
 FADE_MS = 300
 MARGIN = 16
 WIDTH = 380
@@ -61,13 +66,11 @@ def toast_width(parent_width: int, width: int, margin: int) -> int:
     return max(0, min(width, parent_width - 2 * margin))
 
 
-def toast_position(
-    parent_size: QSize, toast_size: QSize, margin: int, footer_height: int
-) -> QPoint:
-    """Top left corner of a toast in the parent's bottom right corner, above its footer."""
+def toast_position(parent_size: QSize, toast_size: QSize, margin: int, above: int = 0) -> QPoint:
+    """Top left corner of a toast in the parent's bottom right corner, ``above`` px higher."""
     width = toast_width(parent_size.width(), toast_size.width(), margin)
     x = max(0, parent_size.width() - margin - width)
-    y = max(0, parent_size.height() - footer_height - margin - toast_size.height())
+    y = max(0, parent_size.height() - margin - above - toast_size.height())
     return QPoint(x, y)
 
 
@@ -76,6 +79,10 @@ class Notice:
     text: str
     level: str = "info"
     details: str = ""  # shown by "Detalhes" (no button without it)
+    duration_ms: int | None = None  # None: the toast's own
+
+    def same(self, other: Notice) -> bool:
+        return (self.text, self.level, self.details) == (other.text, other.level, other.details)
 
 
 class Countdown(QWidget):
@@ -115,13 +122,12 @@ class Toast(QFrame):
         self,
         theme: ThemeManager,
         parent: QWidget,
-        footer: QWidget | None = None,
         duration_ms: int = TOAST_MS,
         fade_ms: int = FADE_MS,
     ):
         super().__init__(parent)
         self.setObjectName("toast")
-        self.theme, self.footer = theme, footer
+        self.theme = theme
         self.duration_ms, self.fade_ms = duration_ms, fade_ms
         self.current: Notice | None = None
         self.details_dialog: DetailsDialog | None = None
@@ -166,16 +172,41 @@ class Toast(QFrame):
         self.hide()
 
     # -- public API -------------------------------------------------------------------------------
-    def show_message(self, text: str, level: str = "info", details: str = "") -> None:
-        """Queue a notice; it shows now if none is on screen."""
+    def show_message(
+        self, text: str, level: str = "info", details: str = "", duration_ms: int | None = None
+    ) -> None:
+        """Queue a notice; it shows now if none is on screen. One already on screen restarts its
+        countdown, one already waiting is not queued twice (spec 130 R2)."""
         if self._parent is None:  # the window closed
             return
         # The cause has a line of its own: never above INFO.
         loud = level in ("warning", "error")
         log.log(logging.INFO if loud else logging.DEBUG, "told: %s", text)
-        self._queue.append(Notice(text, level if level in LEVELS else "info", details))
-        if self.current is None:
-            self._show_next()
+        notice = Notice(text, level if level in LEVELS else "info", details, duration_ms)
+        if self.current is not None and self.current.same(notice):
+            self._restart()
+        elif not any(waiting.same(notice) for waiting in self._queue):
+            self._queue.append(notice)
+            if self.current is None:
+                self._show_next()
+
+    def tell(self, text: str, level: str = "info", _timeout_ms: int = 0) -> None:
+        """What went to the status bar (spec 130): the ``(text, level, timeout_ms)`` of the
+        ``message`` signals. The timeout is the bar's and is not used: an information stays
+        ``INFO_MS``, a warning or an error the usual time. An empty text (the bar's "clear") shows
+        nothing."""
+        if text:
+            self.show_message(text, level, duration_ms=INFO_MS if level == "info" else None)
+
+    def pending(self) -> list[Notice]:
+        """The notice on screen, then the ones waiting."""
+        current = [self.current] if self.current is not None else []
+        return current + list(self._queue)
+
+    def clear(self) -> None:
+        """Drop the queue and close the notice on screen at once."""
+        self._queue.clear()
+        self.dismiss()
 
     def dismiss(self) -> None:
         """Close the notice on screen at once (no fade); the next one follows."""
@@ -238,7 +269,7 @@ class Toast(QFrame):
 
     # -- internals --------------------------------------------------------------------------------
     def place(self) -> None:
-        """Bottom right corner of the parent, above its footer, narrowed to fit."""
+        """Bottom right corner of the parent, narrowed to fit."""
         parent = self.parentWidget()
         if parent is None:
             return
@@ -250,9 +281,7 @@ class Toast(QFrame):
         else:
             height = self.sizeHint().height()
         self.setFixedHeight(height)
-        footer = self.footer
-        footer_height = footer.height() if footer is not None and footer.isVisible() else 0
-        self.move(toast_position(parent.size(), QSize(width, height), MARGIN, footer_height))
+        self.move(toast_position(parent.size(), QSize(width, height), MARGIN))
         self.raise_()
 
     def _show_next(self) -> None:
@@ -273,9 +302,23 @@ class Toast(QFrame):
         self.countdown.fraction = 1.0
         self.show()
         self.place()
-        self.countdown_animation.setDuration(max(1, self.duration_ms))
-        self.countdown_animation.start()
+        self._start_countdown()
         self.shown.emit(notice.text)
+
+    def _start_countdown(self) -> None:
+        notice = self.current
+        own = notice.duration_ms if notice is not None else None
+        self.countdown_animation.stop()
+        self.countdown.fraction = 1.0
+        self.countdown_animation.setDuration(max(1, self.duration_ms if own is None else own))
+        self.countdown_animation.start()
+
+    def _restart(self) -> None:
+        """The notice on screen was sent again: back to full opacity and a full countdown."""
+        self.fade_animation.stop()
+        self._effect.setEnabled(False)
+        self._effect.setOpacity(1.0)
+        self._start_countdown()
 
     def _fade_out(self) -> None:
         self.expired.emit()

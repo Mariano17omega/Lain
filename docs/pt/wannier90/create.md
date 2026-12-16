@@ -19,7 +19,7 @@ flowchart TD
     P -.-> K
     E --> H["num_wann"]
     H --> K["kpoint_path"]
-    K --> R["projeções iniciais:<br/>aleatórias ou SCDM"]
+    K --> R["projeções iniciais:<br/>aleatórias, SCDM<br/>ou orbitais da PDOS"]
     D --> W
     G --> W
     R --> W["escreve: seed.win, seed.pw2wan.in,<br/>wannier90.qsub"]

@@ -26,6 +26,7 @@ from qe_studio.ui.dialogs.overwrite import OverwriteChoice
 from qe_studio.ui.widgets.plot.param_widgets import Section, SeriesList
 from qe_studio.ui.widgets.plot.plot_view import PlotView
 from style_helpers import ESCURO, install_styles, snapshot
+from toast_helpers import clear_told, told
 
 from conftest import FIXTURES
 
@@ -79,7 +80,7 @@ def test_generate_bands_exports_to_plots(qtbot, main_window, demo_project, no_di
         "03_bands-bands.png",
         "03_bands-bands.svg",
     ]
-    assert "E_F = 8.0584 eV" in window.status.readout.full_text()
+    assert "E_F = 8.0584 eV" in window.params.body.readout.text()
     assert no_dialogs["overwrite"] == []
     assert (
         to_hex(imread(folder / "plots" / "03_bands-bands.png")[0, 0]) == "#ffffff"
@@ -282,7 +283,7 @@ def test_relax_plot(qtbot, main_window, demo_project, no_dialogs):
         "01_relax-relax.png",
         "01_relax-relax.svg",
     ]
-    assert window.status.readout.full_text().startswith("si.rel.out · Relaxado ✓ · 6 passos BFGS")
+    assert window.params.body.readout.text().startswith("Relaxado ✓ · 6 passos BFGS")
     window.params.set_param("panels", "energy")
     assert [p.name for p in export(qtbot, window)] == [
         "01_relax-relax_energia.png",
@@ -307,7 +308,7 @@ def test_scf_folder_plots_the_convergence_without_a_mapping(
     assert tabs.tabText(tabs.currentIndex()) == "Convergência SCF · scf.out"
     assert session.key == f"plot:scf:{folder / 'scf.out'}"
     assert (folder / "plots" / "02_scf-scf.png").exists()
-    assert window.status.readout.full_text().startswith("scf.out · Convergiu ✓ em 4 iterações")
+    assert window.params.body.readout.text().startswith("Convergiu ✓ em 4 iterações")
 
 
 def test_plot_file_previews_one_output_without_saving(qtbot, main_window, demo_project, no_dialogs):
@@ -322,7 +323,7 @@ def test_plot_file_previews_one_output_without_saving(qtbot, main_window, demo_p
     assert tabs.tabText(tabs.currentIndex()) == "Convergência SCF · scf.out"
     assert not (folder / "plots").exists() and no_dialogs["mapping"] == []
     assert window.workspace.isVisible() and window.left.currentWidget() is window.params
-    assert window.status.readout.full_text().startswith("scf.out · Convergiu ✓")
+    assert window.params.body.readout.text().startswith("Convergiu ✓")
 
     window.params.set_param("scale", "linear")  # the settings go to <folder>/scf.plot
     window.plot_settings.flush_now()
@@ -527,10 +528,7 @@ def test_restore_defaults(qtbot, main_window, demo_project, no_dialogs, monkeypa
         "question",
         staticmethod(lambda *a, **k: asked.append(a[2]) or QMessageBox.StandardButton.Yes),
     )
-    button = next(
-        b for b in window.params.body.findChildren(QPushButton) if b.text() == "Restaurar padrões"
-    )
-    button.click()
+    window.params.footer.restore_button.click()
     assert "bands.plot" in asked[0]
     assert session.params == session.defaults and not plot_file_path(folder, "bands").exists()
     figure = window.current_plot().figure
@@ -547,7 +545,7 @@ def test_invalid_plot_file_is_reported(qtbot, main_window, demo_project, no_dial
     path.write_text("lain_plot: 1\nkind: bands\nparams: [broken")
     session = generate(qtbot, window, folder, auto_export=False)
     assert session.params == session.defaults
-    assert window.status.message.text() == "bands.plot inválido; usando ajustes padrão."
+    assert told(window) == "bands.plot inválido; usando ajustes padrão."
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory permissions")
@@ -559,12 +557,12 @@ def test_read_only_folder_warns_once(qtbot, main_window, demo_project, no_dialog
     try:
         window.params.set_param("emin", -3.0)
         window.plot_settings.flush_now()
-        message = window.status.message.text()
+        message = told(window)
         assert message.startswith("Não foi possível salvar bands.plot em 03_bands")
-        window.status.set_message("")
+        clear_told(window)
         window.params.set_param("emin", -2.0)
         window.plot_settings.flush_now()
-        assert window.status.message.text() == ""  # once per plot and run
+        assert told(window) == ""  # once per plot and run
     finally:
         folder.chmod(0o755)
     assert not plot_file_path(folder, "bands").exists()
@@ -576,7 +574,8 @@ def test_generate_plot_button_generates_and_saves(qtbot, main_window, demo_proje
     window.explorer.select_path(folder)
     window.set_left_mode("params")
     button = window.params.generate_button
-    assert button.text() == "Gerar Plot"
+    assert button.accessibleName() == button.text_label.text() == "Gerar Plot"
+    assert button.key.text() == "Ctrl+G"
     with qtbot.waitSignals([window.plot_ready, window.export_finished], timeout=10_000):
         button.click()
     assert (folder / "plots" / "03_bands-bands.png").exists()
@@ -584,34 +583,20 @@ def test_generate_plot_button_generates_and_saves(qtbot, main_window, demo_proje
     assert "Salvar em plots/" not in texts  # "Gerar Plot" saves; so do Ctrl+E and "Exportar"
 
 
-def test_readout_follows_the_plot_on_screen(qtbot, main_window, demo_project, no_dialogs):
+def test_export_says_its_size_in_its_tooltip(qtbot, main_window, demo_project, no_dialogs):
+    """The size the status bar showed is the tooltip of "Exportar" (spec 130 R4)."""
     window = main_window
-    folder = demo_project / "03_bands"
-    session = generate(qtbot, window, folder, auto_export=False)
-    readout = window.status.readout
-    text = readout.text()
-    assert text.startswith("03_bands · E_F = 8.0584 eV") and "px (300 DPI)" in text
+    session = generate(qtbot, window, demo_project / "03_bands", auto_export=False)
+    view = window.current_plot()
+    assert isinstance(view, PlotView)
+    params = session.params
+    dpi = params.export_dpi
+    size = f"{round(params.figure_width * dpi)}×{round(params.figure_height * dpi)} px ({dpi} DPI)"
+    tip = view.toolbar.export.toolTip()
+    assert tip.startswith("Salvar em plots/ (Ctrl+E)") and tip.endswith(size)
 
-    window.open_file(folder / "bands.in")
-    assert readout.text() == ""
-    window.workspace.set_current(window.workspace.widget_for(session.key))
-    assert readout.text() == text
-
-    window.set_panel_visible("workspace", False)
-    assert readout.text() == ""
-    window.set_panel_visible("workspace", True)
-    assert readout.text() == text
-
-    window.explorer.select_path(demo_project / "04_pdos")
-    assert window.files.folder == demo_project / "04_pdos" and readout.text() == text
-
-    window.workspace.close_key(session.key)  # the text tab becomes current
-    assert readout.text() == ""
-    session = generate(qtbot, window, folder, auto_export=False)
-    window.workspace.close_key(str(folder / "bands.in"))
-    assert readout.text() == text
-    window.workspace.close_key(session.key)  # no tabs left
-    assert readout.text() == "" and window.workspace.isVisible()
+    window.params.set_param("export_dpi", 150)  # the tooltip follows the parameters
+    qtbot.waitUntil(lambda: view.toolbar.export.toolTip().endswith("(150 DPI)"), timeout=5000)
 
 
 # -- the parameters panel keeps one body per open plot (spec 8, R5) -----------------------------
@@ -918,10 +903,7 @@ def test_restoring_the_defaults_goes_back_to_the_default_style(
     monkeypatch.setattr(
         QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
     )
-    button = next(
-        b for b in window.params.body.findChildren(QPushButton) if b.text() == "Restaurar padrões"
-    )
-    button.click()
+    window.params.footer.restore_button.click()
     assert session.params == session.defaults and session.params.style == DEFAULT_STYLE
     assert style_combo(window).currentData() == DEFAULT_STYLE
     figure = window.current_plot().figure

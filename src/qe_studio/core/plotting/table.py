@@ -20,13 +20,17 @@ import numpy as np
 # Everything else Lain writes uses the point, as QE does (tests/test_decimal_point.py).
 DELIMITER = ";"
 LINE_END = "\n"
+# Digits: QE prints at most 8, and E − E_F carries ~1e-16 of rounding noise to drop.
+SIGNIFICANT = 10
+FULL_PRECISION = 15  # a number as read from the output: a total energy has 12 digits or more
 BOM = "\ufeff"  # Excel in a Portuguese locale reads a CSV as UTF-8 only with it
 
 
 @dataclass(frozen=True)
 class Column:
     name: str
-    values: np.ndarray
+    values: np.ndarray  # numbers, or texts (the meshes of a convergence test)
+    digits: int = SIGNIFICANT
 
 
 @dataclass(frozen=True)
@@ -46,18 +50,16 @@ class PlotTable:
         return max((len(column.values) for column in self.columns), default=0)
 
 
-SIGNIFICANT = (
-    10  # digits: QE prints at most 8, and E − E_F carries ~1e-16 of rounding noise to drop
-)
-
-
-def cell(value: float) -> str:
-    """A number as text with a decimal comma, ``SIGNIFICANT`` digits (the rounding noise of
-    ``E − E_F`` does not become digits of the file); empty for NaN and infinity (nothing plotted)."""
+def cell(value: float | str, digits: int = SIGNIFICANT) -> str:
+    """A text as it is; a number as text with a decimal comma, ``digits`` significant digits (the
+    rounding noise of ``E − E_F`` does not become digits of the file); empty for NaN and infinity
+    (nothing plotted)."""
+    if isinstance(value, str):
+        return value
     number = float(value)
     if not math.isfinite(number):
         return ""
-    return format(number, f".{SIGNIFICANT}g").replace(".", ",")
+    return format(number, f".{digits}g").replace(".", ",")
 
 
 def to_csv(table: PlotTable) -> str:
@@ -66,9 +68,9 @@ def to_csv(table: PlotTable) -> str:
     out = io.StringIO()
     writer = csv.writer(out, delimiter=DELIMITER, lineterminator=LINE_END)
     writer.writerow([column.name for column in table.columns])
-    values: list[Sequence[float]] = [
-        np.asarray(c.values, dtype=float).tolist() for c in table.columns
+    columns: list[tuple[Sequence[float | str], int]] = [
+        (np.asarray(c.values).tolist(), c.digits) for c in table.columns
     ]
     for row in range(table.rows):
-        writer.writerow([cell(v[row]) if row < len(v) else "" for v in values])
+        writer.writerow([cell(v[row], d) if row < len(v) else "" for v, d in columns])
     return out.getvalue()

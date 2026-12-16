@@ -7,7 +7,8 @@ uv sync                      # dependências + grupo dev
 uv sync --group docs         # + MkDocs (esta documentação)
 ```
 
-Python ≥ 3.11; PyQt6, matplotlib, numpy, pydantic, PyYAML, Jinja2, ASE, spglib, scipy. Dev: pytest, pytest-qt,
+Python ≥ 3.11; PyQt6, matplotlib, numpy, pydantic, PyYAML, Jinja2, ASE, spglib, scipy,
+markdown-it-py, mdit-py-plugins. Dev: pytest, pytest-qt,
 pytest-timeout, Hypothesis, paramiko, ruff (linha 100), pyright (modo básico sobre `src/`).
 
 ## Comandos

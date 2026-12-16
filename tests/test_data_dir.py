@@ -170,11 +170,12 @@ def test_a_reload_keeps_the_data_dir_of_the_session(main_window, tmp_path, monke
     root = main_window.config.paths.local_root
     path.write_text(f"paths:\n  local_root: {root}\n  data: portable\n", encoding="utf-8")
     main_window.load_config_file(path)
-    assert shown == [RESTART]
+    # The config's own warning is a toast too now (spec 130): the restart notice comes once, last.
+    assert shown[-1] == RESTART and shown.count(RESTART) == 1
     assert main_window.config.paths.data == tmp_path / "portable"
     assert data_dir() == default_data_dir() and not (tmp_path / "portable").exists()
 
     shown.clear()
     path.write_text(f"paths:\n  local_root: {root}\n", encoding="utf-8")
     main_window.load_config_file(path)
-    assert shown == []
+    assert RESTART not in shown

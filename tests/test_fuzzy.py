@@ -5,7 +5,7 @@ from hypothesis import strategies as st
 
 from qe_studio.core.search.fuzzy import Candidate, fold, parse_query, rank, score
 
-ACTION, FOLDER, TAB = "Ações", "Pastas", "Abas"
+ACTION, FOLDER, TAB, GRAPH = "Ações", "Pastas", "Abas", "Gráficos"
 
 
 def cands(*rows):
@@ -24,6 +24,7 @@ def test_parse_query_splits_the_scope_prefix():
     assert parse_query(">ger") == (ACTION, "ger")
     assert parse_query("  /rel ") == (FOLDER, "rel")
     assert parse_query("@ bands") == (TAB, "bands")
+    assert parse_query("#seebeck") == (GRAPH, "seebeck")
     assert parse_query("gerar") == (None, "gerar")
     assert parse_query("") == (None, "")
 

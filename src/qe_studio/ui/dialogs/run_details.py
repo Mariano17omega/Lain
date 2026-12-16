@@ -22,50 +22,26 @@ from PyQt6.QtWidgets import (
 )
 
 from ...core.remote.history.store import (
-    CRASH,
     DONE,
     FAILED,
-    FOLDER_MISSING,
     FROM_LAIN,
     FROM_NOTICED,
     FROM_OUTPUT,
     FROM_QSTATUS,
-    JOB_FAILED,
-    JOB_LOG,
-    JOB_LOG_UNREAD,
-    NO_JOB_LOG,
     Run,
 )
 from ...i18n import N_, _
-from ..widgets.cluster.history_panel import status_text
+from ..widgets.cluster.run_texts import reason_text, status_text
 
 log = logging.getLogger(__name__)
 
 MISSING = "—"
-REASON_TEXT = {
-    JOB_LOG: N_("o log do job não lista só as máquinas"),
-    CRASH: N_("arquivo CRASH"),
-    FOLDER_MISSING: N_("pasta não encontrada no cluster"),
-    JOB_LOG_UNREAD: N_("o log do job passa de 1 MB"),
-}
 SOURCE_TEXT = {
     FROM_LAIN: N_("pelo Lain"),
     FROM_QSTATUS: N_("pelo qstatus"),
     FROM_OUTPUT: N_("das saídas"),
     FROM_NOTICED: N_("quando o Lain percebeu"),
 }
-
-
-def reason_text(run: Run) -> str:
-    """Why the row failed or is undefined, in the language of the window; "" for none."""
-    if run.reason is None:
-        return ""
-    if run.reason == JOB_FAILED:
-        return run.detail or ""  # the job's own line: "Job failed: scf.out (status 1)"
-    if run.reason == NO_JOB_LOG:
-        log_name = f"{run.job_name}.o{run.job_id}"
-        return _("o job não deixou {log}").format(log=log_name)
-    return _(REASON_TEXT[run.reason]) if run.reason in REASON_TEXT else run.reason
 
 
 def _dated(date: str | None, source: str | None) -> str:

@@ -129,10 +129,15 @@ def test_an_auto_band_path_shows_the_plans_until_it_is_edited(qtbot):
         form.show_plan(plan)
     assert editor.value() == PATH and form.values()["kpath"] is None  # shown, not typed
     with qtbot.waitSignal(form.changed):
-        editor.toggle_break()  # an edit fixes the path
+        editor.text_box.setPlainText("0 0")  # a line half typed is already the user's
+    form.show_plan(plan)
+    assert editor.text_box.toPlainText() == "0 0"  # a new plan does not undo the edit
+    assert form.values()["kpath"].problems()[0].startswith("Linha 1: ")
+    with qtbot.waitSignal(form.changed):
+        editor.text_box.setPlainText("0 0 0 1 ! G\n0.5 0 0 1 ! X")  # an edit fixes the path
     assert form.values()["kpath"] == editor.value() and editor.value().breaks == frozenset({0})
     form.show_plan(plan)
-    assert editor.value().breaks == frozenset({0})  # a new plan does not undo the edit
+    assert editor.value().breaks == frozenset({0})
     with qtbot.waitSignal(form.changed):
         editor.restore_button.click()
     assert form.values()["kpath"] is None and editor.value().points == ()

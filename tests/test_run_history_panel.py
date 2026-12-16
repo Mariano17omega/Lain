@@ -25,9 +25,11 @@ from qe_studio.core.remote.history.store import (
 )
 from qe_studio.ui.cluster import run_history
 from qe_studio.ui.cluster.run_history import NO_QUEUE, NOTHING_TO_CLEAR
-from qe_studio.ui.dialogs.run_details import fields, reason_text
+from qe_studio.ui.dialogs.run_details import fields
+from qe_studio.ui.widgets.cluster.run_texts import reason_text, status_text
 from run_history_helpers import add_run
 from test_job_submit import BANDS, cluster, window  # noqa: F401 (fixtures)
+from toast_helpers import clear_told, told
 
 from action_helpers import toasts
 from remote_helpers import REMOTE, FakeListing, entries, menu_spy, remote_window, turn_on
@@ -74,30 +76,33 @@ def show(qtbot, win) -> None:
         win.run_history.show_panel()
 
 
-def texts(win, column: int) -> list[str]:
-    tree = win.run_history.panel.tree
-    return [tree.topLevelItem(i).text(column) for i in range(tree.topLevelItemCount())]
+STATE, NAME, FOLDER, DATE = range(4)  # what each line of a row says
+
+
+def texts(win, what: int) -> list[str]:
+    """One field of each row shown, in the list's order."""
+    rows = win.run_history.panel.shown_rows()
+    return [
+        (status_text(row.run.status), row.run.job_name, row.folder, row.date)[what] for row in rows
+    ]
 
 
 def item_of(win, job_name: str):
-    tree = win.run_history.panel.tree
-    for i in range(tree.topLevelItemCount()):
-        item = tree.topLevelItem(i)
-        if item.text(1) == job_name:
-            return item
-    raise KeyError(job_name)
+    panel = win.run_history.panel
+    (run,) = [run for run in panel.shown_runs() if run.job_name == job_name]
+    return panel.item_of(run.id)
 
 
 def click_row(win, job_name: str) -> None:
-    tree = win.run_history.panel.tree
-    rect = tree.visualItemRect(item_of(win, job_name))
-    QTest.mouseClick(tree.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
+    listing = win.run_history.panel.list
+    rect = listing.visualItemRect(item_of(win, job_name))
+    QTest.mouseClick(listing.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
 
 
 def menu_on(qtbot, win, monkeypatch, names: list[str], choose: str | None = None):
     """Select the rows of ``names`` and open the menu (``choose`` triggered); its items."""
     panel = win.run_history.panel
-    panel.tree.clearSelection()
+    panel.list.clearSelection()
     for name in names:
         item_of(win, name).setSelected(True)
     menus = menu_spy(monkeypatch, choose=choose)
@@ -106,7 +111,7 @@ def menu_on(qtbot, win, monkeypatch, names: list[str], choose: str | None = None
 
 
 def message(win) -> str:
-    return win.status.message.text()
+    return told(win)
 
 
 def runs(win):
@@ -157,8 +162,8 @@ def test_the_list_is_newest_first_with_translated_states(qtbot, window, history)
     # the latest of end, start and submission, DD/MM HH:MM
     assert texts(window, 3)[1:4] == ["29/11 11:00", "29/11 10:00", "28/11 09:05"]
     item = item_of(window, "Scf-b")
-    assert "102" in item.toolTip(0) and "32" in item.toolTip(0)
-    assert item.toolTip(2).startswith(f"{REMOTE}/02_scf")
+    assert "102" in item.toolTip() and "32" in item.toolTip()
+    assert item.toolTip().startswith(f"{REMOTE}/02_scf")
     i18n.install("en")  # the conftest puts Portuguese back
     show(qtbot, window)
     assert texts(window, 0) == ["Undefined", "Failed", "Done", "Running", "Waiting in the queue"]
@@ -221,7 +226,7 @@ def test_a_folder_outside_the_selected_project_is_explained(qtbot, window, histo
     assert window.current_folder() == root / "01_relax" and window.project.project == "01_relax"
     window.browse.folders[f"{REMOTE}/01_relax"] = entries()
     turn_on(qtbot, window, f"{REMOTE}/01_relax")
-    window.status.set_message("")
+    clear_told(window)
     click_row(window, "Bands-c")
     assert message(window) == expected and window.remote.current == f"{REMOTE}/01_relax"
 

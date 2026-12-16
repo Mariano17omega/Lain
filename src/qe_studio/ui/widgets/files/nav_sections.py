@@ -17,12 +17,13 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from ....core.app.fontscale import SIZE_BASE
 from ....i18n import _
 from ...theme.manager import ThemeManager
 from ...theme.scale import scaled
 from ..common import set_variant, viewport_of
 
-ROW_HEIGHT = 22
+ROW_HEIGHT = SIZE_BASE["row_h"]
 MAX_ROWS = 6  # more scroll inside the section
 
 

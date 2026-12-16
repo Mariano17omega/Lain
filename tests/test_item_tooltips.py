@@ -1,6 +1,6 @@
-"""Spec 18 R3 (tooltips of badges and state labels, from caches only) and R4 (elided footer)."""
+"""Spec 18 R3: tooltips of badges and state labels, from caches only. (R4, the elided footer,
+went with the status bar: spec 130.)"""
 
-import pytest
 from PyQt6.QtCore import QEvent, QPoint
 from PyQt6.QtGui import QHelpEvent
 from PyQt6.QtWidgets import QToolTip
@@ -107,54 +107,3 @@ def test_warning_label_lists_the_warnings(qtbot, main_window, demo_project, monk
     rect = window.files.view.visualRect(index_of(window.files, "scf.out"))
     tip = hover(qtbot, window.files.view, QPoint(rect.center().x(), rect.bottom() - 6))
     assert tip == "SCF não convergiu\noutro aviso"
-
-
-# -- R4: the footer ---------------------------------------------------------------------------
-READOUT = "Estrutura de bandas · E_F = 8.0584 eV · gap direto 1.234 eV em Γ · 1200×900 px (300 DPI)"
-
-
-@pytest.fixture
-def narrow(main_window):
-    main_window.resize(600, 700)
-    return main_window
-
-
-def test_long_readout_is_elided_in_a_narrow_window(qtbot, narrow):
-    status = narrow.status
-    status.set_readout(READOUT)
-    status.set_path("03_bands/subpasta/bands.in")
-    qtbot.waitUntil(lambda: status.readout.text() != READOUT, timeout=3000)
-    assert "…" in status.readout.text() and len(status.readout.text()) < len(READOUT)
-    assert status.readout.toolTip() == READOUT
-    assert status.readout.full_text() == READOUT
-    assert (
-        status.message.width() >= status.MESSAGE_MIN_WIDTH
-    )  # the readout gave way, not the message
-
-
-def test_the_path_is_elided_by_the_same_rule(qtbot, narrow):
-    status = narrow.status
-    status.set_readout(READOUT)
-    status.set_path("03_bands/uma/pasta/muito/funda/que/nao/cabe/bands.in")
-    qtbot.waitUntil(lambda: "…" in status.path.text(), timeout=3000)
-    assert (
-        status.path.toolTip().endswith("bands.in") and status.path.toolTip() != status.path.text()
-    )
-
-
-def test_a_wide_window_shows_everything(qtbot, main_window):
-    status = main_window.status
-    main_window.resize(1440, 700)
-    status.set_readout(READOUT)
-    status.set_path("03_bands")
-    qtbot.waitUntil(lambda: status.readout.text() == READOUT, timeout=3000)
-    assert status.readout.toolTip() == "" and status.path.text() == "03_bands"
-
-
-def test_widening_the_window_restores_the_text(qtbot, narrow):
-    status = narrow.status
-    status.set_readout(READOUT)
-    status.set_path("03_bands/subpasta/bands.in")  # the top bar keeps the window ~900 px wide
-    qtbot.waitUntil(lambda: status.readout.text() != READOUT, timeout=3000)
-    narrow.resize(1440, 700)
-    qtbot.waitUntil(lambda: status.readout.text() == READOUT, timeout=3000)

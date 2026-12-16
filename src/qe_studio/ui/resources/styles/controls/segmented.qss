@@ -1,0 +1,23 @@
+/* Options side by side in one frame (ui/widgets/segmented.py, spec 128). */
+QFrame[variant="segmented"] {
+    background: ${panel_alt};
+    border: 1px solid ${border};
+    border-radius: 7px;
+}
+QToolButton[variant="segment"] {
+    background: transparent;
+    border: 1px solid transparent;  /* the focus ring (controls/focus.qss) takes this border */
+    border-radius: 5px;
+    color: ${text_muted};
+    font-size: 12px;
+    min-height: ${seg_h};
+    padding: 0 8px;
+}
+QToolButton[variant="segment"]:hover {
+    color: ${text};
+}
+QToolButton[variant="segment"]:checked {
+    background: ${card};
+    border-color: ${border_strong};
+    color: ${text};
+}

@@ -6,17 +6,22 @@
     border: 1px solid ${border};
     background: ${panel};
 }
-#calcTabs > QTabBar {
-    background: ${tab_inactive};
+QDialog QLabel[variant="calcSection"] {
+    color: ${text_muted};
+    font-size: 11px;
+    font-weight: 600;
 }
-#calcFiles, #kpathTable {
+#calcSetupScroll, #calcSetupBody {
+    background: transparent;
+}
+#calcFiles {
     background: ${panel};
     alternate-background-color: ${panel_alt};
     color: ${text};
     border: 1px solid ${border};
     gridline-color: ${border};
 }
-#calcFiles QHeaderView::section, #kpathTable QHeaderView::section {
+#calcFiles QHeaderView::section {
     background: ${chrome};
     color: ${text_muted};
     border: none;
@@ -29,10 +34,19 @@
     color: ${text};
     border: 1px solid ${border};
 }
+/* A field of several lines (the meshes of a convergence test, the band path), as the other inputs. */
+#calcLines, #kpathText {
+    background: ${input};
+    color: ${text};
+    border: 1px solid ${border_strong};
+    border-radius: 4px;
+    font-family: "JetBrains Mono";
+}
 /* A field with a problem (required and empty, or an invalid value). Focus keeps its ring. */
 QLineEdit[invalid="true"]:!focus,
 QComboBox[invalid="true"]:!focus,
 QSpinBox[invalid="true"]:!focus,
-#kpathTable[invalid="true"] {
+#calcLines[invalid="true"]:!focus,
+#kpathText[invalid="true"]:!focus {
     border: 1px solid ${error};
 }

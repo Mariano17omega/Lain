@@ -275,9 +275,10 @@ def test_the_two_blocks_of_bands_dos_are_the_two_axes(bands, dos):
 
 
 # -- who has a table, and what an export writes ------------------------------------------------------
-def test_only_bands_pdos_bands_dos_and_the_wannier90_figures_have_a_table():
+def test_only_these_figures_have_a_table():
     wannier90 = set(module_for("wannier90").figures)  # spec 114 R1.5
-    assert {m.kind for m in REGISTRY if m.has_table} == {"bands", "pdos", "bands_dos"} | wannier90
+    own = {"bands", "pdos", "bands_dos", "convergence"}
+    assert {m.kind for m in REGISTRY if m.has_table} == own | wannier90
     for module in REGISTRY:
         if not module.has_table:
             assert module.table(None, None) is None  # type: ignore[arg-type]

@@ -1,4 +1,5 @@
-"""Spec 49 R3: the path takes what is left; the LED and the toggles stay where they are."""
+"""Spec 49 R3: the path takes what is left; the separator and the panel selector (spec 129 R2) stay
+where they are."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ def x_of(widget) -> int:
 
 def measure(window) -> tuple[int, int, int]:
     bar = window.top_bar
-    return bar.breadcrumb.width(), x_of(bar.led), x_of(bar.toggles["tree"])
+    return bar.breadcrumb.width(), x_of(bar.separator), x_of(bar.toggles["tree"])
 
 
 def settle(qtbot, window, folder):
@@ -32,7 +33,7 @@ def test_the_right_side_does_not_move_with_the_path(qtbot, main_window, demo_pro
     assert settle(qtbot, window, long) == root
 
 
-def test_plot_file_button_does_not_move_the_led(qtbot, main_window, demo_project):
+def test_plot_file_button_does_not_move_the_selector(qtbot, main_window, demo_project):
     window = main_window
     window.resize(1400, 800)
     window.show()
@@ -47,15 +48,17 @@ def test_plot_file_button_does_not_move_the_led(qtbot, main_window, demo_project
     assert measure(window)[1:] == before[1:]
 
 
-def test_narrow_window_collapses_the_path_and_keeps_the_led_right(qtbot, main_window, demo_project):
+def test_narrow_window_collapses_the_path_and_keeps_the_selector_right(
+    qtbot, main_window, demo_project
+):
     window = main_window
     window.resize(700, 800)
     window.show()
     qtbot.waitExposed(window)
-    deep = demo_project / "a" / "b" / "c" / "d"
+    deep = demo_project.joinpath(*(f"subpasta_{n}" for n in range(6)))
     deep.mkdir(parents=True)
     window.top_bar.set_path(deep)
     qtbot.wait(30)
     bar = window.top_bar
     assert not bar.breadcrumb.more.isHidden()
-    assert x_of(bar.led) > bar.width() // 2
+    assert x_of(bar.separator) > bar.width() // 2

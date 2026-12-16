@@ -29,7 +29,7 @@ class GridModule(CalculationModule[GridDataset, GridParams]):
     kind: ClassVar[str] = "grid"
     badge: ClassVar[str] = "GRID"
     display_name: ClassVar[str] = "Grid"
-    description: ClassVar[str] = _("Grade de gráficos já plotados numa só figura")
+    description: ClassVar[str] = _("Grade de figuras numa só figura")
     plottable: ClassVar[bool] = True
     selectable: ClassVar[bool] = False  # made from plots, not mapped from files
     plot_file: ClassVar[bool] = False  # its settings live with its definition (grids.json)

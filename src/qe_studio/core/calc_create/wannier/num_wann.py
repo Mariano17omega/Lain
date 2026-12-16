@@ -14,7 +14,7 @@ printed them: only warnings, since the Wannier90 NSCF may have another ``nbnd``.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -28,6 +28,7 @@ __all__ = [
     "THRESHOLD",
     "OrbitalRow",
     "WannierCount",
+    "bands_top_checks",
     "count_wannier",
     "window_checks",
 ]
@@ -49,6 +50,10 @@ LOW_TOP = _(
     "No NSCF da PDOS (nbnd = {nbnd}), a banda mais alta desce a {e} eV, abaixo de dis_win_max: a "
     "janela externa fica cortada"
 )
+BANDS_LOW_TOP = _(
+    "Na pasta de bandas, a banda {nbnd} (a mais alta do NSCF) desce a {e} eV, abaixo de dis_win_max "
+    "(estimado no caminho de bandas): a janela externa pode ficar cortada, aumente o nbnd"
+)
 
 
 @dataclass(frozen=True)
@@ -59,6 +64,7 @@ class OrbitalRow:
     fraction: float  # of the states in the window
     multiplicity: int
     counted: bool
+    l: str = ""  # noqa: E741  (projwfc's letter: s, p, d, f; spec 142)
 
 
 @dataclass(frozen=True)
@@ -75,7 +81,7 @@ def count_wannier(source: PdosSource, window: tuple[float, float]) -> WannierCou
     energy = source.energy
     first = int(np.searchsorted(energy, low, side="left"))
     last = int(np.searchsorted(energy, high, side="right")) - 1
-    found: list[tuple[int, str, str, float, int]] = []
+    found: list[tuple[int, str, str, float, int, str]] = []
     left_out = 0
     for series in source.series:
         multiplicity = MULTIPLICITY.get(series.l)
@@ -85,17 +91,16 @@ def count_wannier(source: PdosSource, window: tuple[float, float]) -> WannierCou
         integral = (
             float(series.cumulative[last] - series.cumulative[first]) if last > first else 0.0
         )
-        found.append(
-            (series.atom, series.species, f"wfc#{series.wfc}({series.l})", integral, multiplicity)
-        )
+        orbital = f"wfc#{series.wfc}({series.l})"
+        found.append((series.atom, series.species, orbital, integral, multiplicity, series.l))
     notes = [LEFT_OUT.format(n=left_out)] if left_out else []
     total = sum(item[3] for item in found)
     if total <= 0:
         return WannierCount(0, (), (*notes, NO_STATES))
     rows = sorted(
         (
-            OrbitalRow(atom, species, orbital, value / total, mult, value / total >= THRESHOLD)
-            for atom, species, orbital, value, mult in found
+            OrbitalRow(atom, species, orbital, value / total, mult, value / total >= THRESHOLD, l)
+            for atom, species, orbital, value, mult, l in found  # noqa: E741
         ),
         key=lambda row: (-row.fraction, row.atom, row.orbital),
     )
@@ -131,3 +136,17 @@ def window_checks(
         if top <= win_max:
             found.append((WIN_MAX, LOW_TOP.format(nbnd=nbnd, e=f"{top:.3f}")))
     return found
+
+
+def bands_top_checks(
+    ranges: Sequence[tuple[float, float]], nbnd: int | None, win_max: float | None
+) -> list[tuple[str, str]]:
+    """(field, warning) when the bands folder shows the NSCF's top band (number ``nbnd``) dipping to
+    ``dis_win_max`` or under it at some point of its path: the outer window would be cut there. An
+    estimate (the path is not the NSCF's mesh), and only when the folder has that many bands."""
+    if nbnd is None or win_max is None or nbnd < 1 or len(ranges) < nbnd:
+        return []
+    low = ranges[nbnd - 1][0]
+    if low > win_max:
+        return []
+    return [(WIN_MAX, BANDS_LOW_TOP.format(nbnd=nbnd, e=f"{low:.3f}"))]

@@ -2,7 +2,7 @@
 ``10_kappa_L_Slack``, by the average of the sound velocities the panel chose (``kappa_slack.py``).
 
 The law 1/T holds for T ≳ θ_a, the Umklapp regime (Slack, 1979; Morelli & Slack, 2006): the range
-T < θ_a is shaded, with a line at θ_a, and the curve is left as it is. With the 2D correction (spec
+T < θ_a is shaded, with a line at θ_a, and the curve is left as it is. With the 2D approximation (spec
 123), the curve, θ_a and the title are the layer's (``kappa_slack.figure_kappa``).
 """
 
@@ -37,7 +37,11 @@ def slack_curve(ds: WannierDataset, params: WannierParams) -> tuple[np.ndarray, 
     if found is None:
         return None
     grid = ds.transport.temperature
-    temperatures = np.linspace(max(KAPPA_L_TMIN, float(grid[0])), float(grid[-1]), KAPPA_L_POINTS)
+    end = float(grid[-1])
+    start = max(KAPPA_L_TMIN, float(grid[0]))
+    if start >= end:  # a grid ending at or below 50 K is drawn whole
+        start = float(grid[0])
+    temperatures = np.linspace(start, end, KAPPA_L_POINTS)
     return temperatures, found.info.at(temperatures)
 
 

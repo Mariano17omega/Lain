@@ -1,6 +1,6 @@
 """Circular progress indicator (PRD §5.5): spinning arc, or a filling arc when % is known.
 
-Also the small busy indicator of the status bar and of a plot tab (spec 15 R2).
+Also the small busy indicator of the busy toast (spec 130 R3) and of a plot tab (spec 15 R2).
 """
 
 from __future__ import annotations

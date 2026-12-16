@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass, field
 from typing import TYPE_CHECKING, Literal
 
@@ -15,9 +16,23 @@ if TYPE_CHECKING:
 # "series": a list of hidden series names plus ``ParamField.colors``, the dict of color overrides.
 # "atoms": the atoms to plot (``list[int] | None``), picked in a window and kept per compound.
 # "action": a button, not a parameter: ``CalculationModule.run_action`` runs it (``PanelAction``).
+# "values": numbers kept as one text (``value_list``), shown as a chip each (spec 133): ``suffix`` is
+# their unit and ``ParamField.parse`` the module's reader of that text.
 FieldKind = Literal[
-    "float", "int", "bool", "color", "choice", "text", "labels", "series", "atoms", "action"
+    "float",
+    "int",
+    "bool",
+    "color",
+    "choice",
+    "text",
+    "labels",
+    "series",
+    "atoms",
+    "action",
+    "values",
 ]
+# The values of a text and the pieces it ignored.
+ValuesParser = Callable[[str], tuple[list[float], list[str]]]
 
 
 @dataclass(frozen=True)
@@ -88,13 +103,18 @@ class ParamField:
     colors: str = ""  # kind "series": name of the parameter holding the color overrides
     requires: str = ""  # name of a bool parameter the field does nothing without (panel: disabled)
     # Name of a bool parameter that, when on, makes the field do nothing (panel: disabled, with
-    # ``disabled_hint`` in its tooltip): the average of the velocities under the 2D correction (spec 123).
+    # ``disabled_hint`` in its tooltip): the average of the velocities under the 2D approximation (spec 123).
     disabled_by: str = ""
     disabled_hint: str = ""
+    # Why the user cannot change the field with this data ("" when they can): shown disabled with the
+    # value in use (the 2D approximation with the thermo_pw of a layer, spec 149).
+    locked: str = ""
     # Kind "choice": the label of a stored value that is not among ``choices`` ("{value}" in it). With
     # one, such a value is kept, not dropped (a plot style whose file is gone, spec 82 R3.3).
     missing: str = ""
     action: PanelAction | None = None  # kind "action": its messages (the name is not a parameter)
+    parse: ValuesParser | None = None  # kind "values": what is a value of the list
+    snap: Callable[[float], float] | None = None  # kind "values": the value a typed one becomes
 
 
 @dataclass

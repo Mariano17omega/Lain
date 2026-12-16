@@ -1,4 +1,5 @@
-"""The jobs of the cluster left of the LED (spec 64 R4): "Executando: <nome>" and the like.
+"""The jobs of the cluster on the top bar (spec 64 R4, spec 129 R3): "Executando: <nome> · 2 na
+fila" and the like.
 
 A flat button with text only, elided on the right past ``MAX_WIDTH``; a click opens the queue. What
 it says comes from ``ui/cluster/jobs_controller.py``.

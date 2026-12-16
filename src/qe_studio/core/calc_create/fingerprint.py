@@ -27,7 +27,7 @@ from ...i18n import _
 from ..files.paths import real_path
 from .folders import FolderInfo
 from .scf_info import ScfInfo
-from .types.base import CalcType, FormField
+from .types.base import DEFAULT_MODE, CalcType, FormField, Mode, shown_fields
 
 __all__ = [
     "FINGERPRINT_NAME",
@@ -62,11 +62,13 @@ def sources(
     fields: Sequence[FormField],
     values: Mapping[str, Any],
     scfs: Sequence[ScfInfo] = (),
+    mode: Mode = DEFAULT_MODE,
 ) -> list[Source]:
     """The SCFs and folders of the calculation, in the order the window shows them. A ``multi_scf``
     type lists its ``scfs`` ("SCF 1", "SCF 2"…) and nothing else; any other, the base SCF (with step
-    1's label for it) and every SCF or folder a form field picked (the molecule, the "outro SCF", the
-    bands folder). An SCF without a path is left out."""
+    1's label for it) and every SCF or folder a field picked (the molecule, the "outro SCF", the
+    bands folder) that the plan reads: a field the ``mode`` or a ``shown_when`` hides is left out,
+    whatever it still holds. An SCF without a path is left out."""
     if calc_type.multi_scf:
         return [
             Source(_("SCF {n}").format(n=n), info.path)
@@ -74,7 +76,7 @@ def sources(
             if info.path is not None
         ]
     found = [Source(calc_type.scf_label, scf.path)] if scf.path is not None else []
-    for form_field in fields:
+    for form_field in shown_fields(fields, mode, values):
         value = values.get(form_field.id)
         read = _READ.get(form_field.kind)
         path = value.path if read is not None and isinstance(value, read) else None

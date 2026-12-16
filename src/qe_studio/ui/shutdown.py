@@ -90,14 +90,16 @@ def steps_for(window: MainWindow) -> list[Step]:
 
     def cancel(_ms: int) -> None:
         window.plot_workflow.cancel_loads()
-        window.figure_choice.cancel()
         window.workspace.cancel_loads()
-        window.grids.loader.cancel_all()
+        window.grids.cancel()
+        window.gallery.cancel()  # scans, thumbnails and the selection's loads (spec 135)
         window.derive.cancel()
         window.command_palette.cancel()
         window.project.cancel()
         window.structure3d.cancel()
         window.adsorption.cancel()
+        window.convert.cancel()
+        window.project_export.cancel()  # LaTeX is stopped, nothing reaches the destination (146)
         window.jobs.cancel()  # the query's ssh is killed (spec 64 R6.5)
         window.remote.cancel()  # the listings' ssh too (spec 65 R6)
         window.job_actions.cancel()  # a submission's ssh as well (spec 69 R4.6), or a mv (84)
@@ -124,6 +126,11 @@ def steps_for(window: MainWindow) -> list[Step]:
         Step("vistas 3D", window.structure3d.shutdown),
         # the "Salvar resumo" files being written (spec 110)
         Step("resumos", window.summary_export.shutdown),
+        Step("conversões", window.convert.shutdown),  # the converted input (spec 144)
+        # the cancelled export of the project ends and removes its temporary folder (spec 146)
+        Step("exportar projeto", window.project_export.shutdown),
+        # the thumbnail being written (spec 135)
+        Step("miniaturas", window.gallery.shutdown),
         # the files of the panel's buttons, "Salvar grandezas" (spec 122)
         Step("ações do painel", window.panel_actions.shutdown),
         Step("estado", save_state),
@@ -144,7 +151,10 @@ def close_dialogs(window: MainWindow) -> bool:
         window.calc_create,
         window.grids,
         window.help,
+        window.welcome,  # "Primeiros passos" (spec 131)
         window.adsorption,
+        window.convert,  # the two conversion windows (spec 144)
+        window.project_export,  # an export under way is cancelled (spec 146)
         window.run_history,  # "Detalhes…" of the run history (spec 119)
         window.structure3d,
     )

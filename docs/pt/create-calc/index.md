@@ -8,6 +8,7 @@
 | Tipo | Gera | Página |
 |---|---|---|
 | SCF | `scf_<prefix>.in` + `scf.qsub` | [SCF](scf.md) |
+| Teste de convergência | `scf_<prefix>.in` + `convergence.qsub` (a série é feita no cluster) | [Teste de convergência](convergence.md) |
 | Relaxamento | `relax_<prefix>.in` ou `vc-relax_<prefix>.in` + `relax.qsub` | [Relaxamento](relax.md) |
 | Constantes elásticas (thermo_pw) | `thermo_<prefix>.in`, `thermo_control`, `thermo_pw.qsub` + `geracao.md` | [thermo_pw](thermo-pw.md) |
 | Bandas | SCF, `bands.in`, `bands_pp*.in`, `bands.qsub` | [Bandas](bands.md) |
@@ -52,6 +53,10 @@
   relax que chega ao `nstep` ou com BFGS falho; o `pw.x` sai com status 0 e `JOB DONE` também nesses casos). No primeiro
   passo que falha, o job termina sem rodar os seguintes, o e-mail chega como `Job failed: <saída>` e o log `.o` ganha a
   linha `Job failed: …`, por isso o Lain o marca como erro.
+- <a id="tmp"></a>**`tmp/` é esvaziada no fim**: os inputs gerados usam `outdir = './tmp/'`, e o script apaga o conteúdo
+  dessa pasta só quando todos os passos terminam bem; se o job falha ou é interrompido, ela fica como está. Os outros
+  arquivos da pasta não são tocados. Depois de um job bem-sucedido não há mais `<prefix>.save`: para rodar à mão
+  `bands.x`, `projwfc.x` ou `pp.x` ali, rode o SCF de novo.
 
 ## O que há por trás
 

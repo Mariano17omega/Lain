@@ -15,8 +15,9 @@
 - Folders hidden by `ui.hidden_dirs` (default `tmp`, `*.save`).
 
 States shown: outputs `OK` / `INCOMPLETO` (*incomplete*); queue logs (`job.o12345`, `job.e12345`) `SEM ERROS` (empty
-or listing only the job's machines) or `ERRO`. A folder with `CRASH` or a non-empty `job.o<id>` gets the red `ERRO`
-tag in the tree (unless the log is a finished QE output with `JOB DONE`).
+or listing only the job's machines) or `ERRO`. A folder gets the red `ERRO` tag in the tree from its latest run only:
+the `job.o<id>` with the highest job number, when it is not empty, not just the job's machines and not a finished QE
+output with `JOB DONE`; or a `CRASH` file, unless it is more than 5 minutes older than that log.
 
 Code: `ui/files/navigation_controller.py`, `core/files/navigation.py`, `core/files/filtering.py`,
 `core/project/nav_store.py`.

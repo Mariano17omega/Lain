@@ -62,19 +62,28 @@ def folder_name(
     number: int | None = None,
     inherited: str = "",
     tag: str = "",
+    prefix: str = "",
 ) -> str:
     """``Bands_Al`` (``Bands`` with no name); with ``number``, ``2_Bands_Al`` (spec 51). The SCF
-    folder's ``inherited`` suffix and the site ``tag`` come after the name, the tag last (spec 77)."""
-    parts = [type_.folder_prefix, suffix.strip(), inherited.strip(), tag.strip()]
+    folder's ``inherited`` suffix and the site ``tag`` come after the name, the tag last (spec 77).
+    ``prefix``: the plan's (``CalcPlan.folder_prefix``), in place of the type's."""
+    parts = [prefix or type_.folder_prefix, suffix.strip(), inherited.strip(), tag.strip()]
     name = "_".join(part for part in parts if part)
     return name if number is None else f"{number}_{name}"
 
 
 def _asked(
-    parent: Path, type_: CalcType, suffix: str, numbered: bool, inherited: str, tag: str
+    parent: Path,
+    type_: CalcType,
+    suffix: str,
+    numbered: bool,
+    inherited: str,
+    tag: str,
+    prefix: str,
 ) -> str:
     """The name asked for; ``numbered``, after the folders ``parent`` holds now."""
-    return folder_name(type_, suffix, next_number(parent) if numbered else None, inherited, tag)
+    number = next_number(parent) if numbered else None
+    return folder_name(type_, suffix, number, inherited, tag, prefix)
 
 
 def validate_suffix(suffix: str) -> list[str]:
@@ -113,11 +122,12 @@ def preview_names(
     numbered: bool = False,
     inherited: str = "",
     tag: str = "",
+    prefix: str = "",
 ) -> tuple[str, str]:
     """The name asked for and the one ``create_folder`` would use now: ``Bands_Al`` and
     ``Bands_Al_1`` if ``Bands_Al`` exists. ``numbered``, both carry the number ``parent`` gives now
     (one listing); the folder takes it again when it is made."""
-    asked = _asked(parent, type_, suffix, numbered, inherited, tag)
+    asked = _asked(parent, type_, suffix, numbered, inherited, tag, prefix)
     return asked, next_free_dir(parent / asked).name
 
 
@@ -190,7 +200,7 @@ def create_folder(
         raise CreateError(plan.errors[0])
     files = files_to_write(plan, notes, "" if fingerprint is not None else None)
     _check_names(files)
-    asked = _asked(parent, type_, suffix, numbered, inherited, tag)
+    asked = _asked(parent, type_, suffix, numbered, inherited, tag, plan.folder_prefix)
     try:
         folder = make_new_dir(parent / asked)
     except OSError as exc:

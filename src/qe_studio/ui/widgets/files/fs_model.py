@@ -126,17 +126,6 @@ class FileFilterProxy(QSortFilterProxyModel):
             return False
         return self.category.is_pending(self.badges_of(self.path(index)))
 
-    def unfiltered_count(self, parent: QModelIndex) -> int:
-        """How many entries ``parent`` would list without the user's filter (not ``..``)."""
-        source = self.mapToSource(parent)
-        count = 0
-        for row in range(self.fs.rowCount(source)):
-            index = self.fs.index(row, 0, source)
-            name = self.fs.fileName(index)
-            if name != ".." and self._base_accepts(index, name):
-                count += 1
-        return count
-
     @property
     def fs(self) -> QFileSystemModel:
         model = self.sourceModel()

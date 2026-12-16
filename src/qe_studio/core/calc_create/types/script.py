@@ -20,7 +20,7 @@ from ...qe.input_edit import InputEditor
 from ..render import render
 from ..scf_info import ScfInfo
 from .base import FormField, PlannedFile, Work
-from .pools import MAX_POOLS, POOL_STEP, Pools, auto_pools, planned_kpoints
+from .pools import MAX_POOLS, POOL_STEP, Pools, auto_pools
 
 if TYPE_CHECKING:
     from .base import CalcType
@@ -88,12 +88,11 @@ def script_fields(type_: CalcType, scf: ScfInfo, jobs: JobsConfig) -> list[FormF
     ]
 
 
-def choose_pools(work: Work, inputs: Sequence[PlannedFile], jobs: JobsConfig) -> Pools:
+def choose_pools(work: Work, nks: int | None, jobs: JobsConfig) -> Pools:
     """The script's NP and nk: the nk typed, or (an empty field) the one ``auto_pools`` picks for the
-    k-points of the pw.x ``inputs`` (spec 102)."""
+    ``nks`` k-points of the runs (``CalcType.pool_kpoints``, spec 102)."""
     values = work.values
     np_ = values["np"] if values["np"] is not None else jobs.cores
-    nks = planned_kpoints(inputs)
     if values["nk"] is None:
         return Pools(np_, auto_pools(np_, nks), True, nks)
     return Pools(np_, values["nk"], False, nks)

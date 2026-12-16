@@ -11,8 +11,10 @@ PDOS gives ``num_wann``, the bands folder the path, the gap edges the energies, 
 window shows filled; with nothing to compute from, the plan asks for the value. The four paths go into
 ``fingerprint.md`` under fixed keys (``source_key``), where the plots read them back.
 
-Last, "Projeções iniciais" (spec 126): random, or SCDM with its μ and σ, shown only with SCDM and ``auto``
-as well (the PDOS folder's projectabilities give them when Vitale's rule holds, ``wannier/scdm.py``).
+Last, "Projeções iniciais" (spec 126), three radio buttons since spec 142: random; SCDM with its μ and σ,
+shown only with SCDM and ``auto`` as well (the PDOS folder's projectabilities give them when Vitale's rule
+holds, ``wannier/scdm.py``); or the orbitals of the PDOS, with the read-only table of the species and
+orbitals in the outer window that the plan fills (``wannier90_orbitals.py``).
 """
 
 from __future__ import annotations
@@ -39,7 +41,9 @@ __all__ = [
     "NBND",
     "NSCF",
     "NUM_WANN",
+    "PDOS",
     "PDOS_DIR",
+    "PDOS_ORBITALS",
     "PROJECTIONS",
     "PROJECTION_CHOICES",
     "PW2WAN",
@@ -78,9 +82,11 @@ FOLDERS = (BANDS_DIR, PDOS_DIR, THERMO_DIR)
 PROJECTIONS = "projections"
 SCDM_MU = "scdm_mu"  # the keys of the pw2wan.in, as the ids of their fields
 SCDM_SIGMA = "scdm_sigma"
+PDOS_ORBITALS = "pdos_orbitals"  # the table of the orbitals of the PDOS (spec 142)
 # The choices of "Projeções iniciais": Portuguese tokens that are also data (the window shows ``_()``).
 RANDOM, SCDM = N_("Aleatórias (random)"), N_("SCDM (auto_projections)")
-PROJECTION_CHOICES = (RANDOM, SCDM)
+PDOS = N_("Orbitais da PDOS")
+PROJECTION_CHOICES = (RANDOM, SCDM, PDOS)
 
 SHIFT_IGNORED = _(
     "A lista do NSCF é centrada em Γ, como a do kmesh.pl: o deslocamento do SCF não é usado"
@@ -245,8 +251,10 @@ def scdm_labels() -> dict[str, str]:
 
 
 def projection_fields() -> list[FormField]:
-    """The choice of the initial projections and, with SCDM only, its μ and σ (spec 126 R2, R3), in the
-    ``padrao`` mode: the choice is the protocol's."""
+    """The choice of the initial projections, as radio buttons, and the fields of each: with SCDM its μ
+    and σ (spec 126 R2, R3), with the orbitals of the PDOS their table (spec 142 R1, R2), all in the
+    ``padrao`` mode: the choice is the protocol's. The PDOS folder may turn the third choice off
+    (``CalcType.field_data``)."""
     labels = scdm_labels()
     with_scdm = ((PROJECTIONS, (SCDM,)),)
     hint = _("vazio = calculado da pasta de PDOS")
@@ -259,9 +267,28 @@ def projection_fields() -> list[FormField]:
             group=WIN,
             choices=PROJECTION_CHOICES,
             standard=True,
+            depends_on=(PDOS_DIR,),
+            radio=True,
             tooltip=_(
-                "SCDM: o pw2wannier90.x tira as projeções iniciais da matriz densidade, em vez de "
-                "orientações aleatórias. As janelas continuam"
+                "Aleatórias: o bloco projections só com random. SCDM: o pw2wannier90.x tira as "
+                "projeções iniciais da matriz densidade. Orbitais da PDOS: uma linha por espécie com "
+                "os orbitais que a PDOS mostra na janela externa, depois do random. As janelas "
+                "continuam"
+            ),
+        ),
+        FormField(
+            PDOS_ORBITALS,
+            _("Orbitais da PDOS na janela externa"),
+            "table",
+            None,
+            group=WIN,
+            standard=True,
+            shown_when=((PROJECTIONS, (PDOS,)),),
+            auto=True,
+            tooltip=_(
+                "Uma espécie entra com um orbital quando algum átomo dela o tem com 1 % ou mais dos "
+                "estados da janela externa. Funções: 2l+1 vezes os átomos da espécie, como o Wannier90 "
+                "as põe"
             ),
         ),
         FormField(
@@ -367,7 +394,8 @@ def win_fields(scf: ScfInfo) -> list[FormField]:
             auto=True,
             tooltip=_(
                 "kpoint_path: o caminho em que o wannier90.x interpola as bandas (bands_plot = true). "
-                "Cada trecho entre dois pontos vira uma linha; um salto (X|U) não"
+                "Cada trecho entre dois pontos vira uma linha; um salto (X|U) não. Escreva uma linha por "
+                "ponto, como no K_POINTS crystal_b: k1 k2 k3, pontos até o próximo e ! rótulo"
             ),
         ),
         *_energy_fields(scf),

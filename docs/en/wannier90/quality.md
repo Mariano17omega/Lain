@@ -81,7 +81,7 @@ with μ in the gap and on the conduction side after that.
 | Bulk and surface | the missing bulk, the surface factor | [surface correction](layer-2d.md#surface-correction) |
 | Bands | number of bands, DFT gaps, high-symmetry points, ×, ■ | [comparison](fig-bands.md#comparison) |
 | DOS | expected ∫DOS (2·`num_wann`), broadenings, ∫DOS in each gap | [DOS](fig-dos.md) |
-| Transport | the grid, the masked points, the sign of σS, the out-of-plane components, the maximum ZT_e | [S, σ, σS and K](fig-transport.md#masks) |
+| Transport | the grid, the points without carriers, the sign of σS, the out-of-plane components, the maximum ZT_e | [S, σ, σS and K](fig-transport.md#masks) |
 | thermo_pw and κ_L | whether it finished (`JOB DONE`), the atoms, the densities, the two averages, T < θ_a, the maximum ZT | [κ_L](fig-kappa-l.md) |
 | Missing | the folders that were not given and what ceases to exist | give the folder in **Wannier90 folders…** |
 

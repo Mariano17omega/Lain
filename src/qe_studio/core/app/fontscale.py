@@ -12,7 +12,18 @@ MIN_SCALE = 0.8
 MAX_SCALE = 1.6
 MIN_FONT_PX = 8  # a smaller font is unreadable, whatever the scale
 # Heights of QSS rules that would clip text on a bigger font: `${token}` → px at scale 1.
-SIZE_BASE = {"row_h": 22, "bar_h": 30, "status_h": 22, "activity_w": 46}
+# A rule with a border adds it on top: `head_h` + 1 px is the 38 px header of spec 128.
+SIZE_BASE = {
+    "row_h": 26,  # a row of the trees
+    "bar_h": 30,  # the plot's tool bar
+    "head_h": 37,  # a panel's header
+    "tab_h": 26,  # a workspace tab, without its padding
+    "acc_h": 29,  # the header of a collapsible section: its tool button adds 5 px
+    "btn_h": 28,  # a button
+    "btn_sm_h": 24,  # a small one
+    "seg_h": 22,  # an option of a segmented control
+    "chip_h": 22,  # a value's chip and the "+" field beside it: their border adds 2 px
+}
 _FONT_SIZE = re.compile(r"(font-size:\s*)(\d+)px")
 
 

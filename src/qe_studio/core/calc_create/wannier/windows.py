@@ -39,6 +39,7 @@ __all__ = [
     "FROZ_MAX",
     "FROZ_MIN",
     "K_B",
+    "MU_BELOW",
     "MU_MAX",
     "MU_MIN",
     "NO_FERMI",

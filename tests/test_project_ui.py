@@ -11,6 +11,7 @@ from project_helpers import ALL, CREATE, config_of, current_text, pick
 from qe_studio.core.project.projects import ProjectError
 from qe_studio.ui.files import project_controller
 from qe_studio.ui.shell.focus_controller import focus_chain
+from toast_helpers import told
 
 
 @pytest.fixture
@@ -154,7 +155,7 @@ def test_a_project_that_is_gone_falls_back_to_all(qtbot, window_factory, open_wi
         pass
     assert again.project.project is None and current_text(again) == ALL
     assert again.explorer.root == raiz
-    assert again.status.message.text() == "Projeto ilita não encontrado"
+    assert told(again) == "Projeto ilita não encontrado"
     assert again.settings.value("explorer/project", "x", type=str) == ""
 
 

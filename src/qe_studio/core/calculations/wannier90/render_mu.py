@@ -15,6 +15,7 @@ is in ``render_kappa.py``.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -204,11 +205,27 @@ def decorate_mu(
     style_axes(ax, style)
 
 
-def _panel_values(values: np.ndarray, log: bool) -> np.ndarray:
+def log_bottom(curves: Sequence[Curve], floor: float | None) -> float | None:
+    """The lower limit of a log panel: ``floor``, else a decade under its smallest positive value
+    (``None`` when it has none)."""
+    if floor is not None:
+        return floor
+    positive = [c.values[c.values > 0] for c in curves]
+    found = [float(v.min()) for v in positive if v.size]
+    return min(found) / 10.0 if found else None
+
+
+def panel_values(values: np.ndarray, log: bool, bottom: float | None = None) -> np.ndarray:
+    """What a curve draws. A log axis cannot show zero: a zero (the gap, where BoltzWann's values
+    are zero) runs along ``bottom``, the axis's lower edge, so the curve does not break there; a
+    negative value is left out (NaN)."""
     if not log:
         return values
     shown = np.array(values, dtype=float)
-    shown[~(shown > 0)] = np.nan  # a log axis cannot show zero or a negative value
+    zero = shown == 0.0
+    shown[~(shown > 0)] = np.nan
+    if bottom is not None:
+        shown[zero] = bottom
     return shown
 
 
@@ -217,8 +234,8 @@ class Curve:
     values: np.ndarray
     label: str
     color: str
-    component: str  # "xy": the CSV names its column by it and the temperature
-    temperature: float  # K
+    component: str  # "xy": the CSV names its column by it and ``where``
+    where: str  # the CSV column's suffix: "300 K" (spec 127: "μ−E_F=0 eV")
     dashed: bool = False
 
 
@@ -242,7 +259,7 @@ def along_panel(
     ramp; its CSV column is ``PF_n(1 0 1) 300 K``."""
     grid = ds.transport.temperature
     curves = tuple(
-        Curve(values[:, t], f"{grid[t]:g} K", shade, direction.csv, grid[t])
+        Curve(values[:, t], f"{grid[t]:g} K", shade, direction.csv, f"{grid[t]:g} K")
         for t, shade in zip(temperatures, ramp(len(temperatures)), strict=True)
     )
     return Panel(curves, "", params.y_log, quantity.along_label)
@@ -266,7 +283,9 @@ def mu_panels(
     if len(temperatures) == 1:
         t = temperatures[0]
         diag = tuple(
-            Curve(column(values, quantity, i, j, t), quantity.label(c), colors[c], c, grid[t])
+            Curve(
+                column(values, quantity, i, j, t), quantity.label(c), colors[c], c, f"{grid[t]:g} K"
+            )
             for i, j, c in diagonal
             if c not in hidden
         )
@@ -278,7 +297,7 @@ def mu_panels(
                     quantity.label(c),
                     colors[c],
                     c,
-                    grid[t],
+                    f"{grid[t]:g} K",
                     True,
                 )
                 for i, j, c in off
@@ -294,7 +313,7 @@ def mu_panels(
         if c in hidden:
             continue
         curves = tuple(
-            Curve(column(values, quantity, i, j, t), f"{grid[t]:g} K", shade, c, grid[t])
+            Curve(column(values, quantity, i, j, t), f"{grid[t]:g} K", shade, c, f"{grid[t]:g} K")
             for t, shade in zip(temperatures, shades, strict=True)
         )
         panels.append(Panel(curves, quantity.label(c), params.y_log))
@@ -328,10 +347,11 @@ def draw_mu(
     mu, xlabel, known = mu_axis(ds)
     axes = row_axes(figure, style, len(panels))
     for ax, panel in zip(axes, panels, strict=True):
+        bottom = log_bottom(panel.curves, floor) if panel.log else None
         for curve in panel.curves:
             ax.plot(
                 mu,
-                _panel_values(curve.values, panel.log),
+                panel_values(curve.values, panel.log, bottom),
                 color=curve.color,
                 lw=params.line_width,
                 ls=DASHED if curve.dashed else "-",
@@ -340,8 +360,8 @@ def draw_mu(
             )
         if panel.log:
             ax.set_yscale("log")
-            if floor is not None:
-                ax.set_ylim(bottom=floor)
+            if bottom is not None:
+                ax.set_ylim(bottom=bottom)
         else:
             ax.axhline(0.0, color=style.grid, lw=0.8, zorder=1)
             # SI values of a slab run from 1e-5 (PF) to 1e5 (σ): ×10ⁿ over the axis, not 0.00014.

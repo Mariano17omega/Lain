@@ -22,6 +22,8 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
+from toast_helpers import told
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 PLOT_WAIT_MS = 20_000
@@ -125,6 +127,8 @@ CASES = {
     "relax_vc": (FIXTURES / "kao_vc_relax", "relax", None),  # thresholds the run did not state
     "scf": (FIXTURES / "al_bands" / "al.scf.out", "scf", None),
     "bands_dos": (FIXTURES / "al_bands", "bands_dos", FIXTURES / "al_pdos_flat"),
+    "ecutwfc": (FIXTURES / "qe71_montmorillonite_conv" / "ecutwfc", "convergence", None),
+    "kpoints": (FIXTURES / "qe71_montmorillonite_conv" / "kpoints", "convergence", None),
 }
 
 
@@ -184,6 +188,8 @@ def figures_scenario(window, project: Path) -> list[str]:
         texts += figure_texts(scf)
         texts += figure_texts(scf, show_accuracy=False, show_energy=False, show_magnetization=False)
         texts += figure_texts(build("bands_dos", scratch), show_legend=True)
+        texts += figure_texts(build("ecutwfc", scratch))
+        texts += figure_texts(build("kpoints", scratch), tolerance=1e-5)
         texts += figure_texts(grid_session(scratch))
     return sorted(set(texts))
 
@@ -225,6 +231,8 @@ CSV_CASES = (
     ("pdos", {"atoms": [1]}),
     ("pdos_spin", {}),  # mirrored: the ↓ column carries "espelhado"
     ("bands_dos", {}),
+    ("ecutwfc", {}),
+    ("kpoints", {}),
 )
 
 
@@ -268,7 +276,7 @@ def changed_fields(session) -> list[str]:
     )
 
 
-PLOT_CASES = ("bands", "bands_spin", "pdos", "pdos_spin", "relax", "scf", "bands_dos")
+PLOT_CASES = ("bands", "bands_spin", "pdos", "pdos_spin", "relax", "scf", "bands_dos", "kpoints")
 
 
 def plot_files_scenario(window, project: Path) -> list[str]:
@@ -349,44 +357,57 @@ def question_without_loop(parent, title, text, *rest):
     return QMessageBox.StandardButton.No
 
 
+def question_box_without_loop(box):
+    """``QMessageBox.exec`` of the Grids' own questions: shown, left up and answered "Cancelar"."""
+    box.deleteLater = lambda: None  # for the probe to read it
+    box.show()
+    return 0
+
+
 def grid_dialog_scenario(window, project: Path) -> list[str]:
-    """The Grids window over two open plots: the empty "Abrir…" menu, a grid that does not exist, a
-    cell outside the grid, a saved grid, and the two questions (replace, delete)."""
+    """The Grids window: a grid that does not exist, two figures put in, a saved grid, the questions
+    (shrink, discard, replace, delete), the figures column and a selection too large for a grid."""
     from PyQt6.QtWidgets import QMessageBox
+
+    from qe_studio.core.plotting.grid import MAX_SIZE
+    from qe_studio.core.plotting.grid_draft import GridDraft
+    from qe_studio.ui.plot.grids_controller import open_sessions
 
     for kind in ("bands", "pdos"):
         ensure_plot(window, project, kind)
     window.grids.open()
     dialog = window.grids.dialog
-    # One row of the first two open plots, whatever the scenarios before left open.
-    from qe_studio.core.plotting.grid import GridCell
-
-    first, second = (choice.ref for choice in window.grids.choices()[:2])
-    dialog.cols.setValue(2)
-    dialog.table.set_cells([GridCell(0, 0, first), GridCell(0, 1, second)])
+    # The first two open plots, whatever the scenarios before left open.
+    refs = [s.ref for s in open_sessions(window.workspace) if s.module.grid_cell]
+    first, second = refs[:2]
     facts: list[str] = []
-    real = QMessageBox.question
+    real = QMessageBox.question, QMessageBox.exec
     QMessageBox.question = staticmethod(question_without_loop)  # type: ignore[assignment]
+    QMessageBox.exec = question_box_without_loop  # type: ignore[assignment]
     try:
-        dialog.open_menu.aboutToShow.emit()  # no grid saved yet
+        dialog.set_figures([], project)  # nothing generated
+        dialog.set_open_plots([(window.grids.label_of(first), first)])
         dialog.open_grid("inexistente")
         facts.append(dialog.info.text())
         dialog.delete()
         facts.append(dialog.info.text())
-        dialog.cols.setValue(1)  # the second cell is squeezed onto the first one's place
-        facts.append(dialog.problem.text())
-        dialog.cols.setValue(2)
-        dialog.table.spin(1, 2).setValue(2)
+        dialog.put(first)
+        dialog.put(second)
+        facts.append(dialog.hint.text())
+        dialog.cols.less.click()  # the second figure would be left out: asks
         dialog.save()
         facts.append(dialog.info.text())
         dialog.open_grid(dialog.name.text())
         facts.append(dialog.info.text())
-        dialog._saved_as = None  # a grid of the same name: replace?
+        dialog.put(first)
+        dialog.open_grid(dialog.name.text())  # unsaved changes: asks
+        dialog.draft.saved_as = None  # a grid of the same name: replace?
         dialog.save()
         dialog.delete()  # delete the saved one?
-        dialog.open_menu.aboutToShow.emit()
+        dialog.show_draft(*GridDraft.composed("g", [first] * (MAX_SIZE**2 + 2)))
+        facts.append(dialog.info.text())
     finally:
-        QMessageBox.question = real  # type: ignore[assignment]
+        QMessageBox.question, QMessageBox.exec = real  # type: ignore[assignment]
     return facts + invalid_grids()
 
 
@@ -433,7 +454,7 @@ def export_scenario(window, project: Path) -> list[str]:
     return [
         *(f"name: {path.name}" for path in written[0]),
         f"name: next {plan.new_stem}",
-        f"message: {window.status.message.text()}",
+        f"message: {told(window)}",
     ]
 
 

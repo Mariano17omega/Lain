@@ -143,7 +143,7 @@ class RenameController:
             select_in_tree=window.explorer.select_path,
             grid_folder=lambda: window.files.folder,
             select_in_grid=window.files.select_file,
-            message=lambda text, ms: window.status.set_message(text, timeout_ms=ms),
+            message=lambda text, ms: window.toast.tell(text, "info", ms),
             root=lambda: window.root,
         )
 

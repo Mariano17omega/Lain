@@ -12,7 +12,6 @@ from pathlib import Path
 from ...i18n import N_, _
 from ..qe import projwfc
 from ..sniff import FileSniff, looks_like_input
-from .job_log import JOB_STDOUT
 
 TEXT_SUFFIXES = {
     ".in", ".inp", ".out", ".log", ".txt", ".dat", ".gnu", ".md", ".markdown", ".yaml", ".yml",
@@ -30,10 +29,6 @@ JOB_LOG = re.compile(r"^.+\.[oe]\d+(?:[.-]\d+)?$", re.IGNORECASE)
 
 def is_job_log(path: Path) -> bool:
     return JOB_LOG.match(path.name) is not None
-
-
-def is_job_stdout(path: Path) -> bool:
-    return JOB_STDOUT.match(path.name) is not None
 
 
 def is_markdown(path: Path) -> bool:

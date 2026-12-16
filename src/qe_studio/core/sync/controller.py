@@ -53,6 +53,7 @@ def _make_folder(local_dir: Path, files: list[str]) -> list[str]:
 
 class SyncController(RsyncRun):
     conflict_needed = pyqtSignal(object)  # PlanItem
+    conflicts_resolved = pyqtSignal()  # the last conflict was decided: on to the recheck
 
     CHECKING = _("Conferindo arquivos locais…")
     COMPARING_CONTENT = _("Comparando o conteúdo dos arquivos…")
@@ -153,6 +154,7 @@ class SyncController(RsyncRun):
             self.stage_changed.emit(_("Aguardando sua decisão…"))
             self.conflict_needed.emit(item)
             return
+        self.conflicts_resolved.emit()
         self._step(self._recheck)
 
     def _recheck(self) -> None:

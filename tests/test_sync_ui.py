@@ -10,12 +10,13 @@ from PyQt6.QtWidgets import QInputDialog, QMessageBox
 from qe_studio.core.config import LoadedConfig, parse_config
 from qe_studio.core.project.folder_memory import FolderMemory
 from qe_studio.core.sync.controller import SyncController, SyncStatus
-from qe_studio.core.sync.planner import Action, Decision, PlanItem, SyncPlan
+from qe_studio.core.sync.planner import Action, PlanItem, SyncPlan
 from qe_studio.core.sync.request import SYNC_OFF, SyncScope
-from qe_studio.ui.dialogs.sync_dialog import ConflictDialog, SyncDialog
+from qe_studio.ui.dialogs.sync_dialog import SyncDialog
 from qe_studio.ui.main_window import MainWindow
 from qe_studio.ui.theme.manager import ThemeManager
 from qe_studio.ui.widgets.spinner import CircularProgress
+from toast_helpers import told
 
 pytestmark = pytest.mark.skipif(shutil.which("rsync") is None, reason="rsync not installed")
 T0 = 1_700_000_000
@@ -71,11 +72,10 @@ def test_sync_with_conflict_prompt(qtbot, tmp_path, demo_project, ssh_server, me
         qtbot.waitUntil(lambda: dialog.current_page() is dialog.preview, timeout=15_000)
         assert not (local / "new.out").exists()  # nothing moves before "Baixar"
         dialog.download_button.click()
-        qtbot.waitUntil(lambda: window.sync.conflict_dialog is not None, timeout=15_000)
-        assert dialog.current_page() is dialog.transfer
-        assert dialog.transfer.stage.text() == "Aguardando sua decisão…"
-        assert window.sync.conflict_dialog.item.path == "scf.out"
-        window.sync.conflict_dialog.decide(Decision.OVERWRITE)
+        qtbot.waitUntil(lambda: dialog.conflict.pending, timeout=15_000)
+        assert dialog.current_page() is dialog.preview  # the list, the conflict above it
+        assert dialog.conflict.item.path == "scf.out"
+        dialog.conflict.overwrite_button.click()
     report = blocker.args[0]
     assert report.status is SyncStatus.DONE
     assert sorted(report.transferred) == ["new.out", "scf.out"]
@@ -83,11 +83,11 @@ def test_sync_with_conflict_prompt(qtbot, tmp_path, demo_project, ssh_server, me
     assert not (local / "tmp" / "al.save").exists()
     assert messages == []  # success is a toast, not a message box (spec 17 R3)
     assert window.toast.isVisible() and window.toast.text.text() == "2 arquivos baixados."
-    assert window.status.message.text() == "2 arquivos baixados."
+    assert told(window) == "2 arquivos baixados."
     assert window.monitor.state.value != "syncing"
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    assert window.sync.controller is None and window.sync.conflict_dialog is None
-    for kind in (SyncController, SyncDialog, ConflictDialog):  # nothing piles up per sync
+    assert window.sync.controller is None
+    for kind in (SyncController, SyncDialog):  # nothing piles up per sync
         assert not window.findChildren(kind)
 
 
@@ -214,7 +214,7 @@ def test_rsync_tooltip_and_menu_follow_the_folder(qtbot, window_factory, demo_pr
     assert action.text() == "Sincronizar 03_bands/sub" and action.isEnabled()
     assert "03_bands/sub (e subpastas)" in action.toolTip()
     window.explorer.select_path(demo_project)
-    assert window.activity.rsync.toolTip() == "Baixar do cluster: tudo"
+    assert window.activity.rsync.toolTip().splitlines()[0] == "Baixar do cluster: tudo"
     assert action.text() == "Sincronizar tudo" and project.isEnabled()
     assert project.text() == "Sincronizar tudo"
 

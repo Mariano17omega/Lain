@@ -1,5 +1,6 @@
-"""The section "Camada (2D)" of "Salvar grandezas" (spec 123 R5): every quantity of the layer's κ_L,
-when its thermo_pw folder was read, and whether the figure uses it or the bulk's (3D).
+"""The section "Camada (2D)" of "Salvar grandezas" (specs 123 R5, 149): every quantity of the layer's
+κ_L, when there is a layer (from its own thermo_pw or from the bulk's C_ij), and whether the figure
+uses it or the bulk's (3D).
 
 The C_ij keep thermo_pw's indices (C22, C33, C23, C44 for a layer in yz); the formulas name them as
 those of the plane, C11, C22, C12, C66. Numbers with a decimal point.
@@ -44,27 +45,30 @@ def _usage(ds: WannierDataset, params: WannierParams) -> str:
         return _("A figura usa o κ_L da camada 2D.")
     if params.layer_2d:
         __, reason = layer_model(ds, params)
-        return _("A figura usa o κ_L do bulk (3D): correção 2D indisponível ({reason}).").format(
+        return _("A figura usa o κ_L do bulk (3D): aproximação 2D indisponível ({reason}).").format(
             reason=reason
         )
-    return _("A figura usa o κ_L do bulk (3D): correção 2D desmarcada.")
+    return _("A figura usa o κ_L do bulk (3D): aproximação 2D desmarcada.")
 
 
 def _quantities(ds: WannierDataset, params: WannierParams) -> tuple[list[str], SlackInfo | None]:
-    layer = ds.layer
-    assert layer is not None
+    assert ds.layer is not None
+    t, reason = thickness(ds, params)
+    layer = ds.layer.at(t) if t is not None else ds.layer  # the bulk's C_ij: the moduli follow t
     moduli, structure = layer.moduli, layer.structure
     names = moduli.names
     rows = [
         (f"{name} (thermo_pw)", _number(c, ".3f", "kbar"))
         for name, c in zip(names, moduli.c, strict=True)
     ]
+    if not layer.from_bulk:
+        rows.append(
+            (_("h (altura da célula ao longo da normal, V/A)"), _number(moduli.h, ".4f", "Å"))
+        )
+    rows.append((_("A (área da célula no plano)"), _number(moduli.area, ".4f", "Å²")))
+    length = "t" if layer.from_bulk else "h"
     rows += [
-        (_("h (altura da célula ao longo da normal, V/A)"), _number(moduli.h, ".4f", "Å")),
-        (_("A (área da célula no plano)"), _number(moduli.area, ".4f", "Å²")),
-    ]
-    rows += [
-        (f"{name}·h (C2D)", _number(c, ".3f", "N/m"))
+        (f"{name}·{length} (C2D)", _number(c, ".3f", "N/m"))
         for name, c in zip(names, moduli.c2d, strict=True)
     ]
     rows += [
@@ -73,7 +77,6 @@ def _quantities(ds: WannierDataset, params: WannierParams) -> tuple[list[str], S
         ("G2D", _number(moduli.g2d, ".3f", "N/m")),
         ("ν2D", _number(moduli.nu2d, ".5f")),
     ]
-    t, reason = thickness(ds, params)
     typed = params.layer_thickness is not None and params.layer_thickness > 0
     label = _("t (digitada)") if typed else _("t (automática)")
     rows.append((label, _number(t, ".4f", "Å") if t is not None else f"{MISSING} ({reason})"))
@@ -118,22 +121,32 @@ def _temperatures(ds: WannierDataset, params: WannierParams, layer: SlackInfo | 
     used = used_slack(ds, params.slack_average)
     bulk = used[1] if used is not None else None
     name = average_name(used[0]) if used is not None else ""
-    header = (
-        "T (K)",
-        _("κ_L da camada 2D (W/(m·K))"),
-        _("κ_L do bulk, {average} (W/(m·K))").format(average=name),
-    )
+    header = ["T (K)", _("κ_L da camada 2D (W/(m·K))")]
+    if bulk is not None:
+        header.append(_("κ_L do bulk, {average} (W/(m·K))").format(average=name))
     grid = {float(t) for t in ds.transport.temperature}
-    rows = [(f"{t:g}", _kappa(layer, t), _kappa(bulk, t)) for t in sorted(grid | {T_REF})]
+    rows = []
+    for t in sorted(grid | {T_REF}):
+        row = [f"{t:g}", _kappa(layer, t)]
+        if bulk is not None:
+            row.append(_kappa(bulk, t))
+        rows.append(row)
     return _table(header, rows)
 
 
-def _formulas() -> list[str]:
-    items = (
-        (
+def _formulas(from_bulk: bool) -> list[str]:
+    if from_bulk:
+        first = (
+            "C2D = t·C",
+            _("C do thermo_pw do bulk no plano da superfície: a camada como uma fatia do bulk"),
+        )
+    else:
+        first = (
             "C2D = h·C",
             _("h = V/A, a altura da célula da camada (vácuo e camada) ao longo da normal"),
-        ),
+        )
+    items = (
+        first,
         ("K2D = (C11 + C22 + 2·C12)/4", _("o módulo da camada; C11, C22, C12 e C66 os do plano")),
         ("Y2D = (C11·C22 − C12²)/C11", _("o módulo de Young ao longo do segundo eixo do plano")),
         ("G2D = C66", _("o módulo de cisalhamento")),
@@ -163,26 +176,27 @@ def _formulas() -> list[str]:
         ),
         (
             "κ_L = A·M̄·δ·n^(1/3)·θ_a³ / (γ²·T)",
-            _(
-                "o Slack do bulk com M̄, n e volume por átomo A·t / átomos da camada, em W/(m·K); "
-                "com as velocidades fixas, κ_L ∝ t^(−2/3)"
-            ),
+            _("o Slack do bulk com M̄, n e volume por átomo A·t / átomos da camada, em W/(m·K)"),
         ),
     )
     return [f"- `{formula}`: {text}" for formula, text in items]
 
 
 def layer_section(ds: WannierDataset, params: WannierParams) -> list[str]:
-    """The lines of the section, or none when the layer was not read."""
+    """The lines of the section, or none without a layer."""
     if ds.layer is None:
         return []
-    folder = ds.sources.thermo_layer
-    where = folder if folder is not None else (ds.layer_file.parent if ds.layer_file else None)
+    folder = ds.sources.thermo_pw
+    where = folder if folder is not None else (ds.thermo_file.parent if ds.thermo_file else None)
+    if ds.layer.from_bulk:
+        source = _("Pasta do thermo_pw do bulk (C2D = t·C): {path}")
+    else:
+        source = _("Pasta do thermo_pw da camada (C2D = h·C): {path}")
     table, info = _quantities(ds, params)
     return [
         "## " + _("Camada (2D)"),
         "",
-        "- " + _("Pasta do thermo_pw da camada: {path}").format(path=f"`{where}`"),
+        "- " + source.format(path=f"`{where}`"),
         "- " + _("Plano da camada: {plane}").format(plane=ds.layer.moduli.plane),
         "- " + _usage(ds, params),
         "",
@@ -192,6 +206,6 @@ def layer_section(ds: WannierDataset, params: WannierParams) -> list[str]:
         "",
         "### " + _("Fórmulas da camada"),
         "",
-        *_formulas(),
+        *_formulas(ds.layer.from_bulk),
         "",
     ]

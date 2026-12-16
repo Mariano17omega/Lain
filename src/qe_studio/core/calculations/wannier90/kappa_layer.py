@@ -1,10 +1,10 @@
-"""The κ_L of the 2D layer a Wannier90 figure uses (spec 123), without matplotlib.
+"""The κ_L of the 2D layer a Wannier90 figure uses (specs 123, 149), without matplotlib.
 
-The dataset holds the layer read from its thermo_pw folder (``analysis/layer2d.py:LayerFacts``); its
-κ_L depends on the layer's thickness t, the one typed in the panel or else the automatic one (the
-surface correction's: the layer's atoms of elements of the bulk × the bulk's volume per atom, over the
-area). Here: t, the layer's model or why there is none, the note of a figure whose "Correção 2D" is on
-without it, and the diagnostics' lines. ``kappa_slack.py`` decides which κ_L a figure draws.
+The dataset holds the layer (``analysis/layer2d.py:LayerFacts``): read from the thermo_pw of its own
+supercell or built from the slab of the ``.win`` and the bulk's C_ij (``other_folders.py``). Its κ_L depends on the layer's thickness t, the one typed in the panel or else the
+automatic one (the surface correction's: the layer's atoms of elements of the bulk × the bulk's volume
+per atom, over the area). Here: t, the layer's model or why there is none, the notes of "Usar
+aproximação 2D" and the diagnostics' lines. ``kappa_slack.py`` decides which κ_L a figure draws.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Any
 from ....i18n import _
 from ...analysis.slack import SlackInfo
 from .data import T_REF
-from .other_folders import no_layer_folder
 
 if TYPE_CHECKING:
     from .data import WannierDataset
@@ -24,8 +23,11 @@ __all__ = [
     "automatic_thickness",
     "layer_automatic",
     "layer_lines",
+    "layer_locked",
     "layer_model",
     "no_bulk_thickness",
+    "only_2d",
+    "recommend_2d",
     "thickness",
     "unavailable_note",
 ]
@@ -35,15 +37,37 @@ def no_bulk_thickness() -> str:
     return _("Sem o bulk: digite a espessura t da camada")
 
 
-def unavailable_note(reason: str) -> str:
-    """The note of a κ_L or ZT total figure with the 2D correction on and no layer (R2)."""
-    return _("Correção 2D indisponível: {reason}. κ_L do bulk (3D).").format(reason=reason)
+def recommend_2d() -> str:
+    """On a surface with "Usar aproximação 2D" off (the figure and the dialog)."""
+    return _(
+        "Este cálculo é de uma superfície: recomendamos a aproximação 2D para o κ_L e o ZT total. "
+        "Você pode continuar sem ela."
+    )
+
+
+def only_2d() -> str:
+    """Why "Usar aproximação 2D" is checked and off."""
+    return _("thermo_pw de camada: só a conta 2D")
+
+
+def layer_locked(ds: WannierDataset) -> str:
+    """Why "Usar aproximação 2D" cannot be changed: a surface with the thermo_pw of a layer has no
+    3D κ_L; "" otherwise."""
+    return only_2d() if ds.is_surface and ds.layer_run else ""
+
+
+def unavailable_note(reason: str, bulk: bool = True) -> str:
+    """The note of a κ_L or ZT total figure with the 2D approximation on and no layer: the bulk's κ_L
+    is drawn when there is one (``bulk``)."""
+    if bulk:
+        return _("Aproximação 2D indisponível: {reason}. κ_L do bulk (3D).").format(reason=reason)
+    return _("Aproximação 2D indisponível: {reason}. Sem κ_L.").format(reason=reason)
 
 
 def _automatic(ds: WannierDataset) -> tuple[float | None, str]:
     """The automatic t (Å) and why there is none."""
     if ds.layer is None:
-        return None, ds.layer_reason or no_layer_folder()
+        return None, ds.layer_reason
     if ds.bulk is None:
         return None, no_bulk_thickness()
     try:
@@ -66,11 +90,11 @@ def thickness(ds: WannierDataset, params: WannierParams) -> tuple[float | None, 
 
 
 def layer_model(ds: WannierDataset, params: WannierParams) -> tuple[SlackInfo | None, str]:
-    """The layer's Slack model with the figure's t, or None and why: no layer (its folder, a vacuum,
-    the plane), no t, or a ν2D outside (−1, 2/3)."""
+    """The layer's Slack model with the figure's t, or None and why: no layer (the thermo_pw, a
+    vacuum, the plane, the bulk), no t, or a ν2D outside (−1, 2/3)."""
     layer = ds.layer
     if layer is None:
-        return None, ds.layer_reason or no_layer_folder()
+        return None, ds.layer_reason
     t, reason = thickness(ds, params)
     if t is None:
         return None, reason
@@ -90,7 +114,8 @@ def layer_automatic(ds: WannierDataset, params: WannierParams) -> dict[str, Any]
 
 def layer_lines(ds: WannierDataset) -> list[str]:
     """The diagnostics of the layer (R5), with the automatic t: the 2D moduli, t, θ_a and κ_L at
-    ``T_REF``, then the "almost 3D" moduli K3D, Y3D, G3D (eqs. 34–36)."""
+    ``T_REF``, then the "almost 3D" moduli K3D, Y3D, G3D (eqs. 34–36). With the bulk's C_ij, at the
+    automatic t."""
     layer = ds.layer
     if layer is None:
         return []
@@ -108,19 +133,21 @@ def layer_lines(ds: WannierDataset) -> list[str]:
             info = layer.slack(t)
         except ValueError as exc:
             reason = str(exc)
+    source = _("do bulk") if layer.from_bulk else _("camada")
     if t is None or info is None:
-        line = _("Slack 2D (camada): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}; {reason}")
-        return [line.format(**values, reason=reason)]
+        line = _("Slack 2D ({source}): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}; {reason}")
+        return [line.format(**values, source=source, reason=reason)]
     transport = ds.transport
     t_ref = float(transport.temperature[transport.nearest_temperature(T_REF)])
     line = _(
-        "Slack 2D (camada): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}, t = {t} Å, "
+        "Slack 2D ({source}): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}, t = {t} Å, "
         "θ_a = {theta} K, κ_L({t_ref} K) = {kappa} W/(m·K)"
     )
     k3d, y3d, g3d = moduli.moduli_3d(t)
     return [
         line.format(
             **values,
+            source=source,
             t=f"{t:.3f}",
             theta=f"{info.theta_a:.1f}",
             t_ref=f"{t_ref:g}",

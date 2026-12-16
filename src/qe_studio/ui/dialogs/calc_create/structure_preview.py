@@ -8,7 +8,7 @@ older, which never calls back). The window opens on the default one; after that 
 picked in its combo while that label is still listed. A structure the window already shows is not drawn
 again, and one with the same cell keeps the camera, so the complex follows distance, Δx, Δy and site
 without the view jumping. A source that gives no structure leaves the last one shown, with the reason in
-the status bar.
+its status bar.
 
 The window is a preview of files that may not exist: no ``view3d.plot`` is read or written (that is only
 ``Structure3DController``'s) and "Print" works only for a structure with a file.

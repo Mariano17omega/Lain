@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Collection
 from typing import TypeVar
 
-from PyQt6.QtCore import QItemSelectionModel, QSize
+from PyQt6.QtCore import QItemSelectionModel, QModelIndex, QSize
+from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -14,8 +15,10 @@ from PyQt6.QtWidgets import (
     QLayout,
     QSizePolicy,
     QStackedWidget,
+    QStyleOptionViewItem,
     QTableView,
     QToolButton,
+    QTreeView,
     QWidget,
 )
 
@@ -88,6 +91,26 @@ def show_only_page(stack: QStackedWidget, page: QWidget) -> None:
     stack.setCurrentWidget(page)
 
 
+class SelectionBarTree(QTreeView):
+    """A tree whose selected row has a 2 px ``accent`` stroke at its left edge (spec 128): at the
+    view's edge, not at the item's, which the depth indents."""
+
+    BAR_WIDTH = 2
+
+    def __init__(self, theme: ThemeManager, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.theme = theme
+
+    def drawRow(
+        self, painter: QPainter | None, options: QStyleOptionViewItem, index: QModelIndex
+    ) -> None:
+        super().drawRow(painter, options, index)
+        selection = self.selectionModel()
+        if painter is not None and selection is not None and selection.isSelected(index):
+            row = options.rect
+            painter.fillRect(0, row.top(), self.BAR_WIDTH, row.height(), self.theme.color("accent"))
+
+
 class IconButton(QToolButton):
     """Tool button whose tinted icon follows the theme."""
 
@@ -126,7 +149,7 @@ class IconButton(QToolButton):
 
 
 class PanelHeader(QWidget):
-    """30 px header: uppercase mono title, optional count, right-aligned buttons."""
+    """38 px header: uppercase mono title, optional count, right-aligned buttons."""
 
     def __init__(self, theme: ThemeManager, title: str, icon: str | None = None, parent=None):
         super().__init__(parent)

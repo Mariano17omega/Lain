@@ -43,6 +43,7 @@ classDiagram
     }
     class ScfInfo
     CalcType <|-- ScfType
+    CalcType <|-- ConvergenceType
     CalcType <|-- RelaxType
     CalcType <|-- BandasType
     CalcType <|-- PdosType
@@ -83,6 +84,11 @@ sequenceDiagram
   shows the `PlannedFile`s in tabs.
 - **Modes**: `padrao` shows `standard` fields; the others take their default. `avancado` shows all and the file names.
   `shown_when` hides fields that depend on others.
+- A `choice` field with `radio` becomes a group of radio buttons (its `data`, from `field_data`, turns a choice
+  off with the reason), and the `table` kind is a read-only table the plan fills in `CalcPlan.auto`.
+  `lines` is a text of several lines and `info` a text the plan writes.
+- The plan may give the folder's prefix (`CalcPlan.folder_prefix`) when it depends on a field. A type with
+  `runs_series` writes a single input, and the script makes those of the series.
 - Templates in `src/qe_studio/resources/templates/{qsub,qe}/`; `qsub/_base.qsub.j2` is the common base (SGE header,
   Intel MPI, e-mails) and each type extends it with `programs`, `body` and `post`.
 

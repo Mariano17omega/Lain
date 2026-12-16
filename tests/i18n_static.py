@@ -120,6 +120,7 @@ EXCEPTIONS: set[tuple[str, str]] = {
     ("ui/shutdown.py", "detecção"),
     ("ui/shutdown.py", "árvore"),
     ("ui/shutdown.py", "ações do painel"),
+    ("ui/shutdown.py", "conversões"),
     ("ui/shutdown.py", "cancelar"),
     ("ui/shutdown.py", "grade"),
     # status_label values: data the filter compares (core/files/filtering.py STATES shows them

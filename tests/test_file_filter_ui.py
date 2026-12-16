@@ -32,13 +32,13 @@ def bands(qtbot, main_window, demo_project) -> Path:
 def test_grid_filters_by_name_and_counts(qtbot, main_window, bands):
     files = main_window.files
     everything = names(files)
-    assert files.header.count.text() == f"({len(everything) - 1})" and files.filter_bar.isHidden()
+    assert files.entry_count() == len(everything) - 1 and files.filter_bar.isHidden()
     set_name(files.filter_bar, "SCF")  # a substring, any case
     assert names(files) == ["..", "scf.out"]  # ".." is never filtered
-    assert files.header.count.text() == f"(1 de {len(everything) - 1})"
+    assert files.entry_count() == 1
     qtbot.keyClick(files.filter_bar.field, Qt.Key.Key_Escape)
     assert names(files) == everything and files.filter_bar.isHidden()
-    assert files.header.count.text() == f"({len(everything) - 1})"
+    assert files.entry_count() == len(everything) - 1
     assert files.view.hasFocus()
 
 

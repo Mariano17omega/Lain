@@ -22,6 +22,9 @@ from ..base import (
     Stores,
     output_of,
 )
+from ..explanations import PDOS
+from ..figure_text import MethodBlock
+from ..methods import pdos_method
 from ..params import ParamField, RenderInfo, SectionDef
 from . import atoms as atoms_mod
 from . import params as params_mod
@@ -72,7 +75,9 @@ class PdosModule(CalculationModule[PdosDataset, PdosParams]):
         (SectionDef("projections", N_("Projeções")), "legend"),
     )
     display_name: ClassVar[str] = _("Densidade de estados projetada")
+    short_name: ClassVar[str] = "PDOS"
     description: ClassVar[str] = _("pdos_tot e arquivos de PDOS por átomo detectados")
+    explanation: ClassVar[str] = PDOS
     plottable: ClassVar[bool] = True
     has_table: ClassVar[bool] = True
     roles: ClassVar[tuple[FileRole, ...]] = (
@@ -167,6 +172,12 @@ class PdosModule(CalculationModule[PdosDataset, PdosParams]):
 
     def table(self, dataset: PdosDataset, params: PdosParams) -> PlotTable:
         return table_mod.pdos_table(dataset, params)
+
+    def method(self, dataset: PdosDataset, params: PdosParams) -> tuple[MethodBlock, ...]:
+        return pdos_method(dataset, params)
+
+    def formula(self, dataset: PdosDataset) -> str | None:
+        return dataset.compound.formula if dataset.compound is not None else None
 
     def format_coordinates(
         self, x: float, y: float, axes_index: int, dataset: PdosDataset, params: PdosParams

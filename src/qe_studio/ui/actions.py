@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from operator import attrgetter
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import QMainWindow
@@ -46,6 +46,9 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ),
     ActionSpec("project.create", MENU_FILE, _("Criar projeto…"), "project.open_new"),
     ActionSpec("tabs.close", MENU_FILE, _("Fechar aba"), "workspace.close_current", "Ctrl+W"),
+    ActionSpec(  # the tab menu's "Fechar outras", of the current tab (spec 129 R7)
+        "tabs.close_others", MENU_FILE, _("Fechar as outras abas"), "workspace.close_other_tabs"
+    ),
     ActionSpec("app.quit", MENU_FILE, _("Sair"), "close", "Ctrl+Q", separator_before=True),
     ActionSpec("nav.back", MENU_NAVIGATE, _("Voltar"), "navigation.back", "Alt+Left"),
     ActionSpec("nav.forward", MENU_NAVIGATE, _("Avançar"), "navigation.forward", "Alt+Right"),
@@ -60,6 +63,8 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ActionSpec(
         "focus.grid", MENU_NAVIGATE, _("Ir para a grade"), "focus_areas.focus_grid", "Ctrl+2"
     ),
+    # the "Gráficos" tab of the files column, with the selected folder's container (spec 135 R6)
+    ActionSpec("view.plots", MENU_NAVIGATE, _("Ir para os gráficos"), "gallery.show_folder"),
     ActionSpec(
         "focus.workspace",
         MENU_NAVIGATE,
@@ -86,18 +91,48 @@ ACTIONS: tuple[ActionSpec, ...] = (
     ),
     ActionSpec("sync.test", MENU_CLUSTER, _("Testar conexão"), "sync.check_connection"),
     ActionSpec(  # the cluster mode (spec 65), also the sidebar's "Cluster"
-        "remote.toggle",
-        MENU_CLUSTER,
-        _("Ver arquivos do cluster"),
-        "remote.toggle",
-        separator_before=True,
+        "remote.toggle", MENU_CLUSTER, _("Modo cluster"), "remote.toggle", separator_before=True
     ),
+    # the popup of the queue indicator; disabled, with the reason, without a cluster (spec 129 R7)
+    ActionSpec("jobs.show", MENU_CLUSTER, _("Fila do cluster"), "jobs.show_queue"),
     # the "Histórico" page of the left panel, also the sidebar's "Histórico" (spec 119)
     ActionSpec("history.show", MENU_CLUSTER, _("Histórico de execuções"), "run_history.show_panel"),
     ActionSpec("plot.generate", MENU_PLOTS, _("Gerar gráfico"), "generate_plot", "Ctrl+G"),
-    ActionSpec("plot.export", MENU_PLOTS, _("Exportar gráfico"), "export_plot", "Ctrl+E"),
+    ActionSpec("plot.export", MENU_PLOTS, _("Exportar figura"), "export_plot", "Ctrl+E"),
+    ActionSpec(  # of a tab with several figures; disabled outside one (spec 134 R5)
+        "plot.export_all",
+        MENU_PLOTS,
+        _("Exportar todas do contêiner"),
+        "plot_workflow.figure_tabs.export_all",
+        "Ctrl+Shift+E",
+    ),
+    ActionSpec(
+        "plot.gallery",
+        MENU_PLOTS,
+        _("Ver gráficos da pasta"),
+        "gallery.show_folder",
+        "Ctrl+Shift+G",
+        separator_before=True,
+    ),
     ActionSpec("grids.open", MENU_PLOTS, _("Grids…"), "grids.open"),
     ActionSpec("calc.create", MENU_TOOLS, _("Criar cálculo…"), "calc_create.open"),
+    # of the pw.x input selected in the grid; disabled, with the reason, without one (spec 129 R7)
+    ActionSpec("view3d.open", MENU_TOOLS, _("Visualização 3D"), "structure3d.open_selected"),
+    # of the pw.x input selected, if any: each window also chooses its file (spec 144)
+    ActionSpec(
+        "convert.units", MENU_TOOLS, _("Converter unidades do input…"), "convert.open_units"
+    ),
+    ActionSpec("convert.ibrav", MENU_TOOLS, _("Converter ibrav = 0…"), "convert.open_ibrav"),
+    ActionSpec(  # of a CIF (spec 145)
+        "convert.cif", MENU_TOOLS, _("Converter CIF para input do pw.x…"), "convert.open_cif"
+    ),
+    ActionSpec(  # its figures and notes as LaTeX and PDF (spec 146)
+        "project.export",
+        MENU_TOOLS,
+        _("Exportar projeto…"),
+        "project_export.open",
+        separator_before=True,
+    ),
     ActionSpec(
         "view.theme",
         MENU_TOOLS,
@@ -110,6 +145,7 @@ ACTIONS: tuple[ActionSpec, ...] = (
         "config.open", MENU_TOOLS, _("Abrir config.yaml"), "open_config", separator_before=True
     ),
     ActionSpec("config.reload", MENU_TOOLS, _("Recarregar config.yaml"), "reload_config"),
+    ActionSpec("help.welcome", MENU_HELP, _("Primeiros passos"), "welcome.show"),
     ActionSpec("help.shortcuts", MENU_HELP, _("Atalhos de teclado"), "help.show_shortcuts", "F1"),
     ActionSpec(
         "help.palette", MENU_HELP, _("Paleta de comandos"), "command_palette.open", "Ctrl+K"
@@ -142,6 +178,17 @@ ACTIONS: tuple[ActionSpec, ...] = (
 def _log_action(action: QAction) -> None:
     """A click, a shortcut or the palette: ``QMenu.triggered`` comes before the action's slot."""
     log.info("action: %s", action.objectName())
+
+
+class BindsActions(Protocol):
+    def bind_actions(self, actions: dict[str, QAction]) -> None: ...
+
+
+def bind_actions(actions: dict[str, QAction], *controllers: BindsActions) -> None:
+    """Hand the built actions to the controllers that keep some of them up to date: their text
+    (the sync's scope), whether they are enabled and why not (spec 129 R7)."""
+    for controller in controllers:
+        controller.bind_actions(actions)
 
 
 def build_menus(window: QMainWindow) -> dict[str, QAction]:

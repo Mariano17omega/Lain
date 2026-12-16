@@ -14,6 +14,7 @@ the first species (``plot_wannier_pure.py:220-231``); here spglib's primitive ce
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -93,14 +94,50 @@ class BulkFacts:
                 )
                 raise ValueError(message.format(label=label))
         frac = np.asarray(crystal.frac, float) % 1.0
-        structure = Structure(
-            np.asarray(crystal.cell, float), frac, crystal.labels, tuple(masses), crystal.alat
-        )
-        try:
-            n_prim = len(primitive(structure, SYMPREC)[2])
-        except IbravConversionError as exc:
-            raise ValueError(str(exc)) from exc
-        return cls(np.asarray(crystal.cell, float), crystal.labels, masses, n_prim, frac)
+        cell = np.asarray(crystal.cell, float)
+        n_prim = _n_prim(cell, frac, crystal.labels, tuple(masses), crystal.alat)
+        return cls(cell, crystal.labels, masses, n_prim, frac)
+
+    @classmethod
+    def of_slab(
+        cls, cell: np.ndarray, labels: Sequence[str], positions: np.ndarray, bulk: BulkFacts
+    ) -> BulkFacts:
+        """A slab given without masses (the ``.win``; ``positions`` Cartesian, Å): the bulk's mass of
+        each element, the standard one of an element the bulk has not (an adsorbate). Raises
+        ``ValueError`` for a label that is no element, or from spglib."""
+        from ase.data import atomic_masses, atomic_numbers  # ASE loads on first use
+
+        cell = np.asarray(cell, float)
+        by_element = {element(label): mass for label, mass in bulk.masses.items()}
+        masses: dict[str, float] = {}
+        for label in dict.fromkeys(labels):
+            name = element(label)
+            mass = by_element.get(name)
+            if mass is None:
+                if name not in atomic_numbers:
+                    raise ValueError(
+                        _("A espécie {label} da camada não é um elemento").format(label=label)
+                    )
+                mass = float(atomic_masses[atomic_numbers[name]])
+            masses[label] = mass
+        frac = (np.asarray(positions, float) @ np.linalg.inv(cell)) % 1.0
+        alat = float(np.linalg.norm(cell[0]))
+        n_prim = _n_prim(cell, frac, tuple(labels), tuple(masses), alat)
+        return cls(cell, tuple(labels), masses, n_prim, frac)
+
+
+def _n_prim(
+    cell: np.ndarray,
+    frac: np.ndarray,
+    labels: tuple[str, ...],
+    species: tuple[str, ...],
+    alat: float,
+) -> int:
+    """The atoms of the primitive cell. Raises ``ValueError`` from spglib."""
+    try:
+        return len(primitive(Structure(cell, frac, labels, species, alat), SYMPREC)[2])
+    except IbravConversionError as exc:
+        raise ValueError(str(exc)) from exc
 
 
 def _masses(editor: InputEditor) -> dict[str, float]:

@@ -9,14 +9,14 @@ from __future__ import annotations
 import copy
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Generic
 
 import matplotlib
 from matplotlib.figure import Figure, FigureBase
 
-from ..calculations import DetectionResult
+from ..calculations import DetectionResult, figure_parent
 from ..calculations.base import AxesLimits, CalculationModule, D, P, SniffFn, Stores
 from ..calculations.params import RenderInfo
 from ..detection import FigureTarget, FolderTarget, ManualTarget, PairTarget
@@ -146,6 +146,14 @@ class PlotSession(Generic[D, P]):
         setattr(self.defaults, name, copy.deepcopy(getattr(self.params, name)))
         return True
 
+    def reload_stored(self, stores: Stores) -> None:
+        """What a user store keeps, read again: it was changed in another open plot of the same
+        data (another figure of the folder). Neither a ``.plot`` edit nor undone by "Restaurar
+        padrões"."""
+        for name, value in self.module.stored_params(self.dataset, stores).items():
+            setattr(self.params, name, value)
+            setattr(self.defaults, name, copy.deepcopy(value))
+
     def reset_view(self) -> None:
         """Axis limits back to their initial values (keeps colors and other edits)."""
         for name in self.module.view_fields:
@@ -167,8 +175,19 @@ Target = DetectionResult | ManualTarget | PairTarget | FolderTarget | FigureTarg
 
 
 def target_key(target: Target) -> str:
-    """Key of the plot ``target`` shows (the workspace tab, the ``.plot`` writes)."""
+    """Key of the plot ``target`` shows (its load, its ``.plot`` writes, its tab)."""
     return plot_key(target.plot_id, target.kind)
+
+
+def tab_key(plot: Target | PlotSession) -> str:
+    """Key of the workspace tab that shows ``plot``: the plot's own key, or, for one of the figures
+    of a calculation with several, the key of the one tab of its folder (spec 134 R2)."""
+    parent = figure_parent(plot.kind)
+    if parent is None:
+        return plot.key if isinstance(plot, PlotSession) else target_key(plot)
+    return plot_key(
+        plot.plot_id if not isinstance(plot, PlotSession) else str(plot.folder), parent.kind
+    )
 
 
 def load_plot(target: Target, sniff: SniffFn) -> tuple[DetectionResult, Any]:
@@ -179,6 +198,8 @@ def load_plot(target: Target, sniff: SniffFn) -> tuple[DetectionResult, Any]:
     built = isinstance(target, ManualTarget | PairTarget | FolderTarget | FigureTarget)
     result = target.build() if built else target
     dataset = result.module.load_cached(result, sniff)
+    # A copy: the result may be the detection service's, which other loads share.
+    result = replace(result, stamps=result.module.read_stamps(result, dataset))
     ms = (time.monotonic() - begun) * 1000
     log.info("plot: %s %s in %d ms", result.kind, result.folder, ms)
     return result, dataset

@@ -3,7 +3,7 @@
 ``PlotWorkflow`` only orchestrates: the decisions are ``core`` (``plot_choice``, ``load_plot``,
 ``build_session``; exports go through ``PlotExporter``); it opens the dialogs, runs the workers and
 updates the widgets it was given. It never knows the main window: what the window must do (show a
-panel, a status message) is a signal.
+panel, a message) is a signal.
 """
 
 from __future__ import annotations
@@ -17,15 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QMessageBox, QWidget
 
-from ...core.calculations import (
-    CLOSE_DROP_MIN_BYTES,
-    DetectionResult,
-    drop_cached,
-    module_for,
-    module_for_file,
-)
+from ...core.calculations import DetectionResult, module_for, module_for_file
 from ...core.calculations.base import LoadError, Stores
 from ...core.config import AppConfig
 from ...core.detection import (
@@ -38,7 +33,13 @@ from ...core.detection import (
     plot_choice,
     plottable_modules,
 )
-from ...core.plotting.session import PlotSession, build_session, load_plot, target_key
+from ...core.plotting.session import (
+    PlotSession,
+    build_session,
+    load_plot,
+    tab_key,
+    target_key,
+)
 from ...core.project.compounds import CompoundStore
 from ...core.project.folder_memory import FolderMemory
 from ...core.project.grid_store import GridStore
@@ -51,14 +52,16 @@ from ..shell.busy import BusyTracker
 from ..theme.manager import ThemeManager
 from ..widgets.plot.plot_params import ParamsPanel
 from ..widgets.plot.plot_view import PlotView
-from ..widgets.shell.bars import StatusBar
+from ..widgets.shell.busy_toast import BusyToast
 from ..widgets.shell.workspace import Workspace
 from ..widgets.viewer.text_viewer import TextViewer
 from .figure_set import FigureSetController
+from .figure_tabs import FigureTabs
 from .generate_plot import GeneratePlot
 from .plot_button import PlotButton
 from .plot_export import EXPORT_WAIT_MS, PlotExporter
 from .plot_settings import PlotSettingsStore
+from .plot_tabs import PlotTabs
 
 log = logging.getLogger(__name__)
 RENDER_DEBOUNCE_MS = 120
@@ -69,13 +72,16 @@ class _Loading:
     """A plot being loaded: its data first (load pool), then its ``.plot`` (settings queue)."""
 
     auto_export: bool
+    tab: str  # the key of the tab that will show it
     preview: bool = False  # of one output file ("Plotar", "Plotar SCF"), not of its folder
     result: DetectionResult | None = None
     dataset: Any = None
 
 
 class PlotWorkflow(QObject):
-    plot_ready = pyqtSignal(object)  # PlotSession, its tab shown
+    plot_ready = pyqtSignal(object)  # PlotSession, in its tab
+    figure_drawn = pyqtSignal(object)  # PlotSession whose tab drew it again (tuning, pan, ‹ ›)
+    plot_dropped = pyqtSignal(str)  # key of a load that failed or was cancelled: no plot comes
     plot_failed = pyqtSignal(str)
     export_finished = pyqtSignal(object)  # list[Path] written into plots/
     message = pyqtSignal(str, str, int)  # text, level, timeout (ms; 0 = stays)
@@ -91,7 +97,7 @@ class PlotWorkflow(QObject):
         params: ParamsPanel,
         memory: FolderMemory,
         settings: PlotSettingsStore,
-        status: StatusBar,
+        busy_toast: BusyToast,
         theme: ThemeManager,
         config: Callable[[], AppConfig],
         dialog_parent: QWidget,
@@ -101,23 +107,21 @@ class PlotWorkflow(QObject):
     ):
         super().__init__(parent)
         self.service, self.workspace, self.params = service, workspace, params
-        self.memory, self.settings, self.status, self.theme = memory, settings, status, theme
+        self.memory, self.settings, self.theme = memory, settings, theme
         # Kept per user, not per folder: atoms per compound, the saved grids and their settings.
-        self.stores = Stores(compounds or CompoundStore(), grids or GridStore())
+        self.stores = Stores(compounds or CompoundStore(), grids or GridStore(), memory)
         self._config = config
         self._dialog_parent = dialog_parent
         self._detecting: dict[str, bool] = {}  # folder → auto_export, waiting for detection
         self._loading: dict[str, _Loading] = {}  # by plot key
-        self._previews: set[str] = set()  # keys of the open tabs that ``plot_file`` showed
         self._loads = TaskGroup()  # by plot key, in the global pool
         self.button = PlotButton(self, config)  # the activity bar's "Plot"
         self.generator = GeneratePlot(self)  # the panel's "Gerar Plot" and Ctrl+G
         self.figure_set = FigureSetController(self, dialog_parent, config)  # a Wannier90 run's
-        self._replacing: str | None = None  # key of the tab a new session is about to replace
         self._plot_file_source: tuple[Path, str] | None = None  # what the "Plotar …" button plots
         # Busy indicator (spec 15 R2): counted by name, so a task that never ends cannot leave a
-        # global cursor behind; detections, loads and exports all show in the footer.
-        self.busy = BusyTracker(status)
+        # global cursor behind; detections, loads and exports all show in the busy toast.
+        self.busy = BusyTracker(busy_toast)
         self.exporter = PlotExporter(
             self.busy, dialog_parent, self, root=lambda: self._config().paths.local_root
         )
@@ -127,39 +131,26 @@ class PlotWorkflow(QObject):
         self._render_timer.setSingleShot(True)
         self._render_timer.setInterval(RENDER_DEBOUNCE_MS)
         self._render_timer.timeout.connect(self._render_current)
+        self.tabs = PlotTabs(self)  # which tab shows which session
+        self.figure_tabs = FigureTabs(self)  # the one tab of a calculation's figures (spec 134)
 
         service.detected.connect(self._on_detected)
-        workspace.current_changed.connect(self._on_tab_changed)
-        workspace.tab_closing.connect(self._on_tab_closing)
         params.changed.connect(self._on_param_changed)
         params.remap_requested.connect(self.remap)
         params.restore_requested.connect(self.restore_defaults)
+        params.export_requested.connect(self.export)
         params.sources_requested.connect(self.figure_set.edit_sources)
         settings.warning.connect(self._on_settings_warning)
 
     # -- queries --------------------------------------------------------------------------------
     def current_plot(self) -> PlotView | None:
-        widget = self.workspace.current()
-        return widget if isinstance(widget, PlotView) else None
+        return self.tabs.current()
 
     def plot_of(self, folder: Path) -> PlotView | None:
-        """The open plot of ``folder``: the current tab first. A figure of several folders (bands
-        + DOS) is not the plot of its first one, nor is the preview of one of its outputs
-        (``plot_file``: the SCF of a bands folder)."""
+        return self.tabs.plot_of(folder)
 
-        def shows(view: PlotView) -> bool:
-            session = view.session
-            return (
-                session.folder == folder
-                and not session.composite
-                and session.key not in self._previews
-            )
-
-        view = self.current_plot()
-        if view is not None and shows(view):
-            return view
-        views = (w for _key, w in self.workspace.items() if isinstance(w, PlotView))
-        return next((w for w in views if shows(w)), None)
+    def bind_actions(self, actions: dict[str, QAction]) -> None:
+        self.figure_tabs.bind_actions(actions)
 
     # -- entry points ---------------------------------------------------------------------------
     def generate(self, folder: Path, auto_export: bool = True) -> None:
@@ -295,11 +286,11 @@ class PlotWorkflow(QObject):
             preview = preview and previous.preview
             self.settings.cancel_read(key)  # the load task itself is cancelled by ``submit``
         self.settings.flush(key)  # queued before the read of this plot's .plot
-        self._loading[key] = _Loading(auto_export, preview)
+        self._loading[key] = _Loading(auto_export, tab_key(target), preview)
         if previous is None:  # busy once per plot, until the newest request ends
             loading_text = _("Carregando {name}…").format(name=target.module.display_name.lower())
             self.busy.begin(f"load:{key}", loading_text)
-            self.workspace.set_busy(key, True)  # an open tab of this plot, until it is replaced
+            self.workspace.set_busy(tab_key(target), True)  # its open tab, until it is shown
         sniff = self.service.sniff_cache.sniff
         self._loads.submit(
             key, load_plot, target, sniff, on_done=self._on_data, on_error=self._on_load_failed
@@ -320,11 +311,12 @@ class PlotWorkflow(QObject):
         if loading is not None and loading.result is not None:
             self.show_loaded(loading.result, loading.dataset, stored, loading.auto_export)
             if loading.preview:  # after the tab it replaced was closed (which drops the mark)
-                self._previews.add(key)
+                self.tabs.previews.add(key)
 
     def _on_load_failed(self, key: str, error: Exception) -> None:
         if self._finish_load(key) is None:
             return
+        self.plot_dropped.emit(key)
         if isinstance(error, LoadError):
             text = str(error)
         else:  # parsing errors must reach the user, not kill the worker
@@ -336,8 +328,18 @@ class PlotWorkflow(QObject):
 
     def _finish_load(self, key: str) -> _Loading | None:
         self.busy.end(f"load:{key}")
-        self.workspace.set_busy(key, False)
-        return self._loading.pop(key, None)
+        loading = self._loading.pop(key, None)
+        if loading is not None:  # a tab of several figures spins until its last one ends
+            others = any(other.tab == loading.tab for other in self._loading.values())
+            self.workspace.set_busy(loading.tab, others)
+        return loading
+
+    def drop_load(self, key: str) -> None:
+        """The plot ``key`` is not wanted any more (its tab is closing): both stages of its load."""
+        self._loads.cancel(key)
+        self.settings.cancel_read(key)  # stage 2: a late read must not pop a newer load
+        if self._finish_load(key) is not None:
+            self.plot_dropped.emit(key)
 
     def show_loaded(
         self,
@@ -346,9 +348,8 @@ class PlotWorkflow(QObject):
         stored: tuple[dict[str, Any] | None, list[str]],
         auto_export: bool = False,
     ) -> PlotSession:
-        """The plot tab of a loaded result (replacing an open one of the same plot)."""
-        existing = self.workspace.widget_for(target_key(result))
-        open_session = existing.session if isinstance(existing, PlotView) else None
+        """The plot of a loaded result in its tab (replacing an open one of the same plot)."""
+        open_session = self.tabs.open_session(result)
         session, warnings = build_session(
             result, dataset, self._config(), stored, self.memory, open_session, self.stores
         )
@@ -357,74 +358,23 @@ class PlotWorkflow(QObject):
     def show_session(
         self, session: PlotSession, warnings: list[str] | None = None, auto_export: bool = False
     ) -> PlotSession:
-        """The tab of ``session`` (a loaded plot, a grid), replacing an open one with its key."""
-        warnings = list(warnings or []) + self.stores.pop_warnings()
-        if self.workspace.widget_for(session.key) is not None:
-            self._replacing = session.key  # the new tab shows this dataset: it stays cached
-            try:
-                self.workspace.close_key(session.key)
-            finally:
-                self._replacing = None
-        view = PlotView(self.theme, session)
-        view.rendered.connect(self._on_rendered)
-        view.drawing_changed.connect(self._on_drawing)
-        view.limits_changed.connect(self._on_limits_changed)
-        view.export_requested.connect(self.export)
-        self.workspace.add(
-            session.key, view, session.title, ("bubble_chart", "accent"), str(session.plot_target)
-        )
-        if view.drawing:  # started in the constructor, before anything was connected
-            self._on_drawing(session.key, True)
-        self.panel_requested.emit("workspace")  # workspace.add made the tab current: bound
-        self.panel_requested.emit("params")
-        shown = f"{session.module.display_name}: {session.plot_target.name}"
-        self.message.emit(shown, "info", 4000)
-        if warnings:
-            self.message.emit(warnings[0], "warning", 8000)
-        if auto_export:
-            self.export()
-        self.plot_ready.emit(session)
-        return session
+        return self.tabs.show(session, warnings, auto_export)
 
     # -- open plots ---------------------------------------------------------------------------------
-    def _on_tab_changed(self, widget) -> None:
-        if isinstance(widget, PlotView):
-            self.params.bind(widget.session)
-        elif widget is None:
-            self.params.bind(None)
-        self.update_readout()
-        self.update_plot_file_button()
-
-    def _on_tab_closing(self, widget) -> None:
-        if isinstance(widget, PlotView):
-            key = widget.session.key
-            widget.cancel_load()  # a figure still being drawn
-            self.busy.end(f"draw:{key}")
-            self.settings.flush(key)
-            self.params.discard(key)
-            self._previews.discard(key)
-            # Closing the tab ends a load of it still pending (a regenerate): nothing opens later.
-            self._loads.cancel(key)
-            self.settings.cancel_read(key)  # stage 2: a late read must not pop a newer load
-            self._finish_load(key)
-            if key != self._replacing:  # big datasets go with their tab (spec 27-4 R2.4)
-                for path in widget.session.paths:
-                    drop_cached(path, min_bytes=CLOSE_DROP_MIN_BYTES)
-
     def _on_param_changed(self, name: str) -> None:
         self._render_timer.start()
         self.stores.set_root(self._config().paths.local_root)
         session = self.params.session
         # What a user store keeps (the atoms of a compound) is saved there, not in the .plot.
-        if session is not None and not session.persist(name, self.stores):
+        if session is None:
+            return
+        if not session.persist(name, self.stores):
             self.settings.mark(session)
-
-    def _on_limits_changed(self) -> None:
-        # Pan/zoom or Reset in the plot toolbar (always the visible, current plot).
-        self.params.refresh_values()
-        view = self.current_plot()
-        if view is not None:
-            self.settings.mark(view.session)
+            return
+        view = self.tabs.view_of(session)  # the tab's other figures read what was saved
+        for other in view.sessions if view is not None else ():
+            if other is not session:
+                other.reload_stored(self.stores)
 
     def restore_defaults(self) -> None:
         session = self.params.session
@@ -441,42 +391,14 @@ class PlotWorkflow(QObject):
         session.params = copy.deepcopy(session.defaults)
         self.settings.delete(session)
         self.params.bind(session)
-        view = self.workspace.widget_for(session.key)
-        if isinstance(view, PlotView):
+        view = self.tabs.view_of(session)
+        if view is not None and view.session is session:
             view.render()
 
     def _render_current(self) -> None:
         view = self.current_plot()
         if view is not None:
             view.render()
-
-    def _on_drawing(self, key: str, drawing: bool) -> None:
-        """A worker draws (or has drawn) the figure of the plot ``key``: footer and tab spinner."""
-        if drawing:
-            self.busy.begin(f"draw:{key}", _("Desenhando…"))
-        else:
-            self.busy.end(f"draw:{key}")
-        self.workspace.set_busy(key, drawing)
-
-    def _on_rendered(self, _info) -> None:
-        # Any open plot re-renders on a theme change: show what the current one says.
-        self.update_readout()
-        view = self.current_plot()
-        if view is not None and view.session is self.params.session and view.session.info:
-            self.params.update_readout()
-
-    def update_readout(self) -> None:
-        """Footer summary of the plot on screen, empty when none is (spec 1 R6)."""
-        view = None if self.workspace.isHidden() else self.current_plot()
-        info = view.session.info if view is not None else None
-        if view is None or info is None:
-            self.status.set_readout("")
-            return
-        params = view.session.params
-        dpi = params.export_dpi
-        px = f"{round(params.figure_width * dpi)}×{round(params.figure_height * dpi)} px"
-        name = view.session.plot_target.name
-        self.status.set_readout(f"{name} · {info.summary} · {px} ({dpi} DPI)")
 
     def update_plot_file_button(self) -> None:
         """The "Plotar …" button while the current tab is an output one module can plot alone;

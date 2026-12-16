@@ -2,8 +2,8 @@
 
 ``mirror_of`` and ``relative_folder`` are path arithmetic over ``paths.remote_root`` and
 ``paths.local_root``, as the config gives them (``~`` left as typed, like ``RemoteBrowser``);
-``local_target`` walks up to the nearest folder that still exists, so it touches the disk: workers
-only.
+``local_target`` walks up to the nearest folder that still exists and ``failure_log`` looks for the
+local copy of the file that judged a failure (spec 137 R3), so they touch the disk: workers only.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 
 from ....i18n import _
 from ...config import AppConfig
+from .store import FAILED, Run
 
 
 def _relative(config: AppConfig, remote_dir: str) -> PurePosixPath | None:
@@ -54,3 +55,16 @@ def local_target(config: AppConfig, remote_dir: str, top: Path | None = None) ->
     while folder != stop and folder.is_relative_to(stop) and not folder.is_dir():
         folder = folder.parent
     return folder if folder.is_relative_to(stop) else stop
+
+
+def failure_log(config: AppConfig, run: Run) -> Path | None:
+    """The local copy of the file that judged ``run`` a failure (its ``evaluated_log``, in the mirror
+    of its folder), when it exists; None for any other run, or with no copy. Blocking."""
+    name = run.evaluated_log
+    if run.status != FAILED or not name or PurePosixPath(name).name != name or name == "..":
+        return None
+    mirror = mirror_of(config, run.remote_dir)
+    if mirror is None:
+        return None
+    path = mirror / name
+    return path if path.is_file() else None

@@ -25,7 +25,7 @@ from ...core.project.nav_store import NavigationStore
 from ...i18n import _
 from ..widgets.files.explorer import ExplorerPanel
 from ..widgets.files.nav_sections import NavEntry, NavSection
-from ..widgets.shell.bars import TopBar
+from ..widgets.shell.top_bar import TopBar
 
 log = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ SAVE_DELAY_MS = 500  # recents change on every visit: written after a pause
 
 
 class NavigationController(QObject):
-    message = pyqtSignal(str, str, int)  # footer text, level, timeout (ms)
+    message = pyqtSignal(str, str, int)  # a notice (spec 130): text, level, timeout (ms)
 
     def __init__(
         self,

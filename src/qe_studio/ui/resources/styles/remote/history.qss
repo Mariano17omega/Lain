@@ -1,32 +1,34 @@
-/* The "Histórico" page of the left panel (spec 119): the runs Lain submitted. The state's colour is
-   set per row by HistoryPanel (job_queued_fg, job_running_fg, success, error, text_muted). */
+/* The "Histórico" page of the left panel (spec 119, spec 137): the chips of the states over the runs
+   Lain submitted. The rows are painted by history_rows.HistoryRowDelegate (badge_*, text_meta, error). */
 #historyPanel {
     background: ${panel};
+}
+#historyFilters {
+    background: ${panel};
+    border-bottom: 1px solid ${border};
+}
+QToolButton[variant="historyChip"] {
+    background: transparent;
+    color: ${text_muted};
+    border: 1px solid ${border};
+    border-radius: 11px;
+    padding: 0 8px;
+    min-height: ${chip_h};
+    max-height: ${chip_h};
+    font-size: 11px;
+}
+QToolButton[variant="historyChip"]:hover {
+    color: ${text};
+    border-color: ${border_strong};
+}
+QToolButton[variant="historyChip"]:checked {
+    color: ${accent_text};
+    border-color: ${accent_border};
+    background: ${accent_soft};
 }
 #historyList {
     background: ${panel};
     color: ${text};
     border: none;
     outline: none;
-    font-size: 12px;
-}
-#historyList QHeaderView::section {
-    background: ${panel};
-    color: ${text_muted};
-    border: none;
-    border-bottom: 1px solid ${border};
-    padding: 4px 6px;
-    font-family: "Inter";
-    font-size: 11px;
-}
-#historyList::item {
-    height: ${row_h};
-    border: none;
-    padding: 0 2px;
-}
-#historyList::item:hover {
-    background: ${hover};
-}
-#historyList::item:selected {
-    background: ${accent_soft};
 }

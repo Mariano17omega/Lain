@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.2.0\n"
+"Project-Id-Version: Lain: QE Studio 1.3.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-12-02 03:58-0400\n"
-"PO-Revision-Date: 2026-12-02 03:58-0400\n"
+"POT-Creation-Date: 2026-12-16 11:58-0400\n"
+"PO-Revision-Date: 2026-12-16 11:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -18,22 +18,23 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ui/dialogs/grid_cells.py
+#: ui/dialogs/grid_dialog.py
 msgid " (pasta não encontrada)"
 msgstr " (folder not found)"
 
-#: ui/widgets/plot/params_body.py
+#: ui/widgets/plot/files_section.py
 #, python-brace-format
 msgid "(detectado por {method})"
 msgstr "(detected by {method})"
 
-#: ui/dialogs/calc_create/dialog.py
-msgid "1 · Configuração"
-msgstr "1 · Setup"
+#: ui/dialogs/convert/units.py
+msgid "A célula vem do ibrav e do celldm: não há CELL_PARAMETERS para converter."
+msgstr "The cell comes from ibrav and celldm: there is no CELL_PARAMETERS to convert."
 
-#: ui/dialogs/calc_create/dialog.py
-msgid "2 · Arquivos"
-msgstr "2 · Files"
+#: ui/dialogs/grid_dialog.py
+#, python-brace-format
+msgid "A grade “{name}” tem mudanças não salvas. Descartá-las?"
+msgstr "The grid “{name}” has unsaved changes. Discard them?"
 
 #: ui/shell/restart_notice.py
 msgid "A pasta de dados muda ao reiniciar o Lain."
@@ -53,6 +54,11 @@ msgstr ""
 "The folder has {name}: pw.x will stop at its first check. Delete the file on the cluster before "
 "submitting."
 
+#: ui/dialogs/project_export/replace.py
+#, python-brace-format
+msgid "A pasta {name}/ já existe em {folder}"
+msgstr "The folder {name}/ already exists in {folder}"
+
 #: ui/dialogs/atoms.py
 msgid "A seleção vale para todo gráfico deste composto (mesma sequência de espécies), em qualquer pasta."
 msgstr "The selection applies to every plot of this compound (same sequence of species), in any folder."
@@ -61,9 +67,17 @@ msgstr "The selection applies to every plot of this compound (same sequence of s
 msgid "Aba"
 msgstr "Tab"
 
+#: ui/widgets/plot/grid_picker.py
+msgid "Abertas"
+msgstr "Open"
+
 #: ui/dialogs/open_with.py
 msgid "Abrir"
 msgstr "Open"
+
+#: ui/dialogs/project_export/dialog.py
+msgid "Abrir PDF"
+msgstr "Open PDF"
 
 #: ui/dialogs/open_many.py
 msgid "Abrir arquivos"
@@ -77,9 +91,21 @@ msgstr "Open config"
 msgid "Abrir config.yaml"
 msgstr "Open config.yaml"
 
+#: ui/widgets/plot/gallery_card.py
+msgid "Abrir grupo"
+msgstr "Open group"
+
 #: ui/actions.py
 msgid "Abrir log"
 msgstr "Open log"
+
+#: ui/widgets/plot/gallery_card.py
+msgid "Abrir no workspace"
+msgstr "Open in the workspace"
+
+#: ui/dialogs/project_export/dialog.py
+msgid "Abrir pasta"
+msgstr "Open folder"
 
 #: ui/actions.py
 msgid "Abrir pasta de dados"
@@ -99,17 +125,10 @@ msgstr "Open {name} with"
 msgid "Abrir {n} arquivos?"
 msgstr "Open {n} files?"
 
-#: ui/dialogs/grid_dialog.py
-msgid "Abrir…"
-msgstr "Open…"
-
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "Adicionar"
-msgstr "Add"
-
-#: ui/dialogs/grid_dialog.py
-msgid "Adicionar célula"
-msgstr "Add cell"
+#: ui/widgets/plot/value_list.py
+#, python-brace-format
+msgid "Acrescentar: {name}"
+msgstr "Add: {name}"
 
 #: ui/dialogs/calc_create/scf_list.py
 msgid "Adicionar…"
@@ -125,12 +144,20 @@ msgid "Ajuda"
 msgstr "Help"
 
 #: ui/dialogs/calc_create/kpath_editor.py
-msgid "Ajusta a coluna Pontos ao comprimento de cada segmento (pontos por Å⁻¹)"
-msgstr "Fits the Points column to the length of each segment (points per Å⁻¹)"
+msgid "Ajusta o número de pontos ao comprimento de cada segmento (pontos por Å⁻¹)"
+msgstr "Fits the number of points to the length of each segment (points per Å⁻¹)"
 
 #: ui/widgets/plot/plot_params.py
 msgid "Ajuste do gráfico"
 msgstr "Plot settings"
+
+#: ui/widgets/shell/bars.py
+msgid "Ajustes"
+msgstr "Settings"
+
+#: ui/widgets/shell/bars.py
+msgid "Ajustes do gráfico aberto (Ctrl+4)"
+msgstr "Settings of the open plot (Ctrl+4)"
 
 #: ui/actions.py
 msgid "Alternar tema"
@@ -143,6 +170,10 @@ msgstr "Toggle theme (Ctrl+T)"
 #: ui/dialogs/calc_create/tabs_page.py
 msgid "Anotações sobre este cálculo (opcional)"
 msgstr "Notes about this calculation (optional)"
+
+#: ui/widgets/plot/figure_nav.py
+msgid "Anterior (←)"
+msgstr "Previous (←)"
 
 #: ui/dialogs/run_details.py
 #, python-brace-format
@@ -157,6 +188,14 @@ msgstr ""
 msgid "Apagar no cluster"
 msgstr "Delete on the cluster"
 
+#: ui/dialogs/convert/cif.py
+msgid "Arquivo CIF"
+msgstr "CIF file"
+
+#: ui/dialogs/convert/cif.py
+msgid "Arquivos CIF (*.cif *.CIF);;Todos os arquivos (*)"
+msgstr "CIF files (*.cif *.CIF);;All files (*)"
+
 #: ui/dialogs/overwrite.py
 msgid "Arquivos com este nome já existem em plots/"
 msgstr "Files with this name already exist in plots/"
@@ -168,6 +207,10 @@ msgstr "Files already exist"
 #: ui/dialogs/shortcuts.py
 msgid "Atalho"
 msgstr "Shortcut"
+
+#: ui/dialogs/welcome.py
+msgid "Atalhos"
+msgstr "Shortcuts"
 
 #: ui/actions.py ui/dialogs/shortcuts.py
 msgid "Atalhos de teclado"
@@ -185,7 +228,7 @@ msgstr "Advanced"
 msgid "Avançar"
 msgstr "Forward"
 
-#: ui/widgets/shell/bars.py
+#: ui/widgets/shell/top_bar.py
 msgid "Avançar (Alt+→)"
 msgstr "Forward (Alt+→)"
 
@@ -193,7 +236,11 @@ msgstr "Forward (Alt+→)"
 msgid "Ação"
 msgstr "Action"
 
-#: ui/shell/first_run.py
+#: ui/widgets/shell/empty_workspace.py
+msgid "Ações, pastas, abas e gráficos"
+msgstr "Actions, folders, tabs and plots"
+
+#: ui/dialogs/welcome.py ui/shell/first_run.py
 msgid "Bem-vindo ao Lain"
 msgstr "Welcome to Lain"
 
@@ -205,21 +252,6 @@ msgstr "Middle button"
 msgid "Buscar ação, atalho ou lugar…"
 msgstr "Search action, shortcut or place…"
 
-#: ui/dialogs/grid_dialog.py
-msgid ""
-"Cada célula mostra um gráfico aberto, com os ajustes que ele tem agora. A grade é salva por nome "
-"e pode ser gerada de novo depois."
-msgstr ""
-"Each cell shows an open plot, with the settings it has now. The grid is saved by name and can be "
-"generated again later."
-
-#: ui/dialogs/atoms.py ui/dialogs/calc_create/dialog.py ui/dialogs/choose_figures.py
-#: ui/dialogs/cluster_action.py ui/dialogs/mapping.py ui/dialogs/new_project.py ui/dialogs/open_with.py
-#: ui/dialogs/overwrite.py ui/dialogs/rename.py ui/dialogs/run_details.py ui/dialogs/sync_dialog.py
-#: ui/dialogs/wannier_sources.py
-msgid "Cancelar"
-msgstr "Cancel"
-
 #: ui/dialogs/cluster_action.py
 msgid "Cancelar esta simulação?"
 msgstr "Cancel this simulation?"
@@ -227,10 +259,6 @@ msgstr "Cancel this simulation?"
 #: ui/dialogs/cluster_action.py
 msgid "Cancelar simulação"
 msgstr "Cancel simulation"
-
-#: ui/dialogs/sync_dialog.py
-msgid "Cancelar sincronização"
-msgstr "Cancel sync"
 
 #: ui/plot/grid_loader.py
 msgid "Carregando grid…"
@@ -245,6 +273,14 @@ msgstr "Loading the data…"
 msgid "Carregando {name}…"
 msgstr "Loading {name}…"
 
+#: ui/actions.py ui/widgets/shell/bars.py
+msgid "Cluster"
+msgstr "Cluster"
+
+#: ui/shell/welcome_controller.py
+msgid "Cluster (opcional)"
+msgstr "Cluster (optional)"
+
 #: ui/widgets/shell/bars.py
 msgid "Cluster acessível"
 msgstr "Cluster reachable"
@@ -257,13 +293,9 @@ msgstr "Cluster unreachable"
 msgid "Cluster não configurado (config.yaml)"
 msgstr "Cluster not configured (config.yaml)"
 
-#: ui/dialogs/sync_dialog.py
+#: ui/dialogs/sync_conflict.py
 msgid "Cluster:"
 msgstr "Cluster:"
-
-#: ui/dialogs/grid_cells.py
-msgid "Coluna"
-msgstr "Column"
 
 #: ui/dialogs/grid_dialog.py
 msgid "Colunas"
@@ -285,6 +317,14 @@ msgstr "Command, e.g.: gedit or /opt/app/bin/app --flag"
 msgid "Comandos que vão rodar no cluster:"
 msgstr "Commands that will run on the cluster:"
 
+#: ui/dialogs/grid_dialog.py
+msgid "Combine figuras numa só, como num artigo"
+msgstr "Combine figures into one, as in a paper"
+
+#: ui/dialogs/welcome.py
+msgid "Começar"
+msgstr "Get started"
+
 #: ui/widgets/shell/workspace.py
 msgid "Comparar inputs"
 msgstr "Compare inputs"
@@ -301,6 +341,10 @@ msgstr "Checking…"
 msgid "Config"
 msgstr "Config"
 
+#: ui/dialogs/calc_create/dialog.py
+msgid "Configuração"
+msgstr "Setup"
+
 #: ui/shell/help_controller.py
 msgid "Configurações da interface"
 msgstr "Interface settings"
@@ -308,10 +352,6 @@ msgstr "Interface settings"
 #: ui/shell/help_controller.py
 msgid "Configurações do projeto"
 msgstr "Project settings"
-
-#: ui/dialogs/sync_dialog.py
-msgid "Conflito de sincronização"
-msgstr "Sync conflict"
 
 #: ui/dialogs/run_details.py
 msgid "Conta"
@@ -321,6 +361,38 @@ msgstr "Account"
 msgid "Continuar"
 msgstr "Continue"
 
+#: ui/dialogs/convert/base.py
+msgid "Convertendo…"
+msgstr "Converting…"
+
+#: ui/dialogs/convert/cif.py
+msgid "Converter CIF para input do pw.x"
+msgstr "Convert CIF to a pw.x input"
+
+#: ui/actions.py
+msgid "Converter CIF para input do pw.x…"
+msgstr "Convert CIF to a pw.x input…"
+
+#: ui/dialogs/convert/ibrav.py
+msgid "Converter ibrav = 0"
+msgstr "Convert ibrav = 0"
+
+#: ui/actions.py
+msgid "Converter ibrav = 0…"
+msgstr "Convert ibrav = 0…"
+
+#: ui/dialogs/convert/units.py
+msgid "Converter unidades do input"
+msgstr "Convert the input's units"
+
+#: ui/actions.py
+msgid "Converter unidades do input…"
+msgstr "Convert the input's units…"
+
+#: ui/dialogs/sync_dialog.py
+msgid "Copiando…"
+msgstr "Copying…"
+
 #: ui/dialogs/about.py
 msgid "Copiar informações"
 msgstr "Copy information"
@@ -329,6 +401,11 @@ msgstr "Copy information"
 #, python-brace-format
 msgid "Cor: {color}"
 msgstr "Color: {color}"
+
+#: ui/dialogs/convert/base.py
+#, python-brace-format
+msgid "Cria {name}"
+msgstr "Creates {name}"
 
 #: ui/tools/calc_create_controller.py
 #, python-brace-format
@@ -381,14 +458,44 @@ msgstr ""
 "\n"
 "{path}"
 
+#: ui/dialogs/project_export/replace.py
+#, python-brace-format
+msgid "Criar {name}"
+msgstr "Create {name}"
+
+#: ui/dialogs/convert/units.py
+msgid "Célula em"
+msgstr "Cell in"
+
+#: ui/dialogs/convert/cif.py
+msgid "Célula primitiva"
+msgstr "Primitive cell"
+
 #: ui/dialogs/grid_dialog.py
 #, python-brace-format
-msgid "Célula {n}"
-msgstr "Cell {n}"
+msgid "Célula selecionada: {row},{col} · clique numa figura à direita para colocá-la."
+msgstr "Selected cell: {row},{col} · click a figure on the right to place it."
+
+#: ui/widgets/plot/grid_board.py
+#, python-brace-format
+msgid "Célula {row},{col}"
+msgstr "Cell {row},{col}"
+
+#: ui/widgets/shell/empty_workspace.py
+msgid "Da pasta selecionada"
+msgstr "Of the selected folder"
 
 #: ui/shell/help_controller.py
 msgid "Dados"
 msgstr "Data"
+
+#: ui/dialogs/project_export/pages.py
+msgid "De onde vêm os dados, as contas feitas e as equações, com as referências"
+msgstr "Where the data come from, the steps and the equations, with the references"
+
+#: ui/shell/welcome_controller.py
+msgid "Defina host e usuário no config.yaml para sincronizar e acompanhar a fila."
+msgstr "Set the host and user in config.yaml to sync and follow the queue."
 
 #: ui/tools/calc_create_controller.py
 msgid "Defina paths.local_root para criar cálculos"
@@ -402,17 +509,21 @@ msgstr "After editing, use Tools ▸ Reload config.yaml"
 msgid "Descarta a edição e volta ao texto que os campos geram"
 msgstr "Discards the edit and goes back to the text the fields generate"
 
+#: ui/dialogs/grid_dialog.py
+msgid "Descartar"
+msgstr "Discard"
+
 #: ui/dialogs/calc_create/dialog.py
 msgid "Descartar o que foi preenchido?"
 msgstr "Discard what was filled in?"
 
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "Descer"
-msgstr "Move down"
-
-#: ui/plot/plot_workflow.py
+#: ui/plot/plot_tabs.py
 msgid "Desenhando…"
 msgstr "Drawing…"
+
+#: ui/dialogs/project_export/pages.py
+msgid "Desmarcar todas"
+msgstr "Uncheck all"
 
 #: ui/widgets/plot/atom_table.py
 msgid "Desmarcar todos"
@@ -439,8 +550,12 @@ msgstr ""
 "With a bands folder and a PDOS folder selected in the grid: Bands with DOS."
 
 #: ui/widgets/shell/command_palette.py
-msgid "Digite um comando…   > ações   / pastas   @ abas"
-msgstr "Type a command…   > actions   / folders   @ tabs"
+msgid "Digite um comando…   > ações   / pastas   @ abas   # gráficos"
+msgstr "Type a command…   > actions   / folders   @ tabs   # plots"
+
+#: ui/dialogs/grid_dialog.py
+msgid "Diminuir a grade"
+msgstr "Shrink the grid"
 
 #: ui/dialogs/calc_create/kpath_editor.py
 msgid "Distribuir pelo comprimento"
@@ -466,6 +581,15 @@ msgstr "E_ads = E(complex) - E(substrate) - E(adsorbate)"
 msgid "Editado manualmente. Os campos deste arquivo não o alteram mais."
 msgstr "Edited by hand. The fields no longer change this file."
 
+#: ui/plot/gallery_notice.py
+#, python-brace-format
+msgid "Em: {pasta}"
+msgstr "In: {pasta}"
+
+#: ui/dialogs/sync_dialog.py
+msgid "Enviando…"
+msgstr "Uploading…"
+
 #: ui/shell/excepthook.py
 msgid "Erro inesperado"
 msgstr "Unexpected error"
@@ -478,9 +602,33 @@ msgstr "Choose the SCF input"
 msgid "Escolha o tipo de cálculo"
 msgstr "Choose the calculation type"
 
+#: ui/dialogs/project_export/pages.py
+msgid "Escolha onde salvar"
+msgstr "Choose where to save"
+
 #: ui/dialogs/calc_create/scf_list.py
 msgid "Escolha pelo menos dois inputs de SCF"
 msgstr "Choose at least two SCF inputs"
+
+#: ui/dialogs/convert/cif.py
+msgid "Escolha um arquivo CIF"
+msgstr "Choose a CIF file"
+
+#: ui/dialogs/convert/base.py
+msgid "Escolha um input do pw.x"
+msgstr "Choose a pw.x input"
+
+#: ui/widgets/shell/empty_workspace.py
+msgid "Escolha uma pasta de simulação na árvore, ou abra um arquivo da grade."
+msgstr "Pick a simulation folder in the tree, or open a file from the grid."
+
+#: ui/shell/welcome_controller.py
+msgid "Escolha uma pasta na árvore e use Ctrl+G."
+msgstr "Pick a folder in the tree and press Ctrl+G."
+
+#: ui/dialogs/convert/cif.py
+msgid "Escolher CIF"
+msgstr "Choose CIF"
 
 #: ui/dialogs/calc_create/folder_field.py
 msgid "Escolher a pasta"
@@ -498,6 +646,10 @@ msgstr "Choose color"
 msgid "Escolher input de SCF"
 msgstr "Choose SCF input"
 
+#: ui/dialogs/convert/base.py
+msgid "Escolher input do pw.x"
+msgstr "Choose a pw.x input"
+
 #: ui/dialogs/calc_create/scf_list.py
 msgid "Escolher inputs de SCF"
 msgstr "Choose SCF inputs"
@@ -514,7 +666,8 @@ msgstr "Choose folder…"
 msgid "Escolher programa"
 msgstr "Choose program"
 
-#: ui/dialogs/calc_create/read_field.py ui/dialogs/calc_create/setup_page.py
+#: ui/dialogs/calc_create/read_field.py ui/dialogs/calc_create/setup_page.py ui/dialogs/convert/base.py
+#: ui/dialogs/project_export/pages.py
 msgid "Escolher…"
 msgstr "Choose…"
 
@@ -540,12 +693,50 @@ msgid "Excluir grade"
 msgstr "Delete grid"
 
 #: ui/plot/plot_export.py
+#, python-brace-format
+msgid "Exportada {n} figura em {where}/."
+msgid_plural "Exportadas {n} figuras em {where}/."
+msgstr[0] "Exported {n} figure to {where}/."
+msgstr[1] "Exported {n} figures to {where}/."
+
+#: ui/plot/plot_export.py
+#, python-brace-format
+msgid "Exportada {n} figura, em plots/ da sua pasta."
+msgid_plural "Exportadas {n} figuras, cada uma em plots/ da sua pasta."
+msgstr[0] "Exported {n} figure, to its folder's plots/."
+msgstr[1] "Exported {n} figures, each to its folder's plots/."
+
+#: ui/plot/plot_export.py
 msgid "Exportando…"
 msgstr "Exporting…"
 
+#: ui/widgets/plot/gallery.py
+msgid "Exportar as geradas para plots/"
+msgstr "Export the generated ones to plots/"
+
 #: ui/actions.py
-msgid "Exportar gráfico"
-msgstr "Export plot"
+msgid "Exportar figura"
+msgstr "Export figure"
+
+#: ui/dialogs/project_export/dialog.py ui/dialogs/project_export/replace.py
+msgid "Exportar projeto"
+msgstr "Export project"
+
+#: ui/actions.py
+msgid "Exportar projeto…"
+msgstr "Export project…"
+
+#: ui/widgets/plot/figure_view.py
+msgid "Exportar todas"
+msgstr "Export all"
+
+#: ui/actions.py
+msgid "Exportar todas do contêiner"
+msgstr "Export all of the container"
+
+#: ui/tools/project_export_controller.py
+msgid "Exportação cancelada"
+msgstr "Export cancelled"
 
 #: ui/plot/plot_export.py
 msgid "Exportação cancelada."
@@ -571,6 +762,10 @@ msgstr "Close tab"
 msgid "Fechar aba"
 msgstr "Close tab"
 
+#: ui/actions.py
+msgid "Fechar as outras abas"
+msgstr "Close the other tabs"
+
 #: ui/widgets/shell/workspace.py
 msgid "Fechar outras"
 msgstr "Close others"
@@ -587,9 +782,29 @@ msgstr "Close to the right"
 msgid "Ferramentas"
 msgstr "Tools"
 
+#: ui/dialogs/project_export/pages.py
+msgid "Ficaram de fora:"
+msgstr "Left out:"
+
+#: ui/widgets/plot/figure_nav.py
+msgid "Figura anterior"
+msgstr "Previous figure"
+
+#: ui/widgets/plot/figure_view.py
+msgid "Figura anterior / próxima"
+msgstr "Previous / next figure"
+
+#: ui/dialogs/grid_dialog.py
+msgid "Figuras (por contêiner)"
+msgstr "Figures (by container)"
+
 #: ui/dialogs/run_details.py
 msgid "Fim"
 msgstr "End"
+
+#: ui/dialogs/calc_create/dialog.py
+msgid "Gera a pasta com as entradas e o .qsub; nada é enviado ao cluster."
+msgstr "Makes the folder with the inputs and the .qsub; nothing is sent to the cluster."
 
 #: ui/tools/derive_controller.py
 msgid "Gerando CIF…"
@@ -603,7 +818,7 @@ msgstr "Generating converged SCF…"
 msgid "Gerar"
 msgstr "Generate"
 
-#: ui/widgets/plot/plot_params.py
+#: ui/widgets/plot/panel_bars.py
 msgid "Gerar Plot"
 msgstr "Generate Plot"
 
@@ -611,9 +826,14 @@ msgstr "Generate Plot"
 msgid "Gerar fingerprint.md"
 msgstr "Generate fingerprint.md"
 
-#: ui/actions.py ui/dialogs/choose_result.py
+#: ui/actions.py ui/dialogs/choose_result.py ui/widgets/shell/empty_workspace.py
 msgid "Gerar gráfico"
 msgstr "Generate plot"
+
+#: ui/widgets/shell/empty_workspace.py
+#, python-brace-format
+msgid "Gere o gráfico de {folder} ou abra um arquivo da grade."
+msgstr "Generate the plot of {folder} or open a file from the grid."
 
 #: ui/widgets/plot/plot_params.py
 msgid ""
@@ -622,10 +842,6 @@ msgid ""
 msgstr ""
 "Generate a plot (“Generate Plot” button)\n"
 "to adjust the parameters."
-
-#: ui/dialogs/grid_dialog.py
-msgid "Grade de gráficos"
-msgstr "Plot grid"
 
 #: ui/dialogs/grid_dialog.py
 #, python-brace-format
@@ -642,6 +858,10 @@ msgstr "Grid “{name}” deleted."
 msgid "Grade “{name}” salva."
 msgstr "Grid “{name}” saved."
 
+#: ui/dialogs/grid_dialog.py
+msgid "Grades salvas"
+msgstr "Saved grids"
+
 #: ui/dialogs/calc_create/setup_page.py
 msgid "Grava na pasta nova um fingerprint.md com o tipo de cálculo e de onde vieram os SCFs"
 msgstr "Writes a fingerprint.md into the new folder with the calculation type and where the SCFs came from"
@@ -654,30 +874,46 @@ msgstr "Grids"
 msgid "Grids…"
 msgstr "Grids…"
 
-#: ui/dialogs/grid_cells.py ui/widgets/plot/figure_choice.py
-msgid "Gráfico"
-msgstr "Plot"
+#: ui/widgets/plot/figure_view.py
+msgid "Gráfico com várias figuras"
+msgstr "Plot with several figures"
 
-#: ui/actions.py ui/widgets/shell/bars.py
-msgid "Gráficos"
-msgstr "Plots"
+#: ui/widgets/plot/grid_picker.py
+msgid "Gráficos abertos sem miniatura"
+msgstr "Open plots without a thumbnail"
+
+#: ui/widgets/shell/bars.py
+msgid "Gráficos do projeto, por pasta (Ctrl+Shift+G)"
+msgstr "The project's plots, by folder (Ctrl+Shift+G)"
 
 #: ui/dialogs/calc_create/setup_page.py
 #, python-brace-format
 msgid "Herdar sufixo do SCF ({suffix})"
 msgstr "Inherit the SCF's suffix ({suffix})"
 
-#: ui/widgets/shell/bars.py
-msgid "Histórico das simulações submetidas pelo Lain"
-msgstr "History of the simulations submitted by Lain"
-
 #: ui/actions.py
 msgid "Histórico de execuções"
 msgstr "Run history"
 
+#: ui/widgets/plot/gallery_card.py
+msgid "Há figuras desatualizadas"
+msgstr "Some figures are stale"
+
 #: ui/dialogs/run_details.py
 msgid "ID do job"
 msgstr "Job ID"
+
+#: ui/dialogs/project_export/pages.py
+msgid "Incluir descrições"
+msgstr "Include descriptions"
+
+#: ui/dialogs/project_export/pages.py
+msgid "Incluir métodos e equações"
+msgstr "Include methods and equations"
+
+#: ui/dialogs/project_export/pages.py
+msgid "Incluir notas"
+msgstr "Include notes"
 
 #: ui/shell/palette_controller.py
 msgid "Indexando pastas…"
@@ -719,6 +955,10 @@ msgstr "Go to the workspace"
 msgid "Ir para os ajustes"
 msgstr "Go to the plot settings"
 
+#: ui/actions.py
+msgid "Ir para os gráficos"
+msgstr "Go to the plots"
+
 #: ui/dialogs/cluster_action.py
 msgid "Job com o mesmo nome"
 msgstr "Job with the same name"
@@ -752,6 +992,14 @@ msgstr "{asked} already exists: the new folder will be {name}"
 msgid "Já há uma exportação deste gráfico em andamento."
 msgstr "An export of this plot is already in progress."
 
+#: ui/dialogs/project_export/pages.py
+msgid "LaTeX não encontrado: o PDF não foi criado."
+msgstr "LaTeX not found: the PDF was not created."
+
+#: ui/dialogs/project_export/pages.py
+msgid "LaTeX não encontrado: serão criados só o main.tex e as imagens."
+msgstr "LaTeX not found: only main.tex and the images will be created."
+
 #: ui/dialogs/mapping.py
 msgid "Lembrar este mapeamento para esta pasta"
 msgstr "Remember this mapping for this folder"
@@ -776,24 +1024,49 @@ msgstr "Reading energies…"
 msgid "Lendo estrutura…"
 msgstr "Reading structure…"
 
+#: ui/dialogs/convert/cif.py
+msgid "Lendo o CIF…"
+msgstr "Reading the CIF…"
+
+#: ui/dialogs/convert/base.py
+msgid "Lendo o input…"
+msgstr "Reading the input…"
+
+#: ui/dialogs/project_export/pages.py
+msgid "Lendo o projeto…"
+msgstr "Reading the project…"
+
+#: ui/dialogs/grid_dialog.py
+msgid "Letras (a), (b)…"
+msgstr "Letters (a), (b)…"
+
+#: ui/shell/welcome_controller.py
+#, python-brace-format
+msgid "Lida do config.yaml: {root}."
+msgstr "Read from config.yaml: {root}."
+
 #: ui/widgets/plot/params_body.py
 #, python-brace-format
 msgid "Ligue “{name}” para usar este campo."
 msgstr "Turn on “{name}” to use this field."
 
-#: ui/dialogs/grid_cells.py
-msgid "Linha"
-msgstr "Row"
+#: ui/widgets/plot/gallery.py
+msgid "Limpar a seleção"
+msgstr "Clear the selection"
 
 #: ui/dialogs/grid_dialog.py
 msgid "Linhas"
 msgstr "Rows"
 
+#: ui/dialogs/sync_dialog.py
+msgid "Listar"
+msgstr "List"
+
 #: ui/dialogs/calc_create/setup_page.py
 msgid "Local"
 msgstr "Location"
 
-#: ui/dialogs/sync_dialog.py
+#: ui/dialogs/sync_conflict.py
 msgid "Local:"
 msgstr "Local:"
 
@@ -810,17 +1083,31 @@ msgstr ""
 msgid "Log avaliado"
 msgstr "Evaluated log"
 
-#: ui/dialogs/sync_dialog.py
-msgid "Manter local"
-msgstr "Keep local"
+#: ui/widgets/shell/top_bar.py
+msgid "MODO CLUSTER"
+msgstr "CLUSTER MODE"
+
+#: ui/widgets/shell/top_bar.py
+#, python-brace-format
+msgid "MODO CLUSTER · {host}"
+msgstr "CLUSTER MODE · {host}"
+
+#: ui/widgets/plot/grid_side.py
+#, python-brace-format
+msgid "Mais: {label}"
+msgstr "More: {label}"
+
+#: ui/dialogs/sync_conflict.py
+msgid "Manter o local"
+msgstr "Keep the local one"
 
 #: ui/dialogs/mapping.py
 msgid "Mapear arquivos manualmente"
 msgstr "Map files manually"
 
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "Marcar quebra de segmento"
-msgstr "Mark segment break"
+#: ui/dialogs/project_export/pages.py
+msgid "Marcar todas"
+msgstr "Check all"
 
 #: ui/widgets/plot/atom_table.py
 msgid "Marcar todos"
@@ -830,14 +1117,39 @@ msgstr "Mark all"
 msgid "Marque ao menos um átomo"
 msgstr "Mark at least one atom"
 
+#: ui/dialogs/project_export/pages.py
+msgid "Marque ao menos uma figura ou nota"
+msgstr "Check at least one figure or note"
+
+#: ui/widgets/plot/grid_side.py
+#, python-brace-format
+msgid "Menos: {label}"
+msgstr "Fewer: {label}"
+
 #: ui/shell/help_controller.py
 #, python-brace-format
 msgid "Menu {menu}"
 msgstr "{menu} menu"
 
+#: ui/plot/gallery_controller.py
+msgid "Miniaturas"
+msgstr "Thumbnails"
+
+#: ui/actions.py
+msgid "Modo cluster"
+msgstr "Cluster mode"
+
 #: ui/dialogs/calc_create/mode_switch.py
 msgid "Modo dos campos"
 msgstr "Fields mode"
+
+#: ui/widgets/plot/gallery.py
+msgid "Montar grade"
+msgstr "Make a grid"
+
+#: ui/shell/welcome_controller.py ui/widgets/plot/figure_strip.py
+msgid "Mostrar"
+msgstr "Show"
 
 #: ui/widgets/plot/atom_table.py
 msgid "Mostrar só os átomos de uma espécie; as marcas não mudam"
@@ -847,11 +1159,11 @@ msgstr "Show only the atoms of one species; the marks stay"
 msgid "Mostrar/ocultar a árvore de pastas"
 msgstr "Show/hide the folder tree"
 
-#: ui/widgets/shell/bars.py
-msgid "Mostrar/ocultar arquivos"
-msgstr "Show/hide files"
+#: ui/widgets/shell/top_bar.py
+msgid "Mostrar/ocultar painéis"
+msgstr "Show/hide panels"
 
-#: ui/widgets/shell/bars.py
+#: ui/widgets/shell/top_bar.py
 #, python-brace-format
 msgid "Mostrar/ocultar {name}"
 msgstr "Show/hide {name}"
@@ -872,13 +1184,37 @@ msgstr "Move to trash"
 msgid "Mover para trash?"
 msgstr "Move to trash?"
 
+#: ui/dialogs/grid_dialog.py
+msgid "Mudanças não salvas"
+msgstr "Unsaved changes"
+
 #: ui/dialogs/cluster_action.py
 msgid "Método:"
 msgstr "Method:"
 
+#: ui/dialogs/convert/base.py
+msgid "Nada a converter: o input já está assim"
+msgstr "Nothing to convert: the input is already like this"
+
+#: ui/widgets/shell/empty_workspace.py
+msgid "Nada aberto ainda"
+msgstr "Nothing open yet"
+
+#: ui/dialogs/project_export/pages.py
+msgid "Nada foi criado: nenhuma figura pôde ser desenhada"
+msgstr "Nothing was created: no figure could be drawn"
+
+#: ui/dialogs/project_export/pages.py
+msgid "Nas notas:"
+msgstr "In the notes:"
+
 #: ui/actions.py
 msgid "Navegar"
 msgstr "Navigate"
+
+#: ui/dialogs/welcome.py
+msgid "Navegue, sincronize e plote seus cálculos do Quantum ESPRESSO."
+msgstr "Browse, sync and plot your Quantum ESPRESSO calculations."
 
 #: ui/dialogs/wannier_sources.py
 msgid "Nenhum arquivo"
@@ -902,11 +1238,31 @@ msgstr "No plot open."
 msgid "Nenhum gráfico aberto: os ajustes aparecem junto com o gráfico."
 msgstr "No plot open: the settings appear together with the plot."
 
+#: ui/plot/gallery_notice.py
+msgid "Nenhum gráfico exportado nesta pasta nem nas subpastas."
+msgstr "No exported plots in this folder or its subfolders."
+
+#: ui/plot/gallery_notice.py
+msgid "Nenhum gráfico exportado no projeto."
+msgstr "No exported plots in the project."
+
+#: ui/plot/selection_export.py
+msgid "Nenhuma das figuras selecionadas foi gerada ainda."
+msgstr "None of the selected figures has been generated yet."
+
 #: ui/dialogs/calc_create/structure_preview.py
 msgid "Nenhuma estrutura para mostrar: o SCF não tem uma estrutura legível"
 msgstr "No structure to show: the SCF has no readable structure"
 
-#: ui/dialogs/grid_dialog.py
+#: ui/widgets/plot/grid_picker.py
+msgid "Nenhuma figura gerada no projeto. Abra um gráfico para gerá-lo."
+msgstr "No figure generated in the project. Open a plot to generate it."
+
+#: ui/dialogs/project_export/pages.py
+msgid "Nenhuma figura nem nota neste projeto"
+msgstr "No figures or notes in this project"
+
+#: ui/widgets/plot/grid_side.py
 msgid "Nenhuma grade salva"
 msgstr "No saved grid"
 
@@ -914,7 +1270,7 @@ msgstr "No saved grid"
 msgid "Nenhuma pasta"
 msgstr "No folder"
 
-#: ui/dialogs/calc_create/folder_field.py
+#: ui/dialogs/calc_create/folder_field.py ui/dialogs/project_export/pages.py
 msgid "Nenhuma pasta escolhida"
 msgstr "No folder chosen"
 
@@ -925,6 +1281,10 @@ msgstr "Folder name"
 #: ui/dialogs/new_project.py
 msgid "Nome do projeto"
 msgstr "Project name"
+
+#: ui/dialogs/project_export/tree.py
+msgid "Notas"
+msgstr "Notes"
 
 #: ui/dialogs/overwrite.py
 msgid "Nova versão"
@@ -963,6 +1323,11 @@ msgstr "Could not create {path}: {error}"
 msgid "Não foi possível gerar o gráfico"
 msgstr "Could not generate the plot"
 
+#: ui/tools/convert_controller.py
+#, python-brace-format
+msgid "Não foi possível gravar o input: {error}"
+msgstr "Could not write the input: {error}"
+
 #: ui/dialogs/mapping.py
 msgid "Não foi possível identificar todos os arquivos"
 msgstr "Could not identify all the files"
@@ -977,6 +1342,11 @@ msgstr "Could not read the folder: {error}"
 #, python-brace-format
 msgid "Não foi possível ler o SCF: {error}"
 msgstr "Could not read the SCF: {error}"
+
+#: ui/tools/project_export_controller.py
+#, python-brace-format
+msgid "Não foi possível ler o projeto: {error}"
+msgstr "Could not read the project: {error}"
 
 #: ui/widgets/plot/params_body.py
 msgid "Não foi possível ler os átomos da saída do SCF"
@@ -1009,25 +1379,46 @@ msgstr "Could not save {kind}.plot in {folder}: {error}"
 msgid "Não há grade salva com o nome “{name}”."
 msgstr "There is no saved grid named “{name}”."
 
+#: ui/tools/project_export_controller.py
+msgid "Não há projetos para exportar"
+msgstr "There are no projects to export"
+
+#: ui/dialogs/welcome.py
+msgid "Não mostrar de novo"
+msgstr "Don't show again"
+
 #: ui/dialogs/overwrite.py
 msgid "Não perguntar novamente nesta sessão (sobrescrever)"
 msgstr "Don't ask again this session (overwrite)"
+
+#: ui/dialogs/project_export/pages.py
+msgid "O LaTeX parou, e o PDF não foi criado:"
+msgstr "LaTeX stopped, and the PDF was not created:"
 
 #: ui/app.py
 msgid "O Lain já está aberto com esta configuração. Abrir mesmo assim?"
 msgstr "Lain is already open with this configuration. Open anyway?"
 
-#: ui/dialogs/sync_dialog.py
-msgid "O arquivo local seria sobrescrito"
-msgstr "The local file would be overwritten"
+#: ui/dialogs/wannier_sources.py
+#, python-brace-format
+msgid ""
+"O Lain lê as pastas do fingerprint.md. O que você escolher aqui fica guardado no projeto "
+"({folder}/); o fingerprint.md não é alterado."
+msgstr ""
+"Lain reads the folders from fingerprint.md. What you choose here is kept in the project "
+"({folder}/); fingerprint.md is not changed."
+
+#: ui/dialogs/project_export/pages.py
+msgid "O PDF que está na pasta é da exportação anterior."
+msgstr "The PDF in the folder is from the previous export."
+
+#: ui/dialogs/project_export/pages.py
+msgid "O arquivo notes.md de cada pasta"
+msgstr "The notes.md file of each folder"
 
 #: ui/dialogs/open_with.py
 msgid "O arquivo é passado como último argumento; nenhum shell é usado."
 msgstr "The file is passed as the last argument; no shell is used."
-
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "O caminho salta deste ponto para o próximo (peso 1)"
-msgstr "The path jumps from this point to the next one (weight 1)"
 
 #: ui/shell/language_install.py
 msgid "O idioma muda ao reiniciar o Lain."
@@ -1041,9 +1432,17 @@ msgstr "The log is off (log.enabled in config.yaml)."
 msgid "O nome será o nome da pasta, criada na pasta raiz."
 msgstr "The name will be the name of the folder, created in the root folder."
 
-#: ui/widgets/plot/figure_choice.py
-msgid "O que “Gerar Plot” gera nesta pasta: todos os gráficos ou só o escolhido"
-msgstr "What “Generate Plot” makes in this folder: every plot or only the chosen one"
+#: ui/dialogs/project_export/pages.py
+msgid "O projeto não foi exportado"
+msgstr "The project was not exported"
+
+#: ui/dialogs/project_export/pages.py
+msgid "O que a figura mostra, o que se espera ver e como interpretar"
+msgstr "What the figure shows, what to expect and how to read it"
+
+#: ui/dialogs/project_export/pages.py
+msgid "O registro completo está em main.log."
+msgstr "The full log is in main.log."
 
 #: ui/dialogs/shortcuts.py
 msgid "Onde"
@@ -1053,16 +1452,25 @@ msgstr "Where"
 msgid "Onde criar a pasta"
 msgstr "Where to create the folder"
 
-#: ui/dialogs/wannier_sources.py
-#, python-brace-format
-msgid ""
-"Os gráficos de {name} leem estas pastas. As escolhidas aqui ficam guardadas no Lain (o "
-"fingerprint.md não é alterado); uma linha vazia não é perguntada de novo. Sem a pasta do "
-"thermo_pw, κ_L e ZT total não são gerados."
-msgstr ""
-"The plots of {name} read these folders. The ones chosen here are kept by Lain (fingerprint.md is "
-"not changed); an empty row is not asked again. Without the thermo_pw folder, κ_L and total ZT are"
-" not generated."
+#: ui/dialogs/calc_create/setup_page.py
+msgid "Opções"
+msgstr "Options"
+
+#: ui/widgets/plot/stale_notice.py
+msgid "Os arquivos mudaram depois deste gráfico."
+msgstr "The files changed after this plot."
+
+#: ui/dialogs/project_export/tree.py
+msgid "Os arquivos mudaram: a figura sai com os dados atuais"
+msgstr "The files changed: the figure comes out with the current data"
+
+#: ui/widgets/shell/empty_workspace.py
+msgid "Os da pasta aberta, por pasta"
+msgstr "The open folder's, by folder"
+
+#: ui/plot/gallery_controller.py
+msgid "Os gráficos são dos arquivos locais: saia do modo cluster."
+msgstr "The plots are of the local files: leave the cluster mode."
 
 #: ui/dialogs/cluster_action.py
 msgid ""
@@ -1072,6 +1480,10 @@ msgstr ""
 "The items go to the trash folder at the cluster's root. Lain never deletes for good: for that, go"
 " into trash from a terminal."
 
+#: ui/widgets/shell/empty_workspace.py
+msgid "Paleta"
+msgstr "Palette"
+
 #: ui/actions.py
 msgid "Paleta de comandos"
 msgstr "Command palette"
@@ -1080,6 +1492,10 @@ msgstr "Command palette"
 msgid "Papel"
 msgstr "Role"
 
+#: ui/shell/welcome_controller.py
+msgid "Pasta dos cálculos"
+msgstr "Calculations folder"
+
 #: ui/dialogs/run_details.py
 msgid "Pasta no cluster"
 msgstr "Folder on the cluster"
@@ -1087,6 +1503,11 @@ msgstr "Folder on the cluster"
 #: ui/shell/first_run.py
 msgid "Pasta raiz não encontrada"
 msgstr "Root folder not found"
+
+#: ui/shell/welcome_controller.py
+#, python-brace-format
+msgid "Pasta temporária desta sessão: {root}."
+msgstr "Temporary folder for this session: {root}."
 
 #: ui/shell/first_run.py
 msgid "Pasta temporária: para fixar, edite paths.local_root no config.yaml"
@@ -1107,24 +1528,12 @@ msgid "Pastas do Wannier90"
 msgstr "Wannier90 folders"
 
 #: ui/widgets/shell/bars.py
-msgid "Plot"
-msgstr "Plot"
-
-#: ui/widgets/shell/bars.py
 msgid ""
 "Plotar a pasta selecionada (com uma pasta de bandas e uma de PDOS selecionadas na grade: Bandas "
 "com DOS); com a geração automática desligada (ui.auto_generate_plot) só abre os ajustes"
 msgstr ""
 "Plot the selected folder (with a bands folder and a PDOS folder selected in the grid: Bands with "
 "DOS); with automatic generation off (ui.auto_generate_plot) it only opens the settings"
-
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "Pontos"
-msgstr "Points"
-
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "Pontos até o próximo ponto do caminho"
-msgstr "Points up to the next point of the path"
 
 #: ui/dialogs/calc_create/kpath_editor.py
 msgid "Pontos por Å⁻¹"
@@ -1134,21 +1543,54 @@ msgstr "Points per Å⁻¹"
 msgid "Pontos por Å⁻¹ de comprimento do segmento"
 msgstr "Points per Å⁻¹ of segment length"
 
+#: ui/dialogs/convert/units.py
+msgid "Posições em"
+msgstr "Positions in"
+
+#: ui/plot/selection_export.py
+msgid "Preparando a exportação…"
+msgstr "Preparing the export…"
+
 #: ui/dialogs/sync_dialog.py ui/dialogs/sync_pages.py
 msgid "Preparando transferência…"
 msgstr "Preparing transfer…"
 
-#: ui/dialogs/sync_pages.py
+#: ui/dialogs/sync_pages.py ui/tools/project_export_controller.py
 msgid "Preparando…"
 msgstr "Preparing…"
+
+#: ui/widgets/plot/figure_view.py
+msgid "Primeira / última do contêiner"
+msgstr "First / last of the container"
+
+#: ui/actions.py ui/dialogs/welcome.py ui/widgets/shell/bars.py
+msgid "Primeiros passos"
+msgstr "Getting started"
+
+#: ui/plot/gallery_notice.py ui/widgets/plot/grid_picker.py
+msgid "Procurando gráficos…"
+msgstr "Looking for plots…"
 
 #: ui/dialogs/open_with.py
 msgid "Procurar…"
 msgstr "Browse…"
 
-#: ui/dialogs/grid_dialog.py
-msgid "Pré-visualizar"
+#: ui/dialogs/project_export/pages.py
+#, python-brace-format
+msgid "Projeto exportado em {folder}"
+msgstr "Project exported to {folder}"
+
+#: ui/dialogs/sync_dialog.py
+msgid "Prévia"
 msgstr "Preview"
+
+#: ui/widgets/plot/figure_nav.py
+msgid "Próxima (→)"
+msgstr "Next (→)"
+
+#: ui/widgets/plot/figure_nav.py
+msgid "Próxima figura"
+msgstr "Next figure"
 
 #: ui/widgets/plot/plot_view.py
 msgid "Próxima vista"
@@ -1174,6 +1616,10 @@ msgstr "Which plots to open?"
 msgid "Quais gráficos?"
 msgstr "Which plots?"
 
+#: ui/dialogs/convert/ibrav.py
+msgid "Quanto um átomo pode estar fora da posição simétrica: acima de 0 e até 0.1 Å"
+msgstr "How far an atom may be from its symmetric position: above 0 and up to 0.1 Å"
+
 #: ui/actions.py
 msgid "Recarregar config.yaml"
 msgstr "Reload config.yaml"
@@ -1182,13 +1628,30 @@ msgstr "Reload config.yaml"
 msgid "Recente"
 msgstr "Recent"
 
-#: ui/widgets/plot/params_body.py
+#: ui/widgets/plot/figure_strip.py
+msgid "Recolher"
+msgstr "Collapse"
+
+#: ui/dialogs/convert/cif.py
+msgid "Reduz à célula primitiva, sem mudar as distâncias entre os átomos"
+msgstr "Reduces to the primitive cell, without changing the distances between atoms"
+
+#: ui/widgets/plot/stale_notice.py
+msgid "Regenerar"
+msgstr "Regenerate"
+
+#: ui/widgets/plot/files_section.py
 msgid "Remapear arquivos…"
 msgstr "Remap files…"
 
-#: ui/dialogs/calc_create/kpath_editor.py ui/dialogs/calc_create/scf_list.py ui/dialogs/grid_dialog.py
+#: ui/dialogs/calc_create/scf_list.py ui/widgets/plot/value_list.py
 msgid "Remover"
 msgstr "Remove"
+
+#: ui/widgets/plot/value_list.py
+#, python-brace-format
+msgid "Remover {value}"
+msgstr "Remove {value}"
 
 #: ui/dialogs/rename.py
 #, python-brace-format
@@ -1202,6 +1665,10 @@ msgstr "Repeats in the folder name what follows the type in the SCF folder's nam
 #: ui/widgets/plot/plot_view.py
 msgid "Reset"
 msgstr "Reset"
+
+#: ui/widgets/plot/field_marks.py
+msgid "Restaurar"
+msgstr "Restore"
 
 #: ui/dialogs/calc_create/edit_bar.py
 msgid "Restaurar do formulário"
@@ -1233,21 +1700,29 @@ msgstr "Reveal in explorer"
 msgid "Rsync"
 msgstr "Rsync"
 
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "Rótulo"
-msgstr "Label"
-
 #: ui/actions.py
 msgid "Sair"
 msgstr "Quit"
 
-#: ui/dialogs/atoms.py ui/dialogs/grid_dialog.py
+#: ui/widgets/shell/top_bar.py
+msgid "Sair do modo cluster"
+msgstr "Leave cluster mode"
+
+#: ui/dialogs/atoms.py ui/dialogs/convert/base.py ui/dialogs/grid_dialog.py
 msgid "Salvar"
 msgstr "Save"
+
+#: ui/dialogs/project_export/pages.py
+msgid "Salvar em"
+msgstr "Save to"
 
 #: ui/widgets/plot/plot_view.py
 msgid "Salvar em plots/ (Ctrl+E)"
 msgstr "Save to plots/ (Ctrl+E)"
+
+#: ui/widgets/plot/figure_view.py
+msgid "Salvar em plots/ cada figura já gerada (Ctrl+Shift+E)"
+msgstr "Save every generated figure to plots/ (Ctrl+Shift+E)"
 
 #: ui/dialogs/adsorption_energy.py
 msgid "Salvar resultado"
@@ -1262,6 +1737,10 @@ msgstr "Saved to plots/: {names}"
 msgid "Script"
 msgstr "Script"
 
+#: ui/dialogs/wannier_sources.py
+msgid "Se ela não puder ser calculada, a figura diz o motivo e usa o κ_L do bulk."
+msgstr "If it cannot be computed, the figure says why and uses the bulk's κ_L."
+
 #: ui/dialogs/rename.py
 msgid "Se esta pasta também existe no cluster, a próxima sincronização trará de volta o nome original."
 msgstr "If this folder also exists on the cluster, the next sync will bring back the original name."
@@ -1271,17 +1750,29 @@ msgstr "If this folder also exists on the cluster, the next sync will bring back
 msgid "Se {name} já existir ao criar, a nova pasta será {name}_1 (nada é sobrescrito)"
 msgstr "If {name} already exists when creating, the new folder will be {name}_1 (nothing is overwritten)"
 
-#: ui/widgets/shell/workspace.py
-msgid ""
-"Selecione um arquivo para visualizar\n"
-"ou use “Gerar Gráfico” em uma pasta de simulação."
-msgstr ""
-"Select a file to view\n"
-"or use “Generate plot” on a simulation folder."
+#: ui/widgets/plot/gallery.py
+msgid "Selecionadas"
+msgstr "Selected"
+
+#: ui/tools/structure3d_controller.py
+msgid "Selecione um input do pw.x na grade"
+msgstr "Select a pw.x input in the grid"
+
+#: ui/dialogs/wannier_sources.py
+msgid "Sem ela: κ_L, ZT total e ZT total × T não são gerados."
+msgstr "Without it: κ_L, total ZT and total ZT × T are not generated."
 
 #: ui/dialogs/calc_create/tabs_page.py
 msgid "Sem sítio: o nome fica sem a marca"
 msgstr "No site: the name stays without the tag"
+
+#: ui/shell/welcome_controller.py
+msgid "Seu primeiro gráfico"
+msgstr "Your first plot"
+
+#: ui/dialogs/sync_dialog.py
+msgid "Simulação (dry run) concluída: nada foi copiado ainda."
+msgstr "Simulation (dry run) finished: nothing has been copied yet."
 
 #: ui/widgets/shell/bars.py
 msgid "Sincronizando…"
@@ -1311,7 +1802,7 @@ msgstr "About Lain"
 msgid "Sobrescrever"
 msgstr "Overwrite"
 
-#: ui/dialogs/sync_dialog.py
+#: ui/dialogs/sync_conflict.py
 msgid "Sobrescrever este"
 msgstr "Overwrite this one"
 
@@ -1320,13 +1811,13 @@ msgstr "Overwrite this one"
 msgid "Sobrescrever ou salvar como nova versão ({stem})?"
 msgstr "Overwrite or save as a new version ({stem})?"
 
-#: ui/dialogs/sync_dialog.py
+#: ui/dialogs/overwrite.py
+msgid "Sobrescrever ou salvar como novas versões?"
+msgstr "Overwrite or save as new versions?"
+
+#: ui/dialogs/sync_conflict.py
 msgid "Sobrescrever todos nesta pasta"
 msgstr "Overwrite all in this folder"
-
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "Subir"
-msgstr "Move up"
 
 #: ui/dialogs/cluster_action.py
 msgid "Submeter"
@@ -1349,9 +1840,21 @@ msgstr "Submit another job with the same name?"
 msgid "Submeter {script}?"
 msgstr "Submit {script}?"
 
+#: ui/dialogs/project_export/replace.py
+msgid "Substituir"
+msgstr "Replace"
+
 #: ui/dialogs/grid_dialog.py
 msgid "Substituir grade"
 msgstr "Replace grid"
+
+#: ui/dialogs/project_export/replace.py
+msgid ""
+"Substituir troca o main.tex, as imagens e o PDF: o que você editou no main.tex se perde. Os "
+"outros arquivos da pasta ficam."
+msgstr ""
+"Replacing swaps main.tex, the images and the PDF: what you edited in main.tex is lost. The other "
+"files of the folder stay."
 
 #: ui/dialogs/calc_create/setup_page.py
 msgid "Sítio no nome"
@@ -1384,7 +1887,7 @@ msgstr "Theme: {theme} · Ctrl+T"
 msgid "Tema: {theme}."
 msgstr "Theme: {theme}."
 
-#: ui/actions.py
+#: ui/actions.py ui/shell/welcome_controller.py
 msgid "Testar conexão"
 msgstr "Test connection"
 
@@ -1396,49 +1899,52 @@ msgstr "Type"
 msgid "Tipo de cálculo:"
 msgstr "Calculation type:"
 
-#: ui/widgets/plot/figure_choice.py
-msgid "Tipo de gráfico"
-msgstr "Plot type"
+#: ui/dialogs/grid_dialog.py
+msgid "Tirar"
+msgstr "Remove"
 
-#: ui/widgets/plot/atom_table.py
+#: ui/dialogs/grid_dialog.py
+msgid "Tirar da célula"
+msgstr "Remove from the cell"
+
+#: ui/widgets/plot/atom_table.py ui/widgets/plot/figure_strip.py
 msgid "Todas"
 msgstr "All"
 
-#: ui/dialogs/grid_dialog.py
-msgid "Todas as posições da grade estão ocupadas"
-msgstr "Every position of the grid is taken"
+#: ui/widgets/plot/figure_nav.py
+msgid "Todas as figuras desta pasta"
+msgstr "All the figures of this folder"
 
 #: ui/dialogs/calc_create/mode_switch.py
 msgid "Todos os campos, os nomes dos arquivos e a prévia editável"
 msgstr "All fields, the file names and the editable preview"
 
-#: ui/widgets/plot/figure_choice.py
-msgid "Todos os gráficos"
-msgstr "All plots"
+#: ui/dialogs/sync_dialog.py
+msgid "Transferir"
+msgstr "Transfer"
 
 #: ui/widgets/shell/bars.py
-msgid "Unir gráficos abertos numa grade N×M (uma só figura)"
-msgstr "Combine open plots in an N×M grid (a single figure)"
-
-#: ui/dialogs/calc_create/kpath_editor.py
-#, python-brace-format
-msgid "Valor inválido: {value}"
-msgstr "Invalid value: {value}"
+msgid "Unir figuras numa grade N×M (uma só figura)"
+msgstr "Combine figures in an N×M grid (a single figure)"
 
 #: ui/dialogs/calc_create/kmesh.py
 #, python-brace-format
 msgid "Vazio = padrão: {value}"
 msgstr "Empty = default: {value}"
 
-#: ui/actions.py
-msgid "Ver arquivos do cluster"
-msgstr "Browse cluster files"
-
 #: ui/dialogs/calc_create/dialog.py
 msgid "Ver em 3D a estrutura do cálculo: a do SCF e a de cada input gerado com outra"
 msgstr ""
 "View the structure of the calculation in 3D: the SCF's and that of each generated input with "
 "another one"
+
+#: ui/widgets/shell/empty_workspace.py
+msgid "Ver gráficos"
+msgstr "See the plots"
+
+#: ui/actions.py
+msgid "Ver gráficos da pasta"
+msgstr "See the folder's plots"
 
 #: ui/widgets/shell/bars.py
 msgid "Ver os arquivos do cluster (clique de novo para voltar aos locais)"
@@ -1462,18 +1968,23 @@ msgid "Visualização 3D de {name}: {reason}"
 msgstr "3D view of {name}: {reason}"
 
 #: ui/dialogs/calc_create/kpath_editor.py
-msgid "Volta ao caminho calculado (o da pasta de bandas): esvazia a tabela"
-msgstr "Goes back to the computed path (the bands folder's): empties the table"
+msgid "Volta ao caminho calculado (o da pasta de bandas): esvazia o texto"
+msgstr "Goes back to the computed path (the bands folder's): empties the text"
 
 #: ui/actions.py ui/dialogs/calc_create/dialog.py ui/dialogs/cluster_action.py
+#: ui/dialogs/project_export/dialog.py
 msgid "Voltar"
 msgstr "Back"
 
-#: ui/widgets/shell/bars.py
+#: ui/widgets/shell/top_bar.py
 msgid "Voltar (Alt+←)"
 msgstr "Back (Alt+←)"
 
-#: ui/widgets/plot/params_body.py
+#: ui/widgets/shell/top_bar.py
+msgid "Voltar aos arquivos locais (Esc)"
+msgstr "Back to the local files (Esc)"
+
+#: ui/widgets/plot/panel_bars.py
 #, python-brace-format
 msgid "Voltar todos os ajustes ao padrão e apagar {name}.plot"
 msgstr "Reset all settings to the defaults and delete {name}.plot"
@@ -1483,13 +1994,17 @@ msgstr "Reset all settings to the defaults and delete {name}.plot"
 msgid "Voltar todos os ajustes deste gráfico ao padrão e apagar {name}?"
 msgstr "Reset all settings of this plot to the defaults and delete {name}?"
 
+#: ui/widgets/shell/top_bar.py
+msgid "Workspace"
+msgstr "Workspace"
+
 #: ui/widgets/plot/plot_view.py
 msgid "Zoom (retângulo)"
 msgstr "Zoom (rectangle)"
 
-#: ui/dialogs/run_details.py
-msgid "arquivo CRASH"
-msgstr "CRASH file"
+#: ui/widgets/plot/thumb.py
+msgid "ainda não gerada: clique para gerar"
+msgstr "not generated yet: click to generate"
 
 #: ui/app.py
 msgid "caminho do config.yaml"
@@ -1506,6 +2021,10 @@ msgstr "config.yaml reloaded."
 #: ui/dialogs/run_details.py
 msgid "das saídas"
 msgstr "from the outputs"
+
+#: ui/dialogs/project_export/tree.py ui/widgets/plot/thumb.py
+msgid "desatualizada"
+msgstr "stale"
 
 #: ui/shell/help_controller.py
 msgid "desligado"
@@ -1528,9 +2047,22 @@ msgstr "chosen before"
 msgid "ex.: G, X, W, L, G"
 msgstr "e.g. G, X, W, L, G"
 
+#: ui/dialogs/project_export/tree.py
+msgid "gerada"
+msgstr "generated"
+
+#: ui/dialogs/project_export/tree.py ui/widgets/plot/thumb.py
+msgid "indisponível"
+msgstr "unavailable"
+
 #: ui/app.py
 msgid "log detalhado"
 msgstr "detailed log"
+
+#: ui/dialogs/project_export/pages.py
+#, python-brace-format
+msgid "main.tex, linha {n}: "
+msgstr "main.tex, line {n}: "
 
 #: ui/dialogs/cluster_action.py
 #, python-brace-format
@@ -1546,26 +2078,13 @@ msgstr "grid name"
 msgid "n{n}: pontos na direção do vetor recíproco b{n}"
 msgstr "n{n}: points along the reciprocal vector b{n}"
 
-#: ui/dialogs/run_details.py
-msgid "não informado"
-msgstr "not given"
+#: ui/dialogs/project_export/tree.py
+msgid "não gerada"
+msgstr "not generated"
 
-#: ui/dialogs/grid_cells.py
+#: ui/dialogs/grid_dialog.py
 msgid "o do gráfico"
 msgstr "the plot's own"
-
-#: ui/dialogs/run_details.py
-#, python-brace-format
-msgid "o job não deixou {log}"
-msgstr "the job left no {log}"
-
-#: ui/dialogs/run_details.py
-msgid "o log do job não lista só as máquinas"
-msgstr "the job log does not list only the machines"
-
-#: ui/dialogs/run_details.py
-msgid "o log do job passa de 1 MB"
-msgstr "the job log is over 1 MB"
 
 #: ui/dialogs/calc_create/form.py
 msgid "obrigatório"
@@ -1574,10 +2093,6 @@ msgstr "required"
 #: ui/dialogs/calc_create/setup_page.py
 msgid "opcional, ex.: Al, Fe_teste"
 msgstr "optional, e.g.: Al, Fe_test"
-
-#: ui/dialogs/run_details.py
-msgid "pasta não encontrada no cluster"
-msgstr "folder not found on the cluster"
 
 #: ui/dialogs/run_details.py
 msgid "pelo Lain"
@@ -1591,18 +2106,14 @@ msgstr "by qstatus"
 msgid "quando o Lain percebeu"
 msgstr "when Lain noticed"
 
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "quebra"
-msgstr "break"
-
 #: ui/dialogs/calc_create/kmesh.py
 #, python-brace-format
 msgid "s{n}: desloca a rede meio passo na direção b{n}"
 msgstr "s{n}: shifts the mesh half a step along b{n}"
 
-#: ui/dialogs/calc_create/kpath_editor.py
-msgid "vazio"
-msgstr "empty"
+#: ui/plot/gallery_notice.py
+msgid "todo o projeto"
+msgstr "the whole project"
 
 #: ui/dialogs/calc_create/form.py
 msgid "vazio = não escrever"
@@ -1622,6 +2133,11 @@ msgstr "empty = {default} (automatic)"
 msgid "vários arquivos separados por ;"
 msgstr "several files separated by ;"
 
+#: ui/dialogs/sync_conflict.py
+#, python-brace-format
+msgid "{file} mudou aqui e no cluster."
+msgstr "{file} changed here and on the cluster."
+
 #: ui/shell/excepthook.py
 #, python-brace-format
 msgid ""
@@ -1633,10 +2149,22 @@ msgstr ""
 "\n"
 "Details in the log ({path})."
 
-#: ui/tools/adsorption_energy_controller.py ui/tools/derive_controller.py
+#: ui/plot/plot_export.py
+#, python-brace-format
+msgid "{m} ainda não gerada."
+msgid_plural "{m} ainda não geradas."
+msgstr[0] "{m} figure not generated yet."
+msgstr[1] "{m} figures not generated yet."
+
+#: ui/dialogs/convert/base.py ui/tools/adsorption_energy_controller.py ui/tools/derive_controller.py
 #, python-brace-format
 msgid "{name} criado"
 msgstr "{name} created"
+
+#: ui/dialogs/convert/cif.py
+#, python-brace-format
+msgid "{name} criado. Preencha os campos marcados com ???."
+msgstr "{name} created. Fill in the fields marked with ???."
 
 #: ui/dialogs/calc_create/scf_list.py
 #, python-brace-format
@@ -1653,7 +2181,7 @@ msgstr "{name} does not look like a Quantum ESPRESSO input."
 msgid "{note} e as edições dos arquivos se perdem"
 msgstr "{note} and the file edits are lost"
 
-#: ui/widgets/plot/params_body.py
+#: ui/widgets/plot/files_section.py
 #, python-brace-format
 msgid "{n} arquivos"
 msgstr "{n} files"
@@ -1668,10 +2196,33 @@ msgstr "{n} of {m} marked"
 msgid "{n} de {m} átomos"
 msgstr "{n} of {m} atoms"
 
-#: ui/shell/footer_path.py
+#: ui/dialogs/project_export/pages.py
 #, python-brace-format
-msgid "{n} itens selecionados"
-msgstr "{n} items selected"
+msgid "{n} figura"
+msgid_plural "{n} figuras"
+msgstr[0] "{n} figure"
+msgstr[1] "{n} figures"
+
+#: ui/dialogs/grid_dialog.py
+#, python-brace-format
+msgid "{n} figura fica fora da nova grade. Tirá-la?"
+msgid_plural "{n} figuras ficam fora da nova grade. Tirá-las?"
+msgstr[0] "{n} figure falls outside the new grid. Remove it?"
+msgstr[1] "{n} figures fall outside the new grid. Remove them?"
+
+#: ui/dialogs/grid_dialog.py
+#, python-brace-format
+msgid "{n} figura ficou de fora: a grade vai até {size} × {size}."
+msgid_plural "{n} figuras ficaram de fora: a grade vai até {size} × {size}."
+msgstr[0] "{n} figure was left out: a grid goes up to {size} × {size}."
+msgstr[1] "{n} figures were left out: a grid goes up to {size} × {size}."
+
+#: ui/plot/selection_export.py
+#, python-brace-format
+msgid "{n} figura não pôde ser lida: {reason}"
+msgid_plural "{n} figuras não puderam ser lidas: {reason}"
+msgstr[0] "{n} figure could not be read: {reason}"
+msgstr[1] "{n} figures could not be read: {reason}"
 
 #: ui/widgets/plot/atom_table.py
 #, python-brace-format
@@ -1679,6 +2230,13 @@ msgid "{n} marcado fora do filtro"
 msgid_plural "{n} marcados fora do filtro"
 msgstr[0] "{n} marked atom outside the filter"
 msgstr[1] "{n} marked atoms outside the filter"
+
+#: ui/dialogs/project_export/pages.py
+#, python-brace-format
+msgid "{n} nota"
+msgid_plural "{n} notas"
+msgstr[0] "{n} note"
+msgstr[1] "{n} notes"
 
 #: ui/dialogs/calc_create/scf_list.py
 #, python-brace-format
@@ -1700,7 +2258,7 @@ msgstr "{title}: {kind}{short}"
 msgid "{title}: {kind}{short} (ver o log)"
 msgstr "{title}: {kind}{short} (see the log)"
 
-#: ui/widgets/shell/bars.py
+#: ui/widgets/shell/bars.py ui/widgets/shell/top_bar.py
 msgid "Árvore"
 msgstr "Tree"
 
@@ -1722,7 +2280,15 @@ msgstr "Atoms of {formula}"
 msgid "Átomos…"
 msgstr "Atoms…"
 
+#: ui/dialogs/project_export/tree.py
+msgid "É desenhada com os ajustes padrão"
+msgstr "Drawn with the default settings"
+
 #: ui/dialogs/run_details.py
 msgid "Última atualização"
 msgstr "Last update"
+
+#: ui/dialogs/calc_create/setup_page.py
+msgid "✓ SCF válido"
+msgstr "✓ Valid SCF"
 

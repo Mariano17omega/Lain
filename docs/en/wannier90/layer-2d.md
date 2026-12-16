@@ -42,17 +42,26 @@ layer.
 
 ## κ_L of a 2D layer {#layer}
 
-Slack's law was derived for a 3D crystal, and the elastic constants of a slab computed by thermo_pw in the supercell are
-diluted by the vacuum. The **2D correction (layer)** swaps the bulk for a layer: a thermo_pw run **on the layer's
-supercell**, with vacuum, in a folder beside the bulk's, chosen in the **thermo_pw folder (2D layer)** row of the folders
-dialog.
+Slack's law was derived for a 3D crystal. On a surface, **Use the 2D approximation** (*Usar aproximação 2D*) swaps the bulk's
+velocities and volume for those of a layer. The box is in the folders dialog, under the **thermo_pw folder**, and in the **κ_L
+(Slack)** section of the panel; both are the same choice, stored per folder. It starts unchecked: without it κ_L is the
+bulk's, with a note recommending the approximation when it can be computed (the folders dialog always recommends it).
+
+Lain looks at the cell of the `pw.x` input in the thermo_pw folder to tell whose elastic constants they are. **Vacuum** is an
+empty gap of at least 5 Å along a cell axis.
+
+| The thermo_pw folder | Box | 2D moduli | κ_L without the approximation |
+|---|---|---|---|
+| of the **bulk** (no vacuum), the usual case | your choice | $C^{2D} = t\,C$, with $t$ the layer's thickness | the bulk's (3D) |
+| of the **layer itself** (with vacuum) | checked and disabled | $C^{2D} = h\,C$, with $h$ the cell height | none: the $C_{ij}$ are diluted by the vacuum |
 
 ```mermaid
 flowchart TD
-    A["thermo_pw of the layer's supercell:<br/>C_ij (kbar) of the whole cell"] --> B["vacuum axis → plane of the layer<br/>(xy, yz or xz)"]
-    B --> C["C11, C22, C12 and C66 of the plane"]
-    C --> D["C2D = h · C (N/m)<br/>h = cell height along the normal"]
-    D --> E["K2D, Y2D, G2D and ν2D"]
+    A["thermo_pw: C_ij (kbar)"] --> B{"does the pw.x input<br/>have vacuum?"}
+    B -- "no: bulk" --> C["C2D = t · C of the bulk<br/>in the plane of the surface"]
+    B -- "yes: layer" --> D["C2D = h · C<br/>h = cell height along the normal"]
+    C --> E["K2D, Y2D, G2D and ν2D"]
+    D --> E
     E --> F["v_L = √((K2D + G2D) / ρ2D)<br/>v_T = √(G2D / ρ2D)"]
     F --> G["Hill v_a with v_L and v_T"]
     E --> H["γ from ν2D"]
@@ -62,14 +71,20 @@ flowchart TD
     J --> K
 ```
 
+With the bulk's thermo_pw, the cell, the atoms, $n$ and the area $A$ are the slab's (the `.win`), with the bulk's masses and,
+for an element the bulk does not have, the standard atomic mass. The plane of the $C_{ij}$ is the slab's, which requires the
+slab to be **in the bulk's axes**: each in-plane vector of the slab must be an integer combination of the bulk's vectors (3 %
+tolerance). A rotated slab, or one cut from another cell, goes without the approximation, and the note says why.
+
 ### The 2D moduli
 
-thermo_pw gives $C_{ij}$ (in kbar) of the whole cell, vacuum included. With $h$ the height of the cell along the layer's
-normal (vacuum and layer together, $V/A$), the moduli become 2D moduli, in N/m, with $1\ \text{kbar}\cdot\text{Å} = 0.01$
-N/m (for example, $C = 1500$ kbar and $h = 20$ Å give $C^{2D} = 300$ N/m):
+thermo_pw gives $C_{ij}$ in kbar. Multiplied by a length, they become 2D moduli, in N/m, with
+$1\ \text{kbar}\cdot\text{Å} = 0.01$ N/m (for example, $C = 1500$ kbar and 20 Å give $C^{2D} = 300$ N/m). The length is the
+layer's thickness $t$ when the $C_{ij}$ are the bulk's, and the height $h$ of the cell along the normal (vacuum and layer
+together, $V/A$) when they are those of the layer itself:
 
 $$
-C^{2D} = h\,C, \qquad
+C^{2D} = t\,C \ \ (\text{bulk}) \quad\text{or}\quad C^{2D} = h\,C \ \ (\text{layer}), \qquad
 K^{2D} = \frac{C_{11} + C_{22} + 2\,C_{12}}{4}, \qquad
 Y^{2D} = \frac{C_{11}\,C_{22} - C_{12}^{2}}{C_{11}}, \qquad
 G^{2D} = C_{66}, \qquad
@@ -94,14 +109,16 @@ $$
 v_L = \sqrt{\frac{K^{2D} + G^{2D}}{\rho^{2D}}}, \qquad v_T = \sqrt{\frac{G^{2D}}{\rho^{2D}}}.
 $$
 
-In an isotropic sheet they equal $\sqrt{Y^{2D}/(\rho^{2D}(1-\nu^2))}$ and $\sqrt{Y^{2D}/(2\rho^{2D}(1+\nu))}$, and $t$ does
-not enter them. The rest is the bulk's Slack model ([κ_L](fig-kappa-l.md#model)), with:
+In an isotropic sheet they equal $\sqrt{Y^{2D}/(\rho^{2D}(1-\nu^2))}$ and $\sqrt{Y^{2D}/(2\rho^{2D}(1+\nu))}$, and, for given
+$C^{2D}$, $t$ does not enter them. The rest is the bulk's Slack model ([κ_L](fig-kappa-l.md#model)), with:
 
 - $v_a = [(1/v_L^3 + 2/v_T^3)/3]^{-1/3}$, the out-of-plane mode (ZA) taken with $v_T$ as the second transverse one;
 - $\gamma$ from $\nu^{2D}$ by the same Belomestnykh relation, which holds only for $-1 < \nu^{2D} < 2/3$;
 - $\bar M$ and $n$ of the layer, and the volume per atom $V/\text{atom} = A\,t/\text{atoms}$.
 
-With the velocities fixed, $\kappa_L \propto t^{-2/3}$.
+With the layer's thermo_pw the velocities do not depend on $t$, and $\kappa_L \propto t^{-2/3}$. With the bulk's, $C^{2D}$ grows
+with $t$ and the mass per area does not, so the velocities go as $\sqrt{t}$ and $\kappa_L \propto t^{5/6}$; at the automatic
+thickness of a slab with no adsorbate, they are the bulk's in-plane ones.
 
 ### The thickness t
 
@@ -110,15 +127,18 @@ atoms of elements of the bulk; the field shows the value used, and a typed value
 
 !!! warning "Limits of this estimate"
     - Slack's γ, derived for 3D, has **not been verified** for a layer: the relation with ν is the crystal's.
-    - Without the layer's folder, without vacuum, with the plane off the Cartesian axes, without t, with $G^{2D} \le 0$ or
-      $K^{2D} + G^{2D} \le 0$, or with $\nu^{2D}$ outside $(-1, 2/3)$, κ_L and the total ZT use the bulk (3D), with a
-      warning that says why.
-    - With the 2D correction on, **Velocity average** is off (the layer uses the Hill average of its velocities), and the
+    - Without thermo_pw, with the slab off the bulk's axes, with the plane off the Cartesian axes, without t, with
+      $G^{2D} \le 0$ or $K^{2D} + G^{2D} \le 0$, or with $\nu^{2D}$ outside $(-1, 2/3)$, there is no 2D κ_L: κ_L and the total
+      ZT use the bulk (3D), with a warning that says why. With the layer's thermo_pw there is no bulk to fall back to, and κ_L
+      stays empty.
+    - A plane that holds the stacking direction of a layered material, such as (010), can give $\nu^{2D}$ above 2/3.
+    - A thermo_pw with vacuum in a folder that is not a surface gives no κ_L.
+    - With the 2D approximation on, **Velocity average** is off (the layer uses the Hill average of its velocities), and the
       title says "Slack's κ_L of the 2D layer".
 
 The warnings show $K^{2D}$, $Y^{2D}$, $G^{2D}$, $\nu^{2D}$, $t$, $\theta_a$ and κ_L(300 K) of the layer and the equivalent
-3D moduli, and **Save quantities** gains the "Layer (2D)" section, with the layer's κ_L beside the bulk's and the
-indication of which one the figure uses.
+3D moduli, and **Save quantities** gains the "Layer (2D)" section, with where the constants come from (bulk or layer) and, when there is a
+bulk κ_L, the two side by side and which one the figure uses.
 
 Code: `core/analysis/surface.py` (`surface_factor`), `core/analysis/layer2d.py` (`LayerModuli`, `LayerFacts`),
 `core/calculations/wannier90/kappa_layer.py` and `quantities_layer.py`.

@@ -34,7 +34,10 @@ def inherited_suffix(scf_path: Path | None) -> str:
     if match:
         name = name[match.end() :]
     best = ""
-    for type_prefix in (*(t.folder_prefix for t in REGISTRY), *LEGACY_PREFIXES):
+    for type_prefix in (
+        *(prefix for t in REGISTRY for prefix in (t.folder_prefix, *t.other_prefixes)),
+        *LEGACY_PREFIXES,
+    ):
         prefix = f"{type_prefix}_"
         if len(prefix) > len(best) and name.lower().startswith(prefix.lower()):
             best = prefix

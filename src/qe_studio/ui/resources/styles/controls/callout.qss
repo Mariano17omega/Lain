@@ -1,0 +1,55 @@
+/* An inline message with its action inside (ui/widgets/callout.py, spec 128). */
+QFrame[variant="callout"] {
+    border: 1px solid ${accent_border};
+    border-radius: 8px;
+    background: ${accent_soft};
+}
+QFrame[variant="callout"] QLabel {
+    background: transparent;
+    font-size: 12px;
+}
+QFrame[variant="callout"][level="info"] {
+    background: ${accent_soft};
+    border-color: ${accent_border};
+}
+QFrame[variant="callout"][level="info"] QLabel {
+    color: ${accent_text};
+}
+QFrame[variant="callout"][level="info"] QPushButton {
+    background: transparent;
+    border-color: ${accent_border};
+    color: ${accent_text};
+}
+QFrame[variant="callout"][level="warn"] {
+    background: ${badge_other_bg};
+    border-color: ${badge_other_border};
+}
+QFrame[variant="callout"][level="warn"] QLabel {
+    color: ${badge_other_fg};
+}
+QFrame[variant="callout"][level="warn"] QPushButton {
+    background: transparent;
+    border-color: ${badge_other_border};
+    color: ${badge_other_fg};
+}
+QFrame[variant="callout"][level="error"] {
+    background: ${badge_error_bg};
+    border-color: ${badge_error_border};
+}
+QFrame[variant="callout"][level="error"] QLabel {
+    color: ${badge_error_fg};
+}
+QFrame[variant="callout"][level="error"] QPushButton {
+    background: transparent;
+    border-color: ${badge_error_border};
+    color: ${badge_error_fg};
+}
+QFrame[variant="callout"] QPushButton:hover {
+    background: ${hover};
+}
+QFrame[variant="callout"] QPushButton:focus {
+    border-color: ${focus_ring};
+}
+QFrame[variant="callout"]:focus {
+    border-color: ${focus_ring};
+}

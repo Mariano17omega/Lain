@@ -52,7 +52,15 @@ from ...qe.wannier90.win import WinFile
 from ...qe.wannier90.wout import WoutFile
 from ..base import DetectionResult, SniffFn
 from ..load_cache import CACHE
-from .other_folders import DftBands, OtherFolders, ProjwfcDos, read_other
+from ..stamps import stamp_files
+from .other_folders import (
+    DftBands,
+    OtherFolders,
+    ProjwfcDos,
+    bulk_layer,
+    layer_off_surface,
+    read_other,
+)
 from .own_files import OwnFiles, companions, read_own
 
 __all__ = [
@@ -98,7 +106,9 @@ class WannierDataset:
     thermo_file: Path | None
     surface: SurfaceFactor | None  # None without a bulk (or without its species)
     is_surface: bool  # ``looks_like_surface``: the default of the correction (spec 114)
-    slack: SlackModels | None  # κ_L by both averages (spec 122); None without the bulk or thermo_pw
+    # κ_L of the bulk by both averages (spec 122); None without the bulk or thermo_pw, or with the
+    # thermo_pw of a layer.
+    slack: SlackModels | None
     gaps: tuple[tuple[float, float], ...]  # eV, E − E_F
     spurious: tuple[LabelCheck, ...]
     sources: Sources
@@ -114,16 +124,24 @@ class WannierDataset:
     # The comparison along the whole DFT path (spec 121); None when it could not be made (no DFT
     # path, no alat or E_F, or paths whose high-symmetry points differ): only the points' marks.
     path_check: PathMismatch | None = None
-    # The 2D layer of spec 123, from its thermo_pw folder: its moduli and cell, its thermo_pw output and
-    # pw.x input, and why there is none ("" when read).
+    # The 2D layer (specs 123, 149), on a surface: from the thermo_pw of its own supercell
+    # (``layer_run``, whose pw.x input is ``layer_input``) or from the bulk's C_ij; and why there is
+    # none ("" when there is one, and off a surface).
+    layer_run: bool = False
     layer: LayerFacts | None = None
-    layer_file: Path | None = None
     layer_input: Path | None = None
     layer_reason: str = ""
     # The convergence of the run (spec 125): ``wout_file`` None without the seed's .wout, ``wout``
     # None also when it cannot be read (a "read" note says it).
     wout: WoutFile | None = None
     wout_file: Path | None = None
+    # Every file read, of this folder and the others, with its date then (spec 135).
+    stamps: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def has_kappa(self) -> bool:
+        """A κ_L can be asked for: the bulk's, or a 2D layer's."""
+        return self.slack is not None or self.layer is not None
 
     @property
     def num_wann(self) -> int | None:
@@ -196,7 +214,7 @@ def _surface(own: OwnFiles, bulk: BulkFacts | None, notes: list[str]) -> Surface
 
 def _slack(other: OtherFolders, notes: list[str]) -> SlackModels | None:
     bulk, thermo = other.bulk, other.thermo
-    if bulk is None or thermo is None:
+    if bulk is None or thermo is None or other.layer_run:
         return None
     sound, hill = thermo.sound, thermo.hill
     v_l = sound.vp if sound is not None else None
@@ -327,6 +345,14 @@ def build_dataset(result: DetectionResult, sniff: SniffFn, sources: Sources) -> 
     notes = list(own.notes) + list(other.notes)
     surface = _surface(own, other.bulk, notes)
     slack = _slack(other, notes)
+    is_surface = looks_like_surface(own.win)
+    layer, layer_reason = None, ""
+    if is_surface:
+        layer, layer_reason = (
+            (other.layer, other.layer_reason) if other.layer_run else bulk_layer(own.win, other)
+        )
+    elif other.layer_run:
+        notes.append(layer_off_surface())
     outer, frozen = energy_windows(own.win, own.fermi, own.eig)
     dataset = WannierDataset(
         result.folder,
@@ -349,7 +375,7 @@ def build_dataset(result: DetectionResult, sniff: SniffFn, sources: Sources) -> 
         other.thermo,
         other.thermo_file,
         surface,
-        looks_like_surface(own.win),
+        is_surface,
         slack,
         _gaps(own, other.dft),
         _spurious(own, other.dft, frozen),
@@ -358,12 +384,13 @@ def build_dataset(result: DetectionResult, sniff: SniffFn, sources: Sources) -> 
         outer_window=outer,
         frozen_window=frozen,
         path_check=_path_check(own, other.dft, frozen),
-        layer=other.layer,
-        layer_file=other.layer_file,
+        layer_run=other.layer_run,
+        layer=layer,
         layer_input=other.layer_input,
-        layer_reason=other.layer_reason,
+        layer_reason=layer_reason,
         wout=own.wout,
         wout_file=own.wout_file,
+        stamps=stamp_files(_files_read(result, other)),
     )
     groups = {"read": tuple(notes)} | {
         name: tuple(lines) for name, lines in diagnostic_groups(dataset).items()
@@ -371,6 +398,12 @@ def build_dataset(result: DetectionResult, sniff: SniffFn, sources: Sources) -> 
     warnings = list(dict.fromkeys([*result.warnings, *sources.warnings]))
     lines = tuple(line for part in groups.values() for line in part)
     return replace(dataset, diagnostics=lines, groups=groups, warnings=warnings)
+
+
+def _files_read(result: DetectionResult, other: OtherFolders) -> list[Path]:
+    win = result.file("win")
+    own = [path for paths in result.files.values() for path in paths]
+    return [*own, *(companions(win).values() if win is not None else ()), *other.files]
 
 
 def _sources(result: DetectionResult) -> Sources:

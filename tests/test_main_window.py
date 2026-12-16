@@ -14,10 +14,11 @@ from qe_studio.core.project.nav_store import NavigationStore
 from qe_studio.core.sync.controller import SyncReport, SyncStatus
 from qe_studio.core.sync.rsync import Endpoint
 from qe_studio.ui.main_window import MainWindow
-from qe_studio.ui.shell.layout_controller import fit_widths
+from qe_studio.ui.shell.layout_controller import fill_last, fit_widths
 from qe_studio.ui.theme.manager import ThemeManager
 from qe_studio.ui.widgets.files.fs_model import SORT_DATE
-from qe_studio.ui.widgets.shell.bars import ActivityBar, TopBar
+from qe_studio.ui.widgets.shell.bars import ActivityBar
+from qe_studio.ui.widgets.shell.top_bar import TopBar
 from qe_studio.ui.widgets.shell.workspace import ImageViewer
 from qe_studio.ui.widgets.viewer.text_viewer import TextViewer
 
@@ -44,8 +45,9 @@ def test_window_builds_with_badges(qtbot, main_window, demo_project):
         "03_bands": ["BANDS"],
         "04_pdos": ["PDOS"],
     }
-    assert not hasattr(window.top_bar, "cluster_label")  # spec 33 R3: only the LED
-    assert "não configurado" in window.top_bar.led.toolTip()
+    assert not hasattr(window.top_bar, "cluster_label")  # spec 33 R3
+    assert not hasattr(window.top_bar, "led")  # spec 129 R2: the dot of "Rsync" says it
+    assert window.activity.rsync.toolTip().startswith("Sincronização desligada")
 
 
 def test_hidden_dirs_are_filtered(qtbot, main_window, demo_project):
@@ -106,7 +108,6 @@ def test_folder_selection_updates_panels(qtbot, main_window, demo_project):
     window.on_folder_selected(demo_project / "04_pdos")
     assert window.files.folder == demo_project / "04_pdos"
     assert window.top_bar.breadcrumb.toolTip() == str(demo_project / "04_pdos")
-    assert window.status.path.full_text() == "04_pdos"
 
 
 def test_open_text_and_image(qtbot, main_window, demo_project, tmp_path):
@@ -237,10 +238,9 @@ def test_closing_stores_the_mode(qtbot, main_window):
 def test_panel_toggles(qtbot, main_window):
     window = main_window
     window.set_panel_visible("grid", False)
-    assert not window.files.isVisible()
-    assert not window.activity.grid.isChecked() and not window.top_bar.toggles["grid"].isChecked()
-    window.activity.grid.click()
-    assert window.files.isVisible()
+    assert not window.files.isVisible() and not window.top_bar.toggles["grid"].isChecked()
+    window.top_bar.toggles["grid"].click()
+    assert window.files.isVisible() and window.top_bar.toggles["grid"].isChecked()
     window.set_left_mode("params")
     assert window.left.currentIndex() == 1
     assert not window.activity.tree.isChecked()
@@ -279,9 +279,43 @@ def test_top_bar_tree_toggle_unchecks_the_sidebar_button(qtbot, main_window):
     assert window.activity.tree.isChecked()
 
 
-def test_activity_bar_has_no_params_button(qtbot, main_window):
-    assert not hasattr(main_window.activity, "params")
-    assert not hasattr(ActivityBar, "params_requested")
+def test_the_top_bar_selector_names_its_columns(qtbot, main_window):
+    """Spec 129 R2: "Árvore | Grade | Workspace", each one on while its column is in view."""
+    bar = main_window.top_bar
+    assert [bar.toggles[k].text() for k in ("tree", "grid", "workspace")] == [
+        "Árvore",
+        "Grade",
+        "Workspace",
+    ]
+    for key, panel in (("tree", main_window.left), ("grid", main_window.files)):
+        bar.toggles[key].click()
+        assert panel.isHidden() and not bar.toggles[key].isChecked()
+        bar.toggles[key].click()
+        assert not panel.isHidden() and bar.toggles[key].isChecked()
+    bar.toggles["workspace"].click()
+    assert main_window.workspace.isVisible()
+
+
+def test_ajustes_without_a_plot_stays_off(qtbot, main_window):
+    """Spec 129 R1: "Ajustes" is Ctrl+4; with no plot open it says so and shows nothing."""
+    window = main_window
+    told = []
+    window.focus_areas.message.connect(lambda text, *_: told.append(text))
+    window.activity.params.click()
+    assert told and "Nenhum gráfico aberto" in told[0]
+    assert window.left.currentIndex() == 0 and not window.activity.params.isChecked()
+    assert window.activity.tree.isChecked()
+
+
+def test_ajustes_toggles_the_adjustments(qtbot, main_window, monkeypatch):
+    window = main_window
+    monkeypatch.setattr(window, "current_plot", lambda: object())  # a plot is open
+    window.activity.params.click()
+    assert window.left.currentIndex() == 1 and not window.left.isHidden()
+    assert window.activity.params.isChecked() and not window.activity.tree.isChecked()
+    window.activity.params.click()  # again: back to the tree
+    assert window.left.currentIndex() == 0
+    assert not window.activity.params.isChecked() and window.activity.tree.isChecked()
 
 
 def test_workspace_starts_hidden(qtbot, main_window):
@@ -291,7 +325,7 @@ def test_workspace_starts_hidden(qtbot, main_window):
     tree, grid, workspace = window.splitter.sizes()
     assert workspace == 0
     assert tree + grid == window.splitter.width() - window.splitter.handleWidth()
-    assert tree == pytest.approx((tree + grid) * 280 / 600, abs=2)
+    assert tree == 280  # spec 129 R6: the tree keeps its width, the grid takes the rest
 
 
 def test_viewable_files_open_the_workspace(qtbot, main_window, demo_project, tmp_path, monkeypatch):
@@ -339,7 +373,13 @@ def test_fit_widths():
     assert fit_widths({"tree": 100, "grid": 900}, minimums, 1000) == {"tree": 200, "grid": 800}
 
 
-def test_hiding_the_workspace_keeps_the_ratio(qtbot, main_window):
+def right_edge(widget) -> int:
+    return widget.mapTo(widget.window(), widget.rect().topRight()).x()
+
+
+def test_hiding_the_workspace_lets_the_grid_take_the_rest(qtbot, main_window):
+    """Spec 129 R6: the grid reaches the splitter's right edge and the tree keeps its width;
+    showing the workspace again gives the sizes back."""
     window = main_window
     splitter = window.splitter
     window.set_panel_visible("workspace", True)
@@ -347,27 +387,58 @@ def test_hiding_the_workspace_keeps_the_ratio(qtbot, main_window):
     splitter.setSizes([280, 320, total - 600])
     before = splitter.sizes()
     assert before == [280, 320, total - 600]
-    window.set_panel_visible("workspace", False)
+    window.top_bar.toggles["workspace"].click()
     tree, grid, workspace = splitter.sizes()
-    assert workspace == 0 and tree + grid == total + splitter.handleWidth()
-    assert tree == pytest.approx((tree + grid) * 280 / 600, abs=2)
+    assert workspace == 0 and tree == 280 and grid == total + splitter.handleWidth() - 280
+    assert right_edge(window.files) == right_edge(splitter)
     window.top_bar.toggles["workspace"].click()
     assert splitter.sizes() == before
 
 
-def test_hiding_the_grid_keeps_the_ratio(qtbot, main_window):
+def test_a_resize_without_the_workspace_keeps_the_grid_width(qtbot, main_window):
+    window = main_window
+    window.resize(1400, 800)
+    window.set_panel_visible("workspace", True)
+    total = sum(window.splitter.sizes())
+    window.splitter.setSizes([280, 320, total - 600])
+    window.set_panel_visible("workspace", False)
+    window.resize(1200, 800)
+    qtbot.waitUntil(lambda: right_edge(window.files) == right_edge(window.splitter))
+    window.splitter.splitterMoved.emit(280, 1)  # what was there is taken as the working widths
+    assert window.panel_layout.panel_widths["grid"] == 320
+    window.set_panel_visible("workspace", True)
+    assert window.splitter.sizes()[:2] == [280, 320]
+
+
+def test_hiding_the_grid_lets_the_workspace_take_the_rest(qtbot, main_window):
     window = main_window
     splitter = window.splitter
     window.set_panel_visible("workspace", True)
     total = sum(splitter.sizes())
     splitter.setSizes([300, 300, total - 600])
     before = splitter.sizes()
-    window.activity.grid.click()
+    window.top_bar.toggles["grid"].click()
     tree, grid, workspace = splitter.sizes()
-    assert grid == 0 and tree + workspace == total + splitter.handleWidth()
-    assert tree == pytest.approx((tree + workspace) * 300 / (total - 300), abs=2)
-    window.activity.grid.click()
+    assert grid == 0 and tree == 300 and workspace == total + splitter.handleWidth() - 300
+    window.top_bar.toggles["grid"].click()
     assert splitter.sizes() == before
+
+
+def test_only_the_tree_fills_the_window(qtbot, main_window):
+    window = main_window
+    window.set_panel_visible("grid", False)
+    tree, grid, workspace = window.splitter.sizes()
+    assert grid == workspace == 0 and tree == window.splitter.width()
+
+
+def test_fill_last():
+    minimums = {"tree": 200, "grid": 170, "workspace": 320}
+    assert fill_last({"tree": 280, "grid": 320}, minimums, 1440) == {"tree": 280, "grid": 1160}
+    widths = {"tree": 280, "grid": 320, "workspace": 840}
+    assert fill_last(widths, minimums, 1440) == {"tree": 280, "grid": 320, "workspace": 840}
+    # Not enough room for the last one: the others shrink, nobody below its minimum.
+    assert fill_last(widths, minimums, 700) == {"tree": 200, "grid": 180, "workspace": 320}
+    assert fill_last({"tree": 280}, minimums, 900) == {"tree": 900}
 
 
 def test_dragged_divider_is_remembered(qtbot, main_window):
@@ -500,18 +571,23 @@ def test_a_closed_window_survives_the_cycle_collector(qtbot, tmp_path):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
-def test_top_bar_shows_the_cluster_only_as_a_led(qtbot):
-    """Spec 33 R3: no user@host text in the bar; the address is in the LED's tooltip."""
-    bar = TopBar(ThemeManager("dark"))
+def test_the_cluster_is_only_the_dot_of_rsync(qtbot):
+    """Spec 33 R3, spec 129 R2: no user@host text in the bars; the state is the dot of "Rsync" and
+    its tooltip has the sentence and the address, under what it would pull."""
+    theme = ThemeManager("dark")
+    top, bar = TopBar(theme), ActivityBar(theme)
+    qtbot.addWidget(top)
     qtbot.addWidget(bar)
-    assert not hasattr(bar, "cluster_label")
+    assert not hasattr(top, "cluster_label") and not hasattr(top, "led")
+    bar.set_sync_tooltip("Sincronizar 03_bands")
     bar.set_cluster("usuario@host", "online")
-    assert bar.led.state == "online"
-    assert bar.led.toolTip() == "Cluster acessível\nusuario@host"
-    shown = [label.text() for label in bar.findChildren(QLabel)]
+    assert bar.rsync.dot_state == "online"
+    assert bar.rsync.toolTip() == "Sincronizar 03_bands\nCluster acessível\nusuario@host"
+    shown = [label.text() for label in [*top.findChildren(QLabel), *bar.findChildren(QLabel)]]
     assert all("usuario@host" not in text for text in shown)
-    bar.set_cluster("cluster não configurado", "disabled")  # nothing to add to the state's sentence
-    assert bar.led.toolTip() == "Cluster não configurado (config.yaml)"
+    bar.set_cluster("cluster não configurado", "disabled")  # the scope says it already
+    assert bar.rsync.dot_state is None
+    assert bar.rsync.toolTip() == "Sincronizar 03_bands"
 
 
 def pump(seconds: float) -> None:
@@ -525,24 +601,40 @@ def test_activity_bar_has_no_plot_button(main_window):
     assert not hasattr(ActivityBar, "plot_requested")
 
 
-def test_activity_bar_holds_generate_and_grids(main_window):
-    bar = main_window.activity
-    order = [b for b in bar.findChildren(type(bar.tree)) if b is not bar.theme_button]
-    assert order == [
-        bar.tree,
-        bar.grid,
-        bar.generate,
-        bar.grids,
-        bar.rsync,
-        bar.remote,
-        bar.new_calc,
-    ]
+def bar_items(bar) -> list:
+    """The activity bar from top to bottom: its buttons, "|" for a stroke, "~" for the stretch."""
+    items = []
+    for row in range(bar._column.count()):
+        item = bar._column.itemAt(row)
+        widget = item.widget()
+        if widget is None:
+            if item.spacerItem() is not None and item.spacerItem().sizeHint().height() == 0:
+                items.append("~")
+        elif widget.objectName() == "activitySeparator":
+            items.append("|")
+        elif not widget.isHidden():
+            items.append(widget.text())
+    return items
+
+
+def test_activity_bar_in_groups(main_window):
+    """Spec 129 R1: see (with "Gráficos", spec 135), make, cluster, then "Início" (spec 131) and the
+    theme; no "Grade"."""
+    window = main_window
+    assert bar_items(window.activity) == [
+        "Árvore", "Ajustes", "Gráficos", "|", "Plotar", "Criar", "Grids", "|", "Rsync", "Cluster",
+        "~",
+        "Início", "Tema"
+    ]  # fmt: skip
+    window.activity.set_cluster("usuario@host", "online")  # "Histórico" only with a cluster
+    assert bar_items(window.activity)[-5:] == ["Cluster", "Histórico", "~", "Início", "Tema"]
+    assert not hasattr(window.activity, "grid")
     for name in ("generate", "grids", "generate_requested", "grids_requested"):
         assert not hasattr(main_window.top_bar, name)
 
 
-def test_the_sidebar_button_is_called_plot(main_window):
-    assert main_window.activity.generate.text() == "Plot"
+def test_the_sidebar_button_is_called_plotar(main_window):
+    assert main_window.activity.generate.text() == "Plotar"
     # Ctrl+G is "Gerar Plot", which always saves: the button that may only open the panels has none
     assert "Ctrl+G" not in main_window.activity.generate.toolTip()
     assert "Ctrl+G" in main_window.params.generate_button.toolTip()

@@ -150,13 +150,13 @@ def test_the_plan_asks_for_what_is_unknown_and_not_left_empty(tmp_path):
     result = wannier_result(folder)
     memory = FolderMemory(tmp_path / "folders.json", root=tmp_path / "raiz")
     plan = plan_sources(result, memory)
-    assert plan.is_surface and plan.layer_2d  # boltz_2d_dir = z
-    assert [row.key for row in plan.rows][-2:] == ["thermo_layer", "bulk_scf"]
-    # A slab without thermo_pw; its boltz_2d_dir asks for the layer's thermo_pw (spec 123 R1).
-    assert plan.asking == ("bands", "pdos", "thermo_pw", "thermo_layer", "bulk_scf")
+    assert plan.is_surface and plan.use_2d is None and not plan.must_ask_2d
+    assert [row.key for row in plan.rows][-2:] == ["thermo_pw", "bulk_scf"]
+    assert plan.asking == ("bands", "pdos", "thermo_pw", "bulk_scf")  # a slab without thermo_pw
     write_fingerprint(folder)
-    assert plan_sources(result, memory).asking == ("thermo_layer",)  # thermo_pw gives the bulk
-    memory.set_sources(folder, {}, {"thermo_pw", "thermo_layer"})
+    plan = plan_sources(result, memory)
+    assert plan.asking == () and plan.must_ask_2d  # thermo_pw gives the bulk
+    memory.set_sources(folder, {}, {"thermo_pw"})
     assert plan_sources(result, memory).asking == ("bulk_scf",)
 
 

@@ -18,13 +18,20 @@ from pathlib import Path
 from .job_script import job_name, pe_slots
 
 # The stdout half of a queue log: PBS/Torque/SGE ``job.o12345``, job arrays ``job.o12345.1``.
-JOB_STDOUT = re.compile(r"^(?P<name>.+)\.o\d+(?:[.-]\d+)?$", re.IGNORECASE)
+JOB_STDOUT = re.compile(r"^(?P<name>.+)\.o(?P<id>\d+)(?:[.-]\d+)?$", re.IGNORECASE)
 CORES_PER_MACHINE = 32  # a fact of the cluster, like the QE paths of the templates (decision 4)
 
 SCRIPT_SUFFIX = ".qsub"
 # ``ther02 32 physica.q@ther02 UNDEFINED``: the machine's name varies, the ``@`` of the third column
 # stays. An ``@`` anywhere else does not count: an error message can have one too.
 _HOST_LINE = re.compile(r"^\S+\s+\d+\s+\S+@\S+\s+\S+$")
+
+
+def stdout_job_id(name: str) -> int | None:
+    """The job number of the stdout log called ``name``; None for any other file. The scheduler
+    counts up, so the highest number is the latest run."""
+    match = JOB_STDOUT.match(name)
+    return int(match["id"]) if match else None
 
 
 def machines_of(cores: int) -> int:

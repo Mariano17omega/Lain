@@ -19,6 +19,7 @@ from qe_studio.core.calc_create.scf_info import read_scf
 from qe_studio.core.calc_create.types import REGISTRY, by_id
 from qe_studio.core.calc_create.types.base import Work
 from qe_studio.core.calc_create.types.script import MYEMAIL_NOTE
+from qe_studio.core.calc_create.unit import UNIT_OUTDIR
 from qe_studio.core.config import JobsConfig
 from qe_studio.core.viewer.qsub_lint import lint_script
 from reference_helpers import REFERENCE, needs_reference
@@ -202,6 +203,9 @@ def test_every_input_variable_is_a_shell_name_and_used_once():
             for variable in script_inputs(script):
                 assert re.fullmatch(r"[A-Z_][A-Z0-9_]*", variable), variable
                 assert script.count(f"{variable}=") == 1
+                if calc_type.runs_series:  # spec 147: the loop reads it and runs its copies
+                    assert f'"${{{variable}}}" > "$input"' in script
+                    continue
                 assert script.count(f'-i "${{{variable}}}"') == 1
 
 
@@ -252,6 +256,9 @@ def test_scripts_run_exactly_the_planned_inputs():
         for scf in (al(), ni()):
             plan = calc_type.plan(scf, {"kpath": AL_PATH}, JOBS)
             inputs = [f.name for f in plan.files if f.name.endswith(".in")]
+            if calc_type.runs_series:  # spec 147: run in test_qsub_convergence.py
+                assert list(script_inputs(plan.files[0].text).values()) == inputs
+                continue
             assert runs(plan.files[0].text) == inputs
 
 
@@ -290,6 +297,12 @@ def test_every_step_is_checked(scf):
     for calc_type in REGISTRY:
         script = calc_type.plan(scf(), {"kpath": AL_PATH}, JOBS).files[0].text
         lines = script.split("\n")
+        if calc_type.runs_series:  # the one program of the loop, with its own check under it
+            run = lines.index('    ${MPICOMMAND} ${QE_COMMAND} -i "$input" > "$output"')
+            assert lines[run + 1] == '    check_step $? "$output"'
+            assert script.count("check_step $? ") == 1
+            assert script.count("check_step() {") == 1
+            continue
         steps = [(k, match[1]) for k, line in enumerate(lines) if (match := RUN.search(line))]
         assert steps, calc_type.id
         for k, variable in steps:
@@ -298,6 +311,16 @@ def test_every_step_is_checked(scf):
         assert script.count("check_step() {") == 1, calc_type.id
         function = script.index("check_step() {")
         assert script.index('sendMail "Running ..."') < function < script.index(lines[steps[0][0]])
+
+
+def test_every_script_empties_tmp_only_at_its_end():
+    """After the done mail: every step that fails left before, and ``$?`` of the mail is not changed."""
+    assert UNIT_OUTDIR == "./tmp/"  # the folder the template names
+    for calc_type in REGISTRY:
+        script = calc_type.plan(al(), {"kpath": AL_PATH}, JOBS).files[0].text
+        assert script.count("rm -rf ") == 1, calc_type.id
+        tail = script[script.index('sendMail "Job done" "$?"') :]
+        assert "\nrm -rf ./tmp/*\n\nexit 0" in tail, calc_type.id
 
 
 def test_only_thermo_pw_runs_another_program_as_qe_command():

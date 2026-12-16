@@ -143,10 +143,12 @@ def report(
     num_wann: int | None,
     notes: Sequence[str],
     projections: Sequence[tuple[str, str]] = (),
+    blocks: Sequence[str] = (),
 ) -> PlannedFile:
     """``geracao.md``: the E_F and the edges with their sources, the six energies with their rules,
     ``num_wann`` and the orbitals, the band path's source, the lines of the initial projections
-    (``wannier90_scdm.report_lines``, spec 126) and the warnings."""
+    (``wannier90_scdm.report_lines``, spec 126) and the warnings; ``blocks`` after the table of
+    orbitals (the projections of the PDOS, spec 142)."""
     unknown = _("desconhecido")
 
     def energy(value: float | None) -> str:
@@ -177,5 +179,5 @@ def report(
     lines.append(("kpoint_path", found.path_source or unknown))
     lines += projections
     lines += [(_("Aviso"), text) for text in dict.fromkeys([*found.warnings, *notes])]
-    blocks = [_orbital_table(found.count)] if found.count and found.count.rows else []
-    return report_file(lines, blocks)
+    tables = [_orbital_table(found.count)] if found.count and found.count.rows else []
+    return report_file(lines, [*tables, *blocks])

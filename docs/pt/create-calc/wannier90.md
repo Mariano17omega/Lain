@@ -67,7 +67,8 @@ se apoia, está na seção [Wannier90](../wannier90/index.md) (comece por [Criar
     `dis_win_min < dis_froz_min ≤ dis_froz_max < dis_win_max` e `boltz_mu_min ≤ boltz_mu_max` são exigidos; uma cauda
     de μ fora da janela congelada é aviso. Só com o E_F, confira se μ alcança a banda de condução. A origem das bordas, a regra de 10 kT e a contagem do
     `num_wann` estão em [Janelas de energia e `num_wann`](../wannier90/windows.md).
-- **Projeções iniciais** (aba do `.win`, também no modo Padrão): **Aleatórias (random)**, o padrão, mantém o
+- **Projeções iniciais** (aba do `.win`, também no modo Padrão), três botões de rádio, cada um com os seus campos:
+  **Aleatórias (random)**, o padrão, mantém o
   `begin projections` / `random` / `end projections` do modelo. **SCDM (auto_projections)** escreve
   `auto_projections = true` no lugar deles e acrescenta ao `pw2wan.in` `scdm_proj = .true.`,
   `scdm_entanglement = 'erfc'`, `scdm_mu` e `scdm_sigma`: o `pw2wannier90.x` monta as projeções iniciais da matriz
@@ -83,7 +84,15 @@ se apoia, está na seção [Wannier90](../wannier90/index.md) (comece por [Criar
       os dois valores são pedidos (digite-os, ou refaça a PDOS com mais bandas). Sem a pasta de PDOS, digite os dois.
       Um σ igual a zero ou negativo deixa **Criar** desabilitado (o `pw2wannier90.x` para com ele).
 
-    O diagrama de decisão e as equações estão em [Projeções iniciais: aleatórias × SCDM](../wannier90/projections.md).
+    **Orbitais da PDOS** escreve, depois do `random`, uma linha por espécie com os orbitais que a pasta de PDOS mostra
+    na janela externa (`O: p`, `Hg: s,d`). Uma espécie entra com um orbital quando algum átomo dela o tem com 1 % ou
+    mais dos estados da janela; uma tabela somente leitura sob o rádio mostra espécie, orbital, "% da janela" e
+    funções (2l+1 vezes os átomos da espécie), e o `num_wann` automático é a soma delas. Digitado maior, o resto fica
+    aleatório (a janela diz quantas funções); menor, **Criar** fica desabilitado. Pede a pasta de PDOS e fica
+    desligado com uma PDOS com spin-órbita.
+
+    O diagrama de decisão e as equações estão em
+    [Projeções iniciais: aleatórias, SCDM e orbitais da PDOS](../wannier90/projections.md).
 - Um SCF com `nspin = 2` ou `noncolin` é recusado no passo 1.
 - **Script**: o `pw.x` e o `pw2wannier90.x` são [conferidos](index.md#check-step) como sempre; o `wannier90.x` e o
   `postw90.x` não escrevem `JOB DONE`, então cada passo deles é conferido pela própria última linha (`.nnkp written` e
@@ -91,6 +100,6 @@ se apoia, está na seção [Wannier90](../wannier90/index.md) (comece por [Criar
   para o `<seed>.werr`.
 
 Código: `core/calc_create/types/wannier90.py` (campos em `types/wannier90_fields.py`, o que as pastas dão em
-`types/wannier90_folders.py`, as projeções em `types/wannier90_scdm.py`, as regras e a leitura das pastas em
+`types/wannier90_folders.py`, as projeções em `types/wannier90_scdm.py` e `types/wannier90_orbitals.py`, as regras e a leitura das pastas em
 `core/calc_create/wannier/`, as projetabilidades em `core/qe/projectability.py`); templates `qsub/wannier90.qsub.j2`, `qe/wannier90/seed.win.j2` e
 `qe/wannier90/pw2wan.in.j2`.

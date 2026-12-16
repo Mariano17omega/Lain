@@ -16,7 +16,8 @@ do thermo_pw ([de onde vem](plot-algorithm.md#availability)).
 | a velocidade média de Debye (direcional) | o thermo_pw ("Average Debye sound velocity") | a média direcional |
 | $\nu$, a razão de Poisson de Hill | o thermo_pw | $\gamma$ |
 
-O bulk vem do SCF escolhido para ele ou, sem esse, do input do `pw.x` que o thermo_pw leu.
+O bulk vem do SCF escolhido para ele ou, sem esse, do input do `pw.x` que o thermo_pw leu
+(um thermo_pw de [camada](layer-2d.md#layer), com vácuo, não serve de bulk).
 
 ## O modelo {#model}
 
@@ -122,7 +123,7 @@ ZT_{ii} = \frac{T\cdot \mathrm{PF}_{ii}}{\kappa_{e,ii} + \kappa_L}.
 $$
 
 PF e κ_e são os de [κ_e, PF e ZT](fig-derived.md), na diagonal e, numa superfície, com a
-[correção de superfície](layer-2d.md#surface-correction). O κ_L é o do bulk ou, com a **Correção 2D (camada)** ligada, o da
+[correção de superfície](layer-2d.md#surface-correction). O κ_L é o do bulk ou, com a **aproximação 2D** ligada, o da
 [camada](layer-2d.md#layer); **não** é multiplicado pelo fator de superfície e é o mesmo em todas as componentes (isotrópico).
 Como PF e κ_e são proporcionais a τ e κ_L não é, o ZT total depende do [τ](fig-transport.md#tau) escolhido.
 

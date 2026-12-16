@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QMessageBox
 
 from project_helpers import config_of
 from qe_studio.ui.dialogs.overwrite import OverwriteChoice
+from toast_helpers import told
 
 from conftest import FIXTURES
 
@@ -62,7 +63,7 @@ def test_the_files_are_named_from_the_project_and_a_csv_comes_with_them(qtbot, w
     )
     assert header.startswith("k (2π/alat);Banda 1 (E−E_F, eV);Banda 2")
     assert "," in first and "." not in first and ";" in first  # decimal commas, columns by ';'
-    assert window.status.message.text() == "Salvo em plots/: " + ", ".join(p.name for p in written)
+    assert told(window) == "Salvo em plots/: " + ", ".join(p.name for p in written)
 
 
 def test_a_second_export_asks_about_the_whole_set_and_the_new_version_has_a_csv_too(

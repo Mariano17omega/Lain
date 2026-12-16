@@ -17,7 +17,8 @@ unbalanced parenthesis, malformed logical/number, misspelled namelist or card, b
 of what they **mean**, from the text alone: `ecutrho` not above `ecutwfc` (pw.x stops) or below 4 × `ecutwfc`; a US/PAW
 pseudopotential (by its name) with `ecutrho` ≤ 4 × and below 300 Ry; `smearing` without `degauss`; `nspin = 2` without
 a starting magnetization; `relax`/`md` without `&IONS` and `vc-relax`/`vc-md` without `&CELL`; `nat` different from the
-rows of `ATOMIC_POSITIONS`; an `automatic` mesh with 1 point along an axis with no vacuum, shorter than 15 Å. An error
+rows of `ATOMIC_POSITIONS`; an `automatic` mesh with 1 point along an axis with no vacuum, shorter than 15 Å. In any input, a `???`
+still to fill in (what a [converted CIF](convert-input.md#cif-to-a-pwx-input) leaves). An error
 (red) is what makes pw.x stop or compute something else; a warning, what runs but probably gives a poor result.
 Problems are underlined, marked in the margin and counted in a banner (**Ir ao primeiro**, `F8` / `Shift+F8`). A strip of chips shows `calculation`, cutoffs, the `K_POINTS` grid etc. (click jumps to the line).
 

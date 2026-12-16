@@ -11,11 +11,13 @@ the equations of the research project (``Projeto_de_Pesquisa.pdf`` §5.4):
   ``σS = −(σS)_file`` (``:598``).
 - **Electronic thermal conductivity** ``κ_e = K − T·Sᵀ·σ·S`` (eq. 14, written there as ``K − SσSᵀ``
   for the symmetric case; ``:600-602``). The transpose matters when S is not symmetric.
-- **Masks** (``:587-593``, ``:611-618``): a point is ``bad`` when σ (the block) is singular
-  (``det σ / |∏σ_ii| ≤ 1e-10``), a diagonal σ_ii ≤ 0, or S is all zero (σ = 0 in a gap at low T);
-  every quantity there is NaN. Deep in a gap κ_e is the difference of two nearly equal numbers:
-  ``κ_e,ii ≤ 1e-6·K_ii`` means more than six digits were lost (or it went negative), and that
-  diagonal κ_e,ii is NaN (``noise``).
+- **The gap** (``:587-593``, ``:611-618``): a point is ``bad`` when σ (the block) is singular
+  (``det σ / |∏σ_ii| ≤ 1e-10``), a diagonal σ_ii ≤ 0, or S is all zero (σ = 0 in a gap at low T,
+  where BoltzWann writes S = 0). Deep in a gap κ_e is the difference of two nearly equal numbers:
+  ``κ_e,ii ≤ 1e-6·K_ii`` means more than six digits were lost (or it went negative) (``noise``).
+  Unlike the script, neither is NaN, which would break every curve across the gap: S, σ, σS and K
+  keep the file's values (zero there), κ_e is 0 at those points and ZT_e is 0 wherever it is not
+  finite (0/0). The masks are kept for the diagnostics, and the plot shades the DFT gap.
 - **Figures of merit** (eqs. 19–20, spec 124 R1): ``PF_ii = (Sᵀσ S)_ii = Σ_jk S_ji σ_jk S_ki``, the
   same contraction as κ_e (S transposed on the left, not ``S σ Sᵀ``), so ``T·PF_ii + κ_e,ii = K_ii``;
   with S and σ diagonal it is the script's ``S_ii²·σ_ii``. ``ZT_e = T·PF_ii / κ_e,ii`` (no lattice
@@ -113,12 +115,6 @@ def off_plane(a6: np.ndarray, normal: str) -> list[tuple[str, float]]:
     return found
 
 
-def _masked(a: np.ndarray, bad: np.ndarray) -> np.ndarray:
-    out = np.array(a, dtype=float)
-    out[bad] = np.nan
-    return out
-
-
 def _diagonal(t: np.ndarray) -> np.ndarray:
     return np.diagonal(t, axis1=-2, axis2=-1)
 
@@ -134,13 +130,13 @@ class TransportSet:
     sigma: np.ndarray
     sigma_s: np.ndarray  # the physical sign: −(σS)_file
     k: np.ndarray  # BoltzWann's coefficient K, not κ_e
-    kappa_e: np.ndarray  # K − T·Sᵀσ S, NaN also where the diagonal lost its digits
+    kappa_e: np.ndarray  # K − T·Sᵀσ S, 0 at a bad point and where the diagonal lost its digits
     power: np.ndarray  # Sᵀσ S (symmetric): the power factor tensor, PF its diagonal
-    zte: np.ndarray  # (nμ, nT, n): T·PF_ii / κ_e,ii
-    bad: np.ndarray  # (nμ, nT): σ singular or S all zero
+    zte: np.ndarray  # (nμ, nT, n): T·PF_ii / κ_e,ii, 0 where it is not finite
+    bad: np.ndarray  # (nμ, nT): σ singular or S all zero (the gap); its values are zero
     noise: np.ndarray  # (nμ, nT, n): κ_e,ii ≤ 1e-6·K_ii at a good point
     sign_error: float  # max |S_file + σ⁻¹(σS)_file| / max |S_file| over the good points
-    zte_infinite: int  # points where κ_e,ii = 0 (ZT_e set to NaN)
+    zte_infinite: int  # points where κ_e,ii = 0 and PF_ii ≠ 0 (ZT_e set to 0)
     factor: float = 1.0  # the surface correction applied (``scaled``)
 
     @property
@@ -200,24 +196,23 @@ class TransportSet:
         temperature = np.asarray(seebeck.temperature, dtype=float)
         t4 = temperature[None, :, None, None]
         power = np.einsum("...ji,...jk,...kl->...il", s, sig, s)  # Sᵀσ S, κ_e's and PF's
-        kappa_e = kc - t4 * power
+        kappa_e = np.array(kc - t4 * power, dtype=float)
         noise = good[..., None] & (_diagonal(kappa_e) <= NOISE_RATIO * _diagonal(kc))
-        kappa_e = _masked(kappa_e, bad)
+        kappa_e[bad] = 0.0
         for i in range(kappa_e.shape[-1]):
-            kappa_e[..., i, i] = np.where(noise[..., i], np.nan, kappa_e[..., i, i])
-        power = _masked(power, bad)
+            kappa_e[..., i, i] = np.where(noise[..., i], 0.0, kappa_e[..., i, i])
         with np.errstate(divide="ignore", invalid="ignore"):
             zte = _diagonal(power) * temperature[None, :, None] / _diagonal(kappa_e)
-        infinite = int(np.isinf(zte).sum())
-        zte[~np.isfinite(zte)] = np.nan
+        infinite = int((np.isinf(zte) & ~noise & good[..., None]).sum())  # κ_e = 0 in the file
+        zte = np.where(np.isfinite(zte), zte, 0.0)
         return cls(
             np.asarray(seebeck.mu, dtype=float),
             temperature,
             normal,
-            _masked(s, bad),
-            _masked(sig, bad),
-            _masked(-nu_file, bad),
-            _masked(kc, bad),
+            np.asarray(s, dtype=float),
+            np.asarray(sig, dtype=float),
+            -np.asarray(nu_file, dtype=float),
+            np.asarray(kc, dtype=float),
             kappa_e,
             power,
             zte,
@@ -233,8 +228,7 @@ class TransportSet:
         kl = np.asarray(kappa_l, dtype=float).reshape(1, -1, 1)
         with np.errstate(divide="ignore", invalid="ignore"):
             value = self.pf * self.temperature[None, :, None] / (_diagonal(self.kappa_e) + kl)
-        value[~np.isfinite(value)] = np.nan
-        return value
+        return np.where(np.isfinite(value), value, 0.0)
 
     def scaled(self, factor: float) -> TransportSet:
         """The quantities per volume (σ, σS, K, κ_e, PF) times ``factor``; S and ZT_e unchanged."""
@@ -308,10 +302,20 @@ def spurious_states(
     seen: set[tuple[str, tuple[float, ...]]] = set()
     checks = []
     x_labels = np.asarray(x_labels, dtype=float)
-    mark_x = ticks if ticks is not None and len(ticks) == len(x_labels) else x_labels
+    mark_x = np.asarray(
+        ticks if ticks is not None and len(ticks) == len(x_labels) else x_labels, dtype=float
+    )
+
+    def key_of(label: Label) -> tuple[str, tuple[float, ...]]:
+        k = np.asarray(label.k, dtype=float)
+        return label.label, tuple(float(v) for v in np.round(k % 1.0, 5))
+
+    where: dict[tuple[str, tuple[float, ...]], list[int]] = {}
+    for n, label in enumerate(labels):  # every place a point is on the path (Γ at both ends)
+        where.setdefault(key_of(label), []).append(n)
     for label, xl in zip(labels, x_labels, strict=True):
         k = np.asarray(label.k, dtype=float)
-        key = (label.label, tuple(float(v) for v in np.round(k % 1.0, 5)))
+        key = key_of(label)
         if key in seen or not 0 <= label.index < w90.shape[1]:
             continue
         seen.add(key)
@@ -331,8 +335,7 @@ def spurious_states(
         spurious = tuple(
             float(e) for e in ew if search[0] < e < search[1] and np.abs(ed - e).min() > tol
         )
-        xs = np.asarray(mark_x, dtype=float)[np.isclose(x_labels, xl, atol=2e-3)]
-        marks = tuple((float(x), e) for x in xs for e in spurious)
+        marks = tuple((float(mark_x[n]), e) for n in where[key] for e in spurious)
         checks.append(
             LabelCheck(label.label, source, index, len(fd), len(fw), repro, spurious, marks)
         )

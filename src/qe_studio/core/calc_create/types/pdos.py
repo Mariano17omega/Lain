@@ -83,6 +83,9 @@ def _projwfc(
 class PdosType(CalcType):
     id: ClassVar[str] = "pdos"
     label: ClassVar[str] = "PDOS"
+    badge: ClassVar[str] = "PDOS"
+    badge_style: ClassVar[str] = "pdos"
+    summary: ClassVar[str] = "nscf + projwfc"
     folder_prefix: ClassVar[str] = "PDOS"
     script_stem: ClassVar[str] = "pdos"
     script_template: ClassVar[str] = "qsub/pdos.qsub.j2"

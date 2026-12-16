@@ -72,6 +72,9 @@ class AtomSection:
     def __init__(self, section: Section, structure: Structure):
         self.section, self.structure = section, structure
         self.graph: BondGraph | None = None
+        how = set_variant(QLabel(_("Clique num átomo para ver posição e vizinhos")), "meta")
+        how.setWordWrap(True)
+        section.add_full(how)
         self.placeholder = set_variant(QLabel(PLACEHOLDER), "meta")
         self.placeholder.setWordWrap(True)
         section.add_full(self.placeholder)

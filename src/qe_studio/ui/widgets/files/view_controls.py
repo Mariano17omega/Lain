@@ -1,4 +1,5 @@
-"""The "Grade", "Lista" and "Ordenar" buttons of a file panel's header (PRD §2.1.3).
+"""The "Ordenar" button and the "Grade | Lista" selector of a file panel's tab row (PRD §2.1.3, spec
+129 R5).
 
 The local files and the cluster's (spec 65) each have a set, and the two are kept equal
 (``RemoteController``): a choice made in one panel is the other's too. A signal is emitted only when
@@ -7,14 +8,26 @@ the value changes, which is what ends that exchange.
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from typing import Protocol, TypeVar
+
+from PyQt6.QtCore import QObject, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup
-from PyQt6.QtWidgets import QMenu
+from PyQt6.QtWidgets import QMenu, QWidget
 
 from ....i18n import _
 from ...theme.manager import ThemeManager
-from ..common import IconButton, PanelHeader
+from ..common import IconButton
+from ..segmented import SegmentedControl
 from .fs_model import SORT_DATE, SORT_NAME, SORT_SIZE
+
+W = TypeVar("W", bound=QWidget)
+MODE_ICON_PX = 14
+
+
+class ButtonRow(Protocol):
+    """Where the buttons go: a ``PaneTabs`` row (or a ``PanelHeader``)."""
+
+    def add_button(self, widget: W, /) -> W: ...
 
 
 class ViewControls(QObject):
@@ -24,28 +37,33 @@ class ViewControls(QObject):
     def __init__(
         self,
         theme: ThemeManager,
-        header: PanelHeader,
+        header: ButtonRow,
         token: str = "text_muted",
         parent: QObject | None = None,
     ):
         super().__init__(parent)
+        self.theme, self.token = theme, token
         self.grid_mode = True
         self.sort_column = SORT_NAME
-        self.grid_button = header.add_button(
-            IconButton(theme, "grid_view", _("Grade"), token=token)
-        )
-        self.list_button = header.add_button(
-            IconButton(theme, "view_list", _("Lista"), token=token)
-        )
-        for button in (self.grid_button, self.list_button):
-            button.setCheckable(True)
-        self.grid_button.setChecked(True)
         self.sort_button = header.add_button(IconButton(theme, "sort", _("Ordenar"), token=token))
         self.sort_button.setPopupMode(IconButton.ToolButtonPopupMode.InstantPopup)
         self.sort_actions: dict[int, QAction] = {}
         self.sort_button.setMenu(self._sort_menu())
+        self.modes = header.add_button(SegmentedControl())
+        self.grid_button = self.modes.add("grid", "", _("Grade"))
+        self.list_button = self.modes.add("list", "", _("Lista"))
+        for button in (self.grid_button, self.list_button):
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+            button.setIconSize(QSize(MODE_ICON_PX, MODE_ICON_PX))
+            button.setAccessibleName(button.toolTip())
+        self._refresh_icons()
+        theme.theme_changed.connect(self._refresh_icons)
         self.grid_button.clicked.connect(self._show_grid)
         self.list_button.clicked.connect(self._show_list)
+
+    def _refresh_icons(self, *_args) -> None:
+        for button, icon in ((self.grid_button, "grid_view"), (self.list_button, "view_list")):
+            button.setIcon(self.theme.icon(icon, self.token, "text", MODE_ICON_PX))
 
     def _show_grid(self) -> None:
         self.set_grid_mode(True)

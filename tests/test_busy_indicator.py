@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from qe_studio.core.calculations import module_for
 from qe_studio.ui.files import detection_service
+from toast_helpers import busy_shown, busy_text
 
 
 @pytest.fixture
@@ -32,18 +33,17 @@ def gated_detection(monkeypatch):
     gate.set()
 
 
-def test_the_footer_spins_while_detecting_and_loading(
+def test_the_busy_toast_spins_while_detecting_and_loading(
     qtbot, main_window, demo_project, gated_detection, no_dialogs
 ):
     window = main_window
-    status = window.status
-    assert status.spinner.isHidden() and status.busy.isHidden()
+    assert not busy_shown(window)
     window.generate_plot_for(demo_project / "03_bands", auto_export=False)
-    assert not status.spinner.isHidden() and status.busy.text() == "Detectando cálculo…"
+    assert busy_shown(window) and busy_text(window) == "Detectando cálculo…"
     assert QApplication.overrideCursor() is None
     with qtbot.waitSignal(window.plot_ready, timeout=10_000):
         gated_detection.set()
-    assert status.spinner.isHidden() and status.busy.isHidden()
+    assert not busy_shown(window)
 
 
 def test_no_busy_cursor_after_an_invalidated_detection(
@@ -55,7 +55,7 @@ def test_no_busy_cursor_after_an_invalidated_detection(
     assert QApplication.overrideCursor() is None
     with qtbot.waitSignal(window.plot_ready, timeout=10_000):
         gated_detection.set()
-    assert QApplication.overrideCursor() is None and window.status.spinner.isHidden()
+    assert QApplication.overrideCursor() is None and not busy_shown(window)
 
 
 def test_the_tab_spins_while_its_plot_is_generated_again(
@@ -79,10 +79,10 @@ def test_the_tab_spins_while_its_plot_is_generated_again(
     monkeypatch.setattr(type(module), "load_cached", slow)
     window.generate_plot_for(folder, auto_export=False)
     qtbot.waitUntil(lambda: window.workspace.is_busy(key), timeout=5000)
-    assert window.status.busy.text() == "Carregando estrutura de bandas…"
+    assert busy_text(window) == "Carregando estrutura de bandas…"
     with qtbot.waitSignal(window.plot_ready, timeout=10_000):
         gate.set()
-    assert not window.workspace.is_busy(key) and window.status.spinner.isHidden()
+    assert not window.workspace.is_busy(key) and not busy_shown(window)
 
 
 def test_small_spinner_paints_and_animates_only_while_shown(qtbot):

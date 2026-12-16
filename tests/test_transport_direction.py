@@ -78,26 +78,29 @@ def test_the_surface_correction_scales_what_is_per_volume(real):
     np.testing.assert_allclose(scaled.zte, plain.zte, rtol=1e-12)
 
 
-def test_kappa_e_lost_to_cancellation_along_n_is_masked():
+def test_kappa_e_lost_to_cancellation_along_n_is_zero():
     """K along n = T·PF_n (1 + 1e-9): κ_e,n keeps less than seven digits of K_n."""
     found = synthetic(SIGMA, SEEBECK, KAPPA, temperatures=(50.0, 300.0))
     found["kappa"].data[0, 0, 0] = 50.0 * 1e-8 * 1e4 * (1 + 1e-9)  # K_xx at 50 K
     result = along(transport(found), (1.0, 0.0))
     assert result.noise[0].tolist() == [True, False]
-    assert np.isnan(result.kappa_e[0, 0]) and np.isnan(result.zte[0, 0])
+    assert result.kappa_e[0, 0] == 0 and result.zte[0, 0] == 0
     assert np.isfinite(result.kappa_e[0, 1]) and np.isfinite(result.zte[0, 1])
-    # Along y nothing is lost, even though κ_e,xx is NaN on the diagonal (no 0·NaN).
-    assert np.isfinite(along(transport(found), (0.0, 1.0)).kappa_e).all()
+    # Along y nothing is lost, even though κ_e,xx is zeroed on the diagonal.
+    along_y = along(transport(found), (0.0, 1.0)).kappa_e
+    assert (along_y > 0).all()
 
 
-def test_a_bad_point_is_nan_along_n():
+def test_a_bad_point_is_zero_along_n():
     found = synthetic(SIGMA, SEEBECK, KAPPA, mu=(0.0, 0.1))
     found["seebeck"].data[1] = 0.0  # S all zero
     found["sigmas"].data[1] = 0.0
     result = along(transport(found), (1.0, 1.0))
     for name in (*NAMES, "pf", "zte"):
-        values = getattr(result, name)
-        assert np.isfinite(values[0]).all() and np.isnan(values[1]).all()
+        assert np.isfinite(getattr(result, name)).all(), name
+    for name in ("seebeck", "sigma_s", "kappa_e", "pf", "zte"):
+        assert (getattr(result, name)[1] == 0).all(), name
+    assert (result.zte[0] > 0).all()
 
 
 def test_the_bulk_3x3_with_xz_along_101():

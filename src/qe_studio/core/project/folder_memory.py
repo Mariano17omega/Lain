@@ -335,15 +335,26 @@ class FolderMemory:
                 entry.pop("sources_declined", None)
             self._save()
 
-    def figure_choice(self, folder: Path) -> str | None:
-        """The figure "Gerar Plot" makes of ``folder``, a calculation with several (a Wannier90 run,
-        spec 121): its kind, or None for all of them."""
+    def use_2d(self, folder: Path) -> bool | None:
+        """ "Usar aproximação 2D" of ``folder``'s κ_L (spec 149); None: never answered."""
+        with self._lock:
+            value = self._load().get(self._key(folder), {}).get("use_2d")
+            return value if isinstance(value, bool) else None
+
+    def set_use_2d(self, folder: Path, use: bool) -> None:
+        with self._lock:
+            self._entry(folder)["use_2d"] = bool(use)
+            self._save()
+
+    def last_figure(self, folder: Path) -> str | None:
+        """The figure last seen of ``folder``, a calculation with several (a Wannier90 run, spec
+        134): its kind, or None."""
         with self._lock:
             chosen = self._load().get(self._key(folder), {}).get("figure")
             return chosen if isinstance(chosen, str) and chosen else None
 
-    def set_figure_choice(self, folder: Path, kind: str | None) -> None:
-        """Keep the figure ``folder`` makes (``None``: all of them, the default, forgets it)."""
+    def set_last_figure(self, folder: Path, kind: str | None) -> None:
+        """Keep the figure seen of ``folder`` (``None`` forgets it)."""
         with self._lock:
             entry = self._entry(folder)
             if kind:

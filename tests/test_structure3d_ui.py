@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QMenu
 
 from qe_studio.core.structure3d.options import DisplayOptions
 from structure3d_helpers import SI_SCF, SLAB_2X1, Windows, read_structure
+from toast_helpers import busy_shown, busy_text
 
 from conftest import FIXTURES
 
@@ -136,8 +137,8 @@ def test_closing_a_window_drops_it(qtbot, closing, si_folder):
     controller = closing.structure3d
     with qtbot.waitSignal(controller.opened, timeout=10_000) as blocker:
         controller.open(si_folder / "si.scf.in")
-        assert closing.status.busy.text().startswith("Lendo estrutura…")  # the footer spinner
-    assert closing.status.busy.isHidden()
+        assert busy_text(closing).startswith("Lendo estrutura…")  # the footer spinner
+    assert not busy_shown(closing)
     blocker.args[0].close()
     assert controller.windows == []
 

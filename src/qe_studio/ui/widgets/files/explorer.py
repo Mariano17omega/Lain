@@ -12,11 +12,11 @@ from PyQt6.QtWidgets import (
     QStyledItemDelegate,
     QStyleOptionViewItem,
     QToolTip,
-    QTreeView,
     QVBoxLayout,
     QWidget,
 )
 
+from ....core.app.fontscale import SIZE_BASE
 from ....core.calculations import DetectionResult
 from ....core.config import UiConfig
 from ....core.files.file_kinds import human_size, status_label, status_tooltip
@@ -26,7 +26,7 @@ from ....i18n import _
 from ...files.detection_service import DetectionService
 from ...theme.manager import ThemeManager
 from ...theme.scale import scaled
-from ..common import IconButton, PanelHeader, selection_of, viewport_of
+from ..common import IconButton, PanelHeader, SelectionBarTree, selection_of, viewport_of
 from ..painting import BADGE_GAP, badge_layout, mono_font, paint_badge, ui_font
 from .file_types import file_visual, level_token
 from .filter_bar import FilterBar
@@ -35,7 +35,7 @@ from .item_tooltips import is_tooltip
 from .nav_sections import NavSection
 from .project_combo import ProjectCombo
 
-ROW_HEIGHT = 22
+ROW_HEIGHT = SIZE_BASE["row_h"]
 ERROR_BADGE = _("ERRO")  # a folder with a CRASH file or a job log that shows an error (spec 50, 85)
 FILES_SHOW_TIP = _("Mostrar arquivos na árvore")
 FILES_HIDE_TIP = _("Ocultar arquivos da árvore")
@@ -91,7 +91,7 @@ class ExplorerDelegate(QStyledItemDelegate):
         painter.setFont(
             ui_font(12, QFont.Weight.Medium if selected and is_dir else QFont.Weight.Normal)
         )
-        painter.setPen(self.theme.color("accent_text" if selected else "text"))
+        painter.setPen(self.theme.color("text"))
         text_rect = QRect(
             rect.left() + 24, rect.top(), int(right) - rect.left() - 28, rect.height()
         )
@@ -231,7 +231,7 @@ class ExplorerPanel(QWidget):
             keep_ancestors=True,
         )
         self.proxy.setSourceModel(self.model)
-        self.tree = QTreeView()
+        self.tree = SelectionBarTree(theme)
         self.tree.setObjectName("explorerTree")
         self.tree.setModel(self.proxy)
         self.tree.setHeaderHidden(True)

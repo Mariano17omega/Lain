@@ -10,7 +10,8 @@ The steps, each in its module:
    the new structure (``n`` lattice points fewer atoms).
 2. ``transform``: the integer change of basis ``M`` from spglib's primitive vectors to QE's
    (``cell_vectors(ibrav, celldm)``), the rotation between the two frames (for k-point lists and
-   partial ``if_pos``), the mapping of every atom and the k mesh with the same density.
+   partial ``if_pos``), the mapping of every atom and the k mesh with the same density. ``frame``
+   then refuses an electric field the new axes or origin would misplace.
 3. ``rewrite``: the new text, the rest of the input as written.
 4. ``transform.verify``: the text read back must be the original structure (a rotation and a
    translation apart), or nothing is returned. The check is never switched off.
@@ -31,6 +32,7 @@ from ....i18n import _, ngettext
 from ...qe.input_edit import InputEditor
 from ...qe.lattice import BOHR_ANGSTROM, StructureError, cell_vectors, position_flags
 from ..kpath import KMesh
+from .frame import check_frame
 from .rewrite import (
     SystemValues,
     finish,
@@ -55,7 +57,14 @@ from .symmetry import (
     tolerance_note,
     tolerance_scan,
 )
-from .transform import integer_matrix, map_atoms, rotation, transfer_flags, verify
+from .transform import (
+    allowed_deviation,
+    integer_matrix,
+    map_atoms,
+    rotation,
+    transfer_flags,
+    verify,
+)
 
 __all__ = [
     "DEFAULT_SYMPREC",
@@ -139,6 +148,9 @@ def _convert(text: str, symprec: float, kmesh: KMesh | None) -> IbravConversion:
         structure.cell, structure.frac, structure.labels, turn, qe, new_frac, labels
     )
     flags = transfer_flags(position_flags(editor), mapping, turn, len(labels))
+    frame_notes = check_frame(
+        editor, structure, turn, qe, new_frac, labels, mapping, allowed_deviation(symprec)
+    )
 
     notes = [
         _(
@@ -154,6 +166,7 @@ def _convert(text: str, symprec: float, kmesh: KMesh | None) -> IbravConversion:
         )
     ]
     values = SystemValues(ibrav, celldm, celldm_a[0], group, number, symprec, nat, len(labels), n)
+    notes += frame_notes
     notes += rewrite_system(editor, values)
     kpoints = kpoints_card(editor, structure, qe, celldm_a[0], turn, n, kmesh)
     if kpoints is not None:

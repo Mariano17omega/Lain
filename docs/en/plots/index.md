@@ -1,6 +1,6 @@
 # Plots — overview
 
-Plots are made with matplotlib and meant for publication. There are five detectable types, the Wannier90 figures and two composed ones:
+Plots are made with matplotlib and meant for publication. There are six detectable types, the Wannier90 figures and two composed ones:
 
 | Type | Source | Page |
 |---|---|---|
@@ -9,13 +9,14 @@ Plots are made with matplotlib and meant for publication. There are five detecta
 | Bands + DOS | one bands folder + one PDOS folder | [Bands with DOS](bands-dos.md) |
 | Relax / vc-relax | `pw.x` output | [Relax](relax.md) |
 | SCF convergence | `pw.x` output | [SCF](scf.md) |
-| Wannier90 (BoltzWann), eleven figures | Wannier90 folder (+ bands, PDOS, thermo_pw) | [Wannier90](wannier90.md) · [how it is computed](../wannier90/plot-algorithm.md) |
-| Plot grid | plots already open | [Grids](grids.md) |
+| Convergence test | `CONV` folder (`inputs/` and `outputs/`) | [Convergence test](convergence.md) |
+| Wannier90 (BoltzWann), nineteen figures | Wannier90 folder (+ bands, PDOS, thermo_pw) | [Wannier90](wannier90.md) · [how it is computed](../wannier90/plot-algorithm.md) |
+| Plot grid | figures generated in the project | [Grids](grids.md) |
 
 ## How to plot
 
 1. Select the folder (or, for Bands + DOS, both folders with `Ctrl`-click).
-2. **Plot** in the activity bar, **Gerar gráfico** (`Ctrl+G`) or **Plotar** in the context menu.
+2. **Plotar** in the activity bar, **Gerar gráfico** (`Ctrl+G`) or **Plotar** in the context menu.
 3. The left panel switches to the **tuning panel** (the **Árvore** button goes back). The panel is generated from the
    module's `ParamField` list, in sections (Energy, x axis, Style, Spin, Projections…).
 4. **Exportar** (`Ctrl+E`) saves into the simulation's `plots/`.
@@ -26,11 +27,44 @@ A folder plotted before reopens as it was (from its `.plot`) without saving agai
 Hovering shows the values under the cursor in the plot toolbar (k and energy with the nearest high-symmetry point,
 PDOS, relax step, SCF iteration). Toolbar zoom/pan update the energy window.
 
+## The Gráficos tab
+
+Beside **Arquivos** (files), the **Gráficos** (plots) tab shows the plots you **exported** (those with a PNG, SVG or PDF
+in the folder's `plots/`), of the folder open in **Arquivos** and of the folders below it (with the project root open,
+all of them), one container per calculation folder, grouped by the folder above. **Gerar gráfico** (generate plot) and
+**Exportar** (export, `Ctrl+E`) put the figure in the tab; a figure only opened, never exported, is not there. The
+**Em:** (in) line at the top names that folder; choosing another folder swaps the containers at once and opens its own.
+The command palette (`#`) still finds every figure of the whole project, exported or not. Reach the tab with
+**Gráficos** in the activity bar, with **Gráficos › Ver gráficos da pasta** (`Ctrl+Shift+G`) or **Navegar › Ir para os
+gráficos**, which open the container of the selected folder. The cluster mode has no such tab.
+
+| Thumbnail | State |
+|---|---|
+| the figure | the newest image you exported into the folder's `plots/` |
+| the figure with an amber dot | stale: a file it reads changed afterwards |
+
+- A click opens the figure in the workspace, **without saving** into `plots/`. **Abrir grupo** (open group) opens the
+  first of the group and **Abrir no workspace** the one last seen in the folder (if exported).
+- `Ctrl`+click, or the box in the corner of a thumbnail, selects several, from different folders. The bar at the foot
+  makes a [grid](grids.md) of them (**Montar grade**) or exports them again, each into the `plots/` of its folder.
+- On the right of the tabs: **Recolher tudo** (collapse all) and **Miniaturas | Lista** (thumbnails | list). What is
+  open is remembered.
+- An open figure whose files changed says so at the top, with **Regenerar** (draws it again, without exporting). In the
+  tab, the amber dot goes only when the figure is exported again. The states are checked when the tab is shown and with
+  `F5`.
+
+Without a PNG (only SVG or PDF exported), the thumbnail is a small one made when the figure was drawn, and **Regenerar**
+clears its amber dot. Those thumbnails live in `~/.cache/qe-studio/thumbs/` (100 MB at most; the least recently used go
+first), never in the simulation folder.
+
 ## Persistent settings (`.plot`)
 
 Settings are kept in `<kind>.plot` (e.g. `bands.plot`) in `<simulation>/plots/` and come back next time.
-**Restaurar padrões** (restore defaults) deletes the file. An old `.plot` in the simulation folder itself is no longer
-read.
+**Restaurar padrões** (restore defaults), at the foot of the panel, deletes the file. An old `.plot` in the simulation
+folder itself is no longer read.
+
+A field that differs from the default has a dot before its label, and the section header says how many there are.
+**Restaurar** (restore), in that header, resets only that section's fields.
 
 ## Fermi level in insulators { #fermi-in-insulators }
 
@@ -63,7 +97,7 @@ The rule does **not** apply, and the printed value stays, when:
 **What follows the new E_F:** the Fermi line, the zero of the axis (`E − E_F`), the limit of the filled occupied states, the
 valence and conduction colors, the CSV and the Grids. In **Bands + DOS**, both panels follow the E_F of the bands.
 
-**The footer** says when the rule is in force: `HOMO = … eV · E_F = … eV (mid-gap)` with fixed occupations (in the PDOS,
+**The summary at the top of the tuning panel** says when the rule is in force: `HOMO = … eV · E_F = … eV (mid-gap)` with fixed occupations (in the PDOS,
 `HOMO = … eV (SCF)` or `(NSCF)`, the run it came from) and `E_F = … eV (mid-gap)` with smearing. In the bands, the
 `E_F (SCF)` reference is then called `E_F (meio do gap)`. The **E_F de** field (SCF/NSCF) leaves the PDOS panel when it
 would have no effect.

@@ -17,10 +17,11 @@ Guidance for Claude Code in this repository.
 ## Stack
 
 - Python ≥ 3.11, managed with **uv**. Runtime: PyQt6, matplotlib, numpy, pydantic (config), PyYAML, Jinja2
-  (calculation templates), ASE, spglib, scipy.
+  (calculation templates), ASE, spglib, scipy, markdown-it-py + mdit-py-plugins (the `notes.md` of an exported project).
 - Dev: pytest + pytest-qt + pytest-timeout, Hypothesis, paramiko (local SSH server for the sync tests), ruff
   (line length 100), pyright (basic mode over `src/`, no ignore list).
-- External binaries: `rsync` and `ssh` (sync, and the sync tests).
+- External binaries: `rsync` and `ssh` (sync, and the sync tests); `pdflatex`, optional ("Exportar projeto": without it
+  only the `.tex` comes out, and the tests that compile are skipped).
 
 ## Commands
 
@@ -69,6 +70,8 @@ CI = `ruff check`, `ruff format --check`, `pyright`, then the `not realdata and 
   next session logs it (`core/app/logs.py`, specs 89, 90);
   the look a new plot starts with in `resources/templates/plot_styles/*.yaml` (`core/plotting/styles.py`, spec 82),
   which Lain only reads.
+  the thumbnails of the figures in `~/.cache/qe-studio/thumbs/` (`core/plotting/thumbs.py`, spec 135: a cache, not
+  user data, at most 100 MB).
   Nothing else is written into simulation folders.
 - **Numbers:** a decimal **point** everywhere text is shown or written (`decimal()` in `surface/report.py`, `QLocale.c()` in spin boxes), as QE reads it, in both languages; a comma typed by the user is read as a point. The one exception is the CSV export (`core/plotting/table.py`: `;` and a decimal comma, for Excel/Origin in pt-BR); `tests/test_decimal_point.py` guards both.
 - **Data integrity:** never overwrite a user file without asking (`core/files/unique_names.py`, `_2` suffixes; the export
@@ -142,6 +145,9 @@ written decision.
   theme, so preview and export match. `default_params` takes the look from the default plot style
   (`apply_common_config`), and a plot with a `.plot` opens its "Estilo" section with `style_field()`. A color
   parameter declares `metadata={"kind": "color"}` (`"colors"` for a map), which is what lets a style set it.
+- A module also gives its texts for an exported project (spec 146): `explanation`, `method(dataset, params)` (blocks with
+  their equations, as the figure was drawn) and `formula`. A change in the computation of a figure (`core/analysis/`,
+  `core/calculations/`) changes its equation too; `tests/test_figure_texts.py` compares both.
 - "Criar cálculo" types live in `core/calc_create/types/` (a `CalcType`, its Jinja templates under
   `resources/templates/`, a registry entry). `plan()` never raises nor reads a file.
 
@@ -238,7 +244,9 @@ written decision.
 - The cluster is production: no test or verification ever reaches it. Tests talk only to `tests/ssh_server.py`
   (`127.0.0.1`) or fakes; the autouse guard in `tests/conftest.py` fails a test that reads the real `config.yaml` or
   contacts any other host (spec 69 R7, `tests/cluster_guard.py`).
-- Hypothesis profiles `dev` / `ci` (`HYPOTHESIS_PROFILE=ci` in CI). Timing checks are marked `perf`.
+- Hypothesis profiles `dev` / `ci` (`HYPOTHESIS_PROFILE=ci` in CI). Timing checks are marked `perf`. They are timed measurements: CI skips
+  them and `uv run pytest -m perf -s` runs them apart; a full `uv run pytest` includes them (an autouse fixture in
+  `tests/conftest.py` freezes the heap for them) and needs a quiet machine.
 - Goldens (`test_figure_regression.py`, `tests/*_golden.json`) guard default behaviour: a change must pass them, not
   regenerate them.
 - `test_i18n.py` fails when a text is outside `_()`, the English catalog has an untranslated or fuzzy message, the `.po` lags

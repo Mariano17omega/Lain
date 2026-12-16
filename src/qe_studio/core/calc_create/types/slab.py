@@ -75,6 +75,8 @@ Facts = list[tuple[str, str]]  # the lines of geracao.md
 class SlabType(RelaxType):
     id: ClassVar[str] = "slab"
     label: ClassVar[str] = "Slab"
+    badge: ClassVar[str] = "SLAB"
+    summary: ClassVar[str] = _("Superfície a partir do bulk")
     folder_prefix: ClassVar[str] = "Slab"
     script_stem: ClassVar[str] = "slab"
     script_template: ClassVar[str] = "qsub/relax.qsub.j2"

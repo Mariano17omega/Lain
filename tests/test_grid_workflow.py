@@ -6,7 +6,9 @@ import shutil
 from plot_grid_helpers import settled
 from qe_studio.core.plotting.plot_file import plot_file_path, write_plot_file
 from qe_studio.core.project.project_data import GRIDS_FILE, PROJECT_DATA_DIR
+from qe_studio.ui.plot.grids_controller import open_sessions
 from qe_studio.ui.widgets.plot.plot_view import PlotView
+from toast_helpers import busy_shown
 
 
 def plot(qtbot, window, folder):
@@ -16,13 +18,17 @@ def plot(qtbot, window, folder):
 
 
 def generate(qtbot, window, name="Al", saved=False):
-    """Open the window, name the grid (or open the ``saved`` one) and press "Gerar"; its view."""
+    """Open the window, put the open plots in a new grid (or open the ``saved`` one) and press
+    "Gerar"; its view."""
     window.grids.open()
     dialog = window.grids.dialog
     if saved:
         assert dialog.open_grid(name)
     else:
         dialog.name.setText(name)
+        for session in open_sessions(window.workspace):
+            if session.module.grid_cell:
+                dialog.put(session.ref)
     with qtbot.waitSignal(window.plot_ready, timeout=10_000) as ready:
         dialog.generate_button.click()
     assert window.grids.dialog is None or not dialog.isVisible()
@@ -72,7 +78,7 @@ def test_a_saved_grid_reloads_its_plots_from_their_plot_files(qtbot, main_window
     cells = [data.session for data in view.session.dataset.cells]
     assert all(cell is not None for cell in cells)
     assert cells[0].params.emin == -1.5
-    assert main_window.status.spinner.isHidden()
+    assert not busy_shown(main_window)
 
 
 def test_a_cell_of_a_gone_folder_is_unavailable(qtbot, main_window, demo_project):
@@ -95,7 +101,7 @@ def test_grid_settings_go_to_the_store_not_to_a_plot_file(qtbot, main_window, de
     plot(qtbot, main_window, demo_project / "03_bands")
     view = generate(qtbot, main_window)
     main_window.params.set_param("cell_width", 4.0)
-    assert view.session.params.figure_size[0] == 4.0
+    assert view.session.params.figure_size[0] == 2 * 4.0  # a new grid has two columns
     main_window.plot_settings.flush_now()
     assert not plot_file_path(demo_project, "grid").exists()
     # The window's GridStore follows the root: its file is in the root's settings folder (spec 48).
@@ -136,10 +142,10 @@ def test_the_footer_and_the_tab_say_a_grid_is_being_drawn(qtbot, main_window, tm
     workflow.show_session(grid)
     view = workspace.widget_for(grid.key)
     assert isinstance(view, PlotView) and view.drawing
-    assert workflow.busy.labels == ["Desenhando…"] and not main_window.status.spinner.isHidden()
+    assert workflow.busy.labels == ["Desenhando…"] and busy_shown(main_window)
     assert view in workspace._busy  # the tab's spinner
     settled(qtbot, view)
-    assert workflow.busy.labels == [] and main_window.status.spinner.isHidden()
+    assert workflow.busy.labels == [] and not busy_shown(main_window)
     assert view not in workspace._busy
 
 
@@ -151,7 +157,7 @@ def test_closing_a_grid_tab_that_is_being_drawn_leaves_nothing_busy(qtbot, main_
     view = main_window.workspace.widget_for(grid.key)
     assert view.drawing
     main_window.workspace.close_all()
-    assert main_window.plot_workflow.busy.labels == [] and main_window.status.spinner.isHidden()
+    assert main_window.plot_workflow.busy.labels == [] and not busy_shown(main_window)
     assert not view.drawing
 
 
@@ -197,4 +203,4 @@ def test_a_cell_whose_session_cannot_be_built_is_unavailable_not_loading_forever
     cells = view.session.dataset.cells
     assert all(cell.session is None for cell in cells)
     assert all("a .plot this build cannot read" in cell.error for cell in cells)
-    assert main_window.status.spinner.isHidden()
+    assert not busy_shown(main_window)

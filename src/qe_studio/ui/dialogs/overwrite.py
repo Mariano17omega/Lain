@@ -11,11 +11,13 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
 from ...i18n import _
+from ..theme.scale import scaled
 from ..widgets.common import set_variant
 
 
@@ -26,7 +28,9 @@ class OverwriteChoice(StrEnum):
 
 
 class OverwriteDialog(QDialog):
-    def __init__(self, existing: list[Path], new_stem: str, parent: QWidget | None = None):
+    def __init__(self, existing: list[Path], new_stem: str | None, parent: QWidget | None = None):
+        """``new_stem``: the name "Nova versão" saves under; None for several plots at once, each
+        with its own."""
         super().__init__(parent)
         self.setWindowTitle(_("Arquivos já existem"))
         self.setModal(True)
@@ -36,15 +40,13 @@ class OverwriteDialog(QDialog):
             set_variant(QLabel(_("Arquivos com este nome já existem em plots/")), "dialogTitle")
         )
         names = "\n".join(p.name for p in existing)
-        layout.addWidget(set_variant(QLabel(names), "mono"))
-        layout.addWidget(
-            set_variant(
-                QLabel(
-                    _("Sobrescrever ou salvar como nova versão ({stem})?").format(stem=new_stem)
-                ),
-                "dialogText",
-            )
+        layout.addWidget(_name_list(set_variant(QLabel(names), "mono")))
+        question = (
+            _("Sobrescrever ou salvar como novas versões?")
+            if new_stem is None
+            else _("Sobrescrever ou salvar como nova versão ({stem})?").format(stem=new_stem)
         )
+        layout.addWidget(set_variant(QLabel(question), "dialogText"))
         self.remember = QCheckBox(_("Não perguntar novamente nesta sessão (sobrescrever)"))
         layout.addWidget(self.remember)
         row = QHBoxLayout()
@@ -66,8 +68,22 @@ class OverwriteDialog(QDialog):
         self.accept() if choice is not OverwriteChoice.CANCEL else self.reject()
 
 
+def _name_list(names: QLabel) -> QScrollArea:
+    """The files, in a box that scrolls when they are many (all the figures of a tab)."""
+    scroll = QScrollArea()
+    scroll.setWidget(names)
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+    hint = names.sizeHint()
+    bar = scroll.verticalScrollBar()
+    assert bar is not None
+    scroll.setMinimumWidth(hint.width() + bar.sizeHint().width())
+    scroll.setFixedHeight(min(hint.height() + 2, scaled(220)))
+    return scroll
+
+
 def ask_overwrite(
-    parent: QWidget, existing: list[Path], new_stem: str
+    parent: QWidget, existing: list[Path], new_stem: str | None
 ) -> tuple[OverwriteChoice, bool]:
     """(choice, remember-for-session)."""
     dialog = OverwriteDialog(existing, new_stem, parent)

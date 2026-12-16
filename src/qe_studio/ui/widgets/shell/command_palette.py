@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from PyQt6.QtCore import QEvent, QModelIndex, QObject, QRect, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QKeyEvent, QPainter, QStandardItem, QStandardItemModel
+from PyQt6.QtCore import QEvent, QModelIndex, QObject, QRect, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QImage, QKeyEvent, QPainter, QPen, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import (
     QFrame,
     QLineEdit,
@@ -29,13 +29,20 @@ from ..painting import mono_font, ui_font
 MAX_ROWS = 50
 VISIBLE_ROWS = 10
 ROW_HEIGHT = 28
+FIGURE_ROW_HEIGHT = 40
+PAPER_SIZE = (44, 33)  # a figure's thumbnail: 4:3, as in the "Gráficos" tab's list
 WIDTH = 640
 ROW_ROLE = Qt.ItemDataRole.UserRole
+IMAGE_ROLE = Qt.ItemDataRole.UserRole + 1  # the decoded thumbnail of a figure row
 
 
 @dataclass(frozen=True)
 class PaletteRow:
-    """One line: ``section`` is the category shown before the label ("Ação", "Pasta"…)."""
+    """One line: ``section`` is the category shown before the label ("Ação", "Pasta"…).
+
+    A figure row (spec 140) has ``figure`` set: it shows a small thumbnail (``png``, or the frame of a
+    figure not generated yet) instead of the icon and section, and ``trail`` (its folder) on the right.
+    """
 
     key: str
     section: str
@@ -43,6 +50,9 @@ class PaletteRow:
     icon: str = "bolt"
     shortcut: str = ""
     selectable: bool = True
+    figure: bool = False
+    png: bytes | None = None
+    trail: str = ""
 
     @property
     def display(self) -> str:
@@ -55,7 +65,8 @@ class RowDelegate(QStyledItemDelegate):
         self.theme = theme
 
     def sizeHint(self, option, index) -> QSize:
-        return QSize(option.rect.width(), scaled(ROW_HEIGHT))
+        row: PaletteRow = index.data(ROW_ROLE)
+        return QSize(option.rect.width(), scaled(FIGURE_ROW_HEIGHT if row.figure else ROW_HEIGHT))
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex) -> None:
         row: PaletteRow = index.data(ROW_ROLE)
@@ -65,33 +76,41 @@ class RowDelegate(QStyledItemDelegate):
         if selected:
             painter.fillRect(rect, self.theme.color("accent_soft"))
         dim = not row.selectable
-        painter.drawPixmap(
-            rect.left() + 10,
-            rect.top() + (rect.height() - 16) // 2,
-            self.theme.pixmap(row.icon, "text_dim" if dim else "text_muted", 16),
-        )
+        if row.figure:
+            left = rect.left() + 10 + self._paint_paper(painter, rect, index.data(IMAGE_ROLE))
+            section_width = 0
+        else:
+            painter.drawPixmap(
+                rect.left() + 10,
+                rect.top() + (rect.height() - 16) // 2,
+                self.theme.pixmap(row.icon, "text_dim" if dim else "text_muted", 16),
+            )
+            painter.setFont(mono_font(10))
+            painter.setPen(self.theme.color("text_meta"))
+            section_width = painter.fontMetrics().horizontalAdvance(row.section) + 12
+            painter.drawText(
+                QRect(rect.left() + 34, rect.top(), section_width, rect.height()),
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                row.section,
+            )
+            left = rect.left() + 34
+        right = rect.right() - 10
         painter.setFont(mono_font(10))
         painter.setPen(self.theme.color("text_meta"))
-        section_width = painter.fontMetrics().horizontalAdvance(row.section) + 12
-        painter.drawText(
-            QRect(rect.left() + 34, rect.top(), section_width, rect.height()),
-            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-            row.section,
-        )
-        right = rect.right() - 10
-        if row.shortcut:
-            width = painter.fontMetrics().horizontalAdvance(row.shortcut)
-            painter.drawText(
-                QRect(right - width, rect.top(), width + 1, rect.height()),
-                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
-                row.shortcut,
-            )
-            right -= width + 12
+        for trailing in (row.trail, row.shortcut):
+            if trailing:
+                width = painter.fontMetrics().horizontalAdvance(trailing)
+                painter.drawText(
+                    QRect(right - width, rect.top(), width + 1, rect.height()),
+                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
+                    trailing,
+                )
+                right -= width + 12
         painter.setFont(ui_font(12))
         painter.setPen(
             self.theme.color("text_dim" if dim else "accent_text" if selected else "text")
         )
-        left = rect.left() + 34 + section_width
+        left += section_width
         text_rect = QRect(left, rect.top(), max(0, right - left), rect.height())
         text = painter.fontMetrics().elidedText(
             row.label, Qt.TextElideMode.ElideMiddle, text_rect.width()
@@ -100,6 +119,34 @@ class RowDelegate(QStyledItemDelegate):
             text_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, text
         )
         painter.restore()
+
+    def _paint_paper(self, painter: QPainter, rect: QRect, image: QImage | None) -> int:
+        """The thumbnail of a figure row, or the dashed frame of one not generated; its width."""
+        width, height = scaled(PAPER_SIZE[0]), scaled(PAPER_SIZE[1])
+        paper = QRect(rect.left() + 10, rect.top() + (rect.height() - height) // 2, width, height)
+        frame = QRectF(paper).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        if image is not None and not image.isNull():
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(self.theme.color("thumb_paper"))
+            painter.drawRoundedRect(frame, 3, 3)
+            size = image.size().scaled(paper.size(), Qt.AspectRatioMode.KeepAspectRatio)
+            target = QRect(0, 0, size.width(), size.height())
+            target.moveCenter(paper.center())
+            painter.drawImage(target, image)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(self.theme.color("border"), 1))
+        else:
+            painter.setPen(QPen(self.theme.color("border_strong"), 1, Qt.PenStyle.DashLine))
+        painter.drawRoundedRect(frame, 3, 3)
+        if image is None or image.isNull():
+            icon = min(16, height - 4)
+            painter.drawPixmap(
+                paper.center().x() - icon // 2,
+                paper.center().y() - icon // 2,
+                self.theme.pixmap("bolt", "text_muted", icon),
+            )
+        return width + 10
 
 
 class CommandPalette(QFrame):
@@ -115,7 +162,9 @@ class CommandPalette(QFrame):
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(6)
         self.edit = QLineEdit()
-        self.edit.setPlaceholderText(_("Digite um comando…   > ações   / pastas   @ abas"))
+        self.edit.setPlaceholderText(
+            _("Digite um comando…   > ações   / pastas   @ abas   # gráficos")
+        )
         self.edit.installEventFilter(self)
         layout.addWidget(self.edit)
         self.model = QStandardItemModel(self)
@@ -137,16 +186,31 @@ class CommandPalette(QFrame):
         self.view.scheduleDelayedItemsLayout()
 
     # -- content ---------------------------------------------------------------------------
-    def set_rows(self, rows: list[PaletteRow]) -> None:
-        """Replace the list (at most ``MAX_ROWS``); the first selectable row becomes current."""
+    def set_rows(self, rows: list[PaletteRow], keep: str | None = None) -> None:
+        """Replace the list (at most ``MAX_ROWS``); the first selectable row becomes current, or
+        the one with the key ``keep`` when it is still there (a list that only grew while the
+        user was choosing)."""
         self.model.clear()
         for row in rows[:MAX_ROWS]:
             item = QStandardItem(row.display)
             item.setData(row, ROW_ROLE)
+            if row.figure:
+                image = QImage()
+                if row.png:
+                    image.loadFromData(row.png)
+                item.setData(image, IMAGE_ROLE)
             if not row.selectable:
                 item.setFlags(Qt.ItemFlag.NoItemFlags)
             self.model.appendRow(item)
-        self._select(0, 1)
+        self._select(self._row_of(keep), 1)
+
+    def _row_of(self, key: str | None) -> int:
+        """The row of the selectable row with ``key``; 0 (the first one) when there is none."""
+        if key is not None:
+            for number, row in enumerate(self.rows()):
+                if row.key == key and row.selectable:
+                    return number
+        return 0
 
     def rows(self) -> list[PaletteRow]:
         return [self.model.index(i, 0).data(ROW_ROLE) for i in range(self.model.rowCount())]

@@ -1,7 +1,8 @@
 """What the detection of a folder reads from other folders (spec 27-8 R4): the sibling ``*scf*``
-folders ``CalculationModule.infer_from_neighbours`` takes the SCF output from, and the subfolders
-whose PDOS files ``FolderListing.scan`` takes. ``DetectionService.invalidate`` uses the same rules to
-know which detections a change on disk touches.
+folders ``CalculationModule.infer_from_neighbours`` takes the SCF output from, the subfolders
+whose PDOS files ``FolderListing.scan`` takes, and the ``inputs/`` and ``outputs/`` of a convergence
+test. ``DetectionService.invalidate`` uses the same rules to know which detections a change on disk
+touches.
 """
 
 from __future__ import annotations
@@ -14,6 +15,8 @@ from .listing import IGNORED_SUBDIRS, is_pdos_name
 
 __all__ = [
     "NEIGHBOUR_PATTERN",
+    "SERIES_INPUTS",
+    "SERIES_OUTPUTS",
     "feeds_parent",
     "is_neighbour_scf",
     "neighbour_scf_folders",
@@ -22,6 +25,8 @@ __all__ = [
 
 # Sibling folders ``infer_from_neighbours`` takes the SCF output from.
 NEIGHBOUR_PATTERN = "*scf*"
+# Subfolders a convergence test keeps its runs in (``convergence/series.py``).
+SERIES_INPUTS, SERIES_OUTPUTS = "inputs", "outputs"
 
 
 def is_neighbour_scf(name: str, pattern: str = NEIGHBOUR_PATTERN) -> bool:
@@ -52,11 +57,14 @@ def reads_from(key: Path, folder: Path) -> bool:
 
 def feeds_parent(folder: Path) -> bool:
     """Whether the detection of ``folder.parent`` reads files of ``folder``: ``FolderListing.scan``
-    takes the PDOS files of the immediate subfolders that are not ignored (``<calc>/orbitals``).
+    takes the PDOS files of the immediate subfolders that are not ignored (``<calc>/orbitals``),
+    and a convergence test the runs of its ``inputs/`` and ``outputs/``, whatever they hold now.
     Reads ``folder`` (one ``scandir``); one that cannot be read (gone, renamed: its files left
     the parent) counts as feeding it."""
     if IGNORED_SUBDIRS.match(folder.name):
         return False
+    if folder.name in (SERIES_INPUTS, SERIES_OUTPUTS):
+        return True
     try:
         return any(is_pdos_name(e.name) for e in os.scandir(folder) if e.is_file())
     except OSError:

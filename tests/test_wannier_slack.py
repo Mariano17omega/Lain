@@ -245,6 +245,7 @@ def test_only_kappa_l_and_zt_have_the_slack_section(project, kind):
     expected = {
         "w90_kappa_l": ["slack_average", "mark_theta_a", *layer, "save_quantities"],
         "w90_zt": ["slack_average", *layer, "save_quantities"],
+        "w90_zt_t": ["slack_average", "mark_theta_a", *layer, "save_quantities"],  # spec 127
     }
     assert fields == expected.get(kind, [])
     sections = [s.id for s in ordered_sections(module)]
@@ -284,7 +285,7 @@ def test_without_kappa_l_the_button_is_off_with_the_reason(project):
     module, dataset, params = load(project, "w90_kappa_l")
     (enabled,) = [f for f in module.param_schema(dataset) if f.kind == "action"]
     assert enabled.action is not None and enabled.action.unavailable == ""
-    empty = replace(dataset, slack=None)
+    empty = replace(dataset, slack=None, layer=None)  # neither the bulk's κ_L nor a layer's
     (button,) = [f for f in module.param_schema(empty) if f.kind == "action"]
     assert button.action is not None and button.action.unavailable == no_kappa()
     assert no_kappa() == "Sem κ_L: faltam o thermo_pw (V_P, V_G, ν) ou o bulk"

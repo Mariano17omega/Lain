@@ -1,6 +1,8 @@
 """The sessions of a grid's cells (spec 23 R3.4), then the grid's own session.
 
-A cell whose plot is open in a tab takes a copy of that session as it is now (unsaved edits too). The
+A cell whose plot is open in a tab takes a copy of that session as it is now (unsaved edits too): the
+tab of that plot, or of that folder and kind (spec 136: a cell may name the folder of an open SCF or
+relax, whose own reference is the output file). The
 others load like a plot does, off the GUI thread: detection and data in the global pool
 (``ref_target`` + ``load_plot``), then the ``.plot`` through the settings queue (after any write still
 pending for it) and ``build_session``. A cell that cannot load is drawn as "Plot indisponível".
@@ -10,7 +12,7 @@ from __future__ import annotations
 
 import itertools
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -63,6 +65,7 @@ class GridLoader(QObject):
         sniff: Callable[[], SniffFn],
         settings: PlotSettingsStore,
         open_sessions: Callable[[], list[PlotSession]],
+        previews: Callable[[], Collection[str]],
         config: Callable[[], AppConfig],
         root: Callable[[], Path],
         memory: FolderMemory,
@@ -72,7 +75,7 @@ class GridLoader(QObject):
     ):
         super().__init__(parent)
         self._sniff, self.settings, self._open_sessions = sniff, settings, open_sessions
-        self._config, self._root = config, root
+        self._config, self._root, self._previews = config, root, previews
         self.memory, self.stores, self.busy = memory, stores, busy
         self._tasks = TaskGroup()  # by cell key, in the global pool
         self._loads: dict[str, _GridLoad] = {}  # by grid name: the one being loaded
@@ -86,7 +89,7 @@ class GridLoader(QObject):
         state = _GridLoad(spec)
         self._loads[spec.name] = state
         generation = next(self._generation)
-        open_plots = {s.ref: s for s in self._open_sessions() if s.module.grid_cell}
+        open_plots = self._open_plots()
         for cell in spec.cells:
             if cell.ref is None:
                 continue
@@ -108,6 +111,17 @@ class GridLoader(QObject):
         if state.waiting:
             self.busy.begin(self._busy_name(spec.name), _("Carregando grid…"))
         self._finish_if_done(state)
+
+    def _open_plots(self) -> dict[PlotRef, PlotSession]:
+        sessions = [s for s in self._open_sessions() if s.module.grid_cell]
+        previews = self._previews()
+        plots = {  # by folder and kind, as the thumbnails name a figure
+            PlotRef(s.folder, s.kind): s
+            for s in sessions
+            if not s.composite and s.key not in previews
+        }
+        plots.update({s.ref: s for s in sessions})
+        return plots
 
     def cancel_all(self) -> None:
         """Window close: no grid goes on loading."""

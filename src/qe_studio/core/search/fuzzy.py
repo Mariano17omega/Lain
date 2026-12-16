@@ -12,7 +12,12 @@ from dataclasses import dataclass
 
 from ...i18n import N_
 
-SCOPES = {">": N_("Ações"), "/": N_("Pastas"), "@": N_("Abas")}  # names: data, shown via _()
+SCOPES = {
+    ">": N_("Ações"),
+    "/": N_("Pastas"),
+    "@": N_("Abas"),
+    "#": N_("Gráficos"),
+}  # names: data, shown via _()
 _BOUNDARIES = " _-./\\"
 PREFIX, WORD, SUBSEQUENCE = 3000, 2000, 1000
 

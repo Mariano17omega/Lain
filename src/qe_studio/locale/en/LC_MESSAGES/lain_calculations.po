@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.2.0\n"
+"Project-Id-Version: Lain: QE Studio 1.3.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-12-02 03:58-0400\n"
-"PO-Revision-Date: 2026-12-02 03:58-0400\n"
+"POT-Creation-Date: 2026-12-16 11:58-0400\n"
+"PO-Revision-Date: 2026-12-16 11:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -38,6 +38,89 @@ msgstr "## Equation"
 #: core/analysis/adsorption_report.py
 msgid "## Notas"
 msgstr "## Notes"
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"$K$ acompanha a condutividade elétrica: cresce dentro das bandas e cai no gap. Ele é sempre maior"
+" ou igual a $\\kappa_e$, e os dois quase coincidem num metal, onde $S$ é pequeno; a diferença "
+"entre eles é o que o efeito termoelétrico aproveita. A condução de calor pela rede não está "
+"incluída."
+msgstr ""
+"$K$ follows the electrical conductivity: it grows inside the bands and falls in the gap. It is "
+"always greater than or equal to $\\kappa_e$, and the two almost coincide in a metal, where $S$ is"
+" small; the difference between them is what the thermoelectric effect uses. The heat carried by "
+"the lattice is not included."
+
+#: core/calculations/methods.py
+msgid ""
+"$N_{\\mathrm{oc}}$ vem do número de elétrons da célula: dois por banda num cálculo sem spin, e um"
+" por banda num cálculo não colinear ou em cada canal de spin."
+msgstr ""
+"$N_{\\mathrm{oc}}$ comes from the number of electrons in the cell: two per band in a calculation "
+"without spin, one per band in a noncollinear calculation or in each spin channel."
+
+#: core/calculations/methods.py
+msgid ""
+"$N_{\\mathrm{oc}}$ é o número de bandas que ficam inteiras abaixo do nível de Fermi do cálculo. "
+"Se alguma banda o cruza, o sistema é metálico e não há gap."
+msgstr ""
+"$N_{\\mathrm{oc}}$ is the number of bands that lie entirely below the Fermi level of the "
+"calculation. If a band crosses it, the system is a metal and there is no gap."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"$ZT_e$ é um limite superior do $ZT$, porque ignora o calor conduzido pela rede, e não depende de "
+"$\\tau$. Com $\\mu$ dentro de uma banda, ele cresce com a temperatura, junto com $|S|$. Com "
+"$\\mu$ no gap, ele pode ser enorme a baixa temperatura, quando quase não há portadores, e cair "
+"depois: esse valor não indica um bom termoelétrico, porque o fator de potência ali é quase nulo."
+msgstr ""
+"$ZT_e$ is an upper limit of $ZT$, because it ignores the heat carried by the lattice, and it does"
+" not depend on $\\tau$. With $\\mu$ inside a band, it grows with the temperature, along with "
+"$|S|$. With $\\mu$ in the gap, it can be huge at low temperature, when there are almost no "
+"carriers, and then fall: that value is not the sign of a good thermoelectric, because the power "
+"factor there is almost zero."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"$ZT_e$ é um limite superior: a condução de calor pela rede sempre reduz o valor real. Ele não "
+"depende de $\\tau$, porque o fator de potência e $\\kappa_e$ dependem dele da mesma forma. "
+"Valores muito altos dentro do gap não indicam um bom termoelétrico: ali $\\sigma$ e $\\kappa_e$ "
+"são quase nulos, e o material não dá potência. Leia $ZT_e$ junto com o fator de potência, nas "
+"bordas das bandas."
+msgstr ""
+"$ZT_e$ is an upper limit: the heat carried by the lattice always lowers the real value. It does "
+"not depend on $\\tau$, because the power factor and $\\kappa_e$ depend on it in the same way. "
+"Very high values inside the gap are not the sign of a good thermoelectric: $\\sigma$ and "
+"$\\kappa_e$ are almost zero there, and the material gives no power. Read $ZT_e$ together with the"
+" power factor, at the edges of the bands."
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "$v_L$ e $v_T$ são as de um agregado isotrópico, calculadas com os módulos de Voigt-Reuss-Hill."
+msgstr "$v_L$ and $v_T$ are those of an isotropic aggregate, computed from the Voigt-Reuss-Hill moduli."
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"$v_a$ é a média da velocidade longitudinal, $v_L$, e da transversal, $v_T$, contada duas vezes "
+"porque há dois modos transversais [@anderson1963]:\n"
+"\n"
+"[[velocity-mean]]"
+msgstr ""
+"$v_a$ is the average of the longitudinal velocity, $v_L$, and of the transverse one, $v_T$, "
+"counted twice because there are two transverse modes [@anderson1963]:\n"
+"\n"
+"[[velocity-mean]]"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"$v_a$ é a velocidade média de Debye que o `thermo_pw` imprime, a média sobre todas as direções do"
+" cristal dos três modos acústicos, obtidos do tensor elástico inteiro:\n"
+"\n"
+"[[velocity-directional]]"
+msgstr ""
+"$v_a$ is the mean Debye velocity that `thermo_pw` prints, the average over every direction of the"
+" crystal of the three acoustic modes, obtained from the whole elastic tensor:\n"
+"\n"
+"[[velocity-directional]]"
 
 #: core/calculations/params.py
 msgid "(meio do gap)"
@@ -77,9 +160,132 @@ msgstr "A (area of the cell in the plane)"
 msgid "A DOS do BoltzWann e, com a PDOS, a DOS total do projwfc"
 msgstr "The BoltzWann DOS and, with the PDOS, the total DOS of projwfc"
 
+#: core/calculations/wannier90/methods.py
+msgid ""
+"A DOS do `projwfc.x` também usa gaussianas, com a largura `degauss`, em Ry. Para comparar as duas"
+" curvas, a do BoltzWann é convolvida com mais uma gaussiana, que a deixa com a mesma largura. "
+"Como variâncias se somam numa convolução, o desvio padrão dela é\n"
+"\n"
+"[[sigmas]]\n"
+"[[sigma-extra]]\n"
+"\n"
+"Se a do BoltzWann já é a mais larga, ela fica como está."
+msgstr ""
+"The DOS of `projwfc.x` also uses gaussians, of width `degauss`, in Ry. To compare the two curves,"
+" the BoltzWann one is convolved with another gaussian, which gives it the same width. Since "
+"variances add up in a convolution, its standard deviation is\n"
+"\n"
+"[[sigmas]]\n"
+"[[sigma-extra]]\n"
+"\n"
+"If the BoltzWann curve is already the wider one, it stays as it is."
+
 #: core/analysis/layer2d.py
-msgid "A camada do thermo_pw não está num plano xy, yz ou xz"
-msgstr "The thermo_pw layer is not in an xy, yz or xz plane"
+msgid "A camada não está num plano xy, yz ou xz"
+msgstr "The layer is not in an xy, yz or xz plane"
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"A condutividade elétrica é a integral dessa distribuição com a derivada da função de Fermi $f(E; "
+"\\mu, T)$, que só enxerga os estados a poucos $k_B T$ do potencial químico $\\mu$ ($e > 0$ é a "
+"carga elementar):\n"
+"\n"
+"[[sigma]]"
+msgstr ""
+"The electrical conductivity is the integral of this distribution with the derivative of the Fermi"
+" function $f(E; \\mu, T)$, which only sees the states within a few $k_B T$ of the chemical "
+"potential $\\mu$ ($e > 0$ is the elementary charge):\n"
+"\n"
+"[[sigma]]"
+
+#: core/calculations/wannier90/methods_kappa.py
+#, python-brace-format
+msgid ""
+"A condutividade térmica da rede, $\\kappa_L$, é estimada pelo modelo de Slack [@slack1979; "
+"@morelli2006; @toher2014], com o prefator de Julian [@julian1965]:\n"
+"\n"
+"[[slack]]\n"
+"[[slack-prefactor]]\n"
+"\n"
+"$\\bar M$ é a massa atômica média, $\\delta$ a raiz cúbica do volume por átomo, $n$ o número de "
+"átomos da célula primitiva e $\\gamma$ o parâmetro de Grüneisen. Com $\\bar M$ em unidades de "
+"massa atômica e $\\delta$ em Å, o prefator vale $2.43 \\times 10^{-6}$ dividido por $1 - "
+"0.514/\\gamma + 0.228/\\gamma^2$, e $\\kappa_L$ sai em W/(m·K)."
+msgstr ""
+"The lattice thermal conductivity, $\\kappa_L$, is estimated with Slack's model [@slack1979; "
+"@morelli2006; @toher2014], with Julian's prefactor [@julian1965]:\n"
+"\n"
+"[[slack]]\n"
+"[[slack-prefactor]]\n"
+"\n"
+"$\\bar M$ is the mean atomic mass, $\\delta$ the cube root of the volume per atom, $n$ the number"
+" of atoms of the primitive cell and $\\gamma$ the Grüneisen parameter. With $\\bar M$ in atomic "
+"mass units and $\\delta$ in Å, the prefactor is $2.43 \\times 10^{-6}$ divided by $1 - "
+"0.514/\\gamma + 0.228/\\gamma^2$, and $\\kappa_L$ comes out in W/(m·K)."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"A condutividade térmica eletrônica é a de circuito aberto, sem corrente elétrica, e não sai "
+"direto do BoltzWann. Ela é calculada em cada ponto $(\\mu, T)$ a partir de $K$ e $P$ "
+"[@pizzi2014]:\n"
+"\n"
+"[[kappa-e]]"
+msgstr ""
+"The electronic thermal conductivity is the open-circuit one, without electric current, and "
+"BoltzWann does not give it directly. It is computed at each point $(\\mu, T)$ from $K$ and $P$ "
+"[@pizzi2014]:\n"
+"\n"
+"[[kappa-e]]"
+
+#: core/calculations/methods.py
+#, python-brace-format
+msgid ""
+"A curva total é a DOS que o `projwfc.x` calcula com todos os estados, sem projetar. A soma das "
+"projeções fica abaixo dela porque os orbitais atômicos não formam uma base completa. A parte da "
+"carga que eles deixam de fora é o *spilling*:\n"
+"\n"
+"[[spilling]]\n"
+"\n"
+"em que $N_e$ é o número de elétrons e $q_{a\\ell m}$ a carga de Löwdin de cada orbital."
+msgstr ""
+"The total curve is the DOS that `projwfc.x` computes with all the states, without projecting "
+"them. The sum of the projections lies below it because the atomic orbitals are not a complete "
+"basis. The part of the charge they leave out is the *spilling*:\n"
+"\n"
+"[[spilling]]\n"
+"\n"
+"where $N_e$ is the number of electrons and $q_{a\\ell m}$ the Löwdin charge of each orbital."
+
+#: core/calculations/methods.py
+msgid ""
+"A curva total é a soma de todas as projeções, porque não há a DOS total do `projwfc.x`. Ela fica "
+"um pouco abaixo da DOS real, já que os orbitais atômicos não descrevem toda a carga."
+msgstr ""
+"The total curve is the sum of all the projections, because the total DOS of `projwfc.x` is not "
+"there. It lies a little below the real DOS, since the atomic orbitals do not describe all the "
+"charge."
+
+#: core/analysis/layer2d.py
+msgid "A célula da camada não tem vácuo (um vazio de pelo menos 5 Å)"
+msgstr "The layer's cell has no vacuum (an empty gap of at least 5 Å)"
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"A célula tem vácuo numa direção, ao longo da qual não há transporte. Por isso só as componentes "
+"do plano são usadas: $S$ vem da inversa do bloco $2 \\times 2$ de $\\sigma$, e as componentes que"
+" envolvem a normal são descartadas, em todos os tensores."
+msgstr ""
+"The cell has vacuum along one direction, along which there is no transport. So only the "
+"components of the plane are used: $S$ comes from the inverse of the $2 \\times 2$ block of "
+"$\\sigma$, and the components that involve the normal are dropped, in every tensor."
+
+#: core/calculations/methods.py
+msgid ""
+"A energia mostrada é a energia total que o `pw.x` imprime em cada iteração. Só a da última, com o"
+" ciclo convergido, tem significado físico."
+msgstr ""
+"The energy shown is the total energy that `pw.x` prints at each iteration. Only that of the last "
+"one, with the cycle converged, has a physical meaning."
 
 #: core/analysis/consistency.py
 msgid "A equação não é linear nas energias: o balanço de átomos não foi conferido."
@@ -92,26 +298,85 @@ msgstr "The layer's species {label} is not in ATOMIC_SPECIES"
 
 #: core/analysis/bulk.py
 #, python-brace-format
+msgid "A espécie {label} da camada não é um elemento"
+msgstr "The layer's species {label} is not an element"
+
+#: core/analysis/bulk.py
+#, python-brace-format
 msgid "A espécie {label} do bulk não está no ATOMIC_SPECIES"
 msgstr "The bulk's species {label} is not in ATOMIC_SPECIES"
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"A figura de mérito soma as duas conduções de calor, a dos elétrons e a da rede:\n"
+"\n"
+"[[zt]]\n"
+"\n"
+"$\\kappa_L$ é um número só, o mesmo em todas as direções, e não depende de $\\tau$. Por isso, ao "
+"contrário de $ZT_e$, o $ZT$ depende do $\\tau$ adotado."
+msgstr ""
+"The figure of merit adds the two heat conductions, that of the electrons and that of the lattice:"
+"\n"
+"\n"
+"[[zt]]\n"
+"\n"
+"$\\kappa_L$ is a single number, the same in every direction, and it does not depend on $\\tau$. "
+"So, unlike $ZT_e$, $ZT$ depends on the $\\tau$ adopted."
 
 #: core/calculations/wannier90/quantities_layer.py
 msgid "A figura usa o κ_L da camada 2D."
 msgstr "The figure uses the 2D layer's κ_L."
 
 #: core/calculations/wannier90/quantities_layer.py
-msgid "A figura usa o κ_L do bulk (3D): correção 2D desmarcada."
-msgstr "The figure uses the bulk's κ_L (3D): 2D correction unchecked."
+msgid "A figura usa o κ_L do bulk (3D): aproximação 2D desmarcada."
+msgstr "The figure uses the bulk's κ_L (3D): 2D approximation unchecked."
 
 #: core/calculations/wannier90/quantities_layer.py
 #, python-brace-format
-msgid "A figura usa o κ_L do bulk (3D): correção 2D indisponível ({reason})."
-msgstr "The figure uses the bulk's κ_L (3D): 2D correction unavailable ({reason})."
+msgid "A figura usa o κ_L do bulk (3D): aproximação 2D indisponível ({reason})."
+msgstr "The figure uses the bulk's κ_L (3D): 2D approximation unavailable ({reason})."
+
+#: core/calculations/methods.py
+msgid ""
+"A força mostrada é a maior componente, em módulo, entre todos os átomos $a$ e eixos $\\alpha$, "
+"sem contar as coordenadas fixas no input. É ela que o `pw.x` compara com o `forc_conv_thr`:\n"
+"\n"
+"[[relax-force]]"
+msgstr ""
+"The force shown is the largest component, in absolute value, among all the atoms $a$ and axes "
+"$\\alpha$, without the coordinates fixed in the input. It is the one `pw.x` compares with "
+"`forc_conv_thr`:\n"
+"\n"
+"[[relax-force]]"
+
+#: core/calculations/methods.py
+msgid ""
+"A força total impressa pelo `pw.x` é a norma das forças de todos os átomos. Ela cresce com o "
+"tamanho da célula e não é o critério de convergência:\n"
+"\n"
+"[[relax-norm]]"
+msgstr ""
+"The total force printed by `pw.x` is the norm of the forces of all the atoms. It grows with the "
+"size of the cell and is not the convergence criterion:\n"
+"\n"
+"[[relax-norm]]"
 
 #: core/analysis/transport.py
 #, python-brace-format
 msgid "A grade (μ, T) de {name} difere da do Seebeck"
 msgstr "The (μ, T) grid of {name} differs from the Seebeck one"
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"A largura $w$ muda de estado para estado: é proporcional à inclinação da banda naquele ponto k "
+"[@yates2007], estreita em bandas planas e larga em bandas dispersas."
+msgstr ""
+"The width $w$ changes from state to state: it is proportional to the slope of the band at that k "
+"point [@yates2007], narrow in flat bands and wide in dispersive ones."
+
+#: core/calculations/wannier90/methods.py
+msgid "A largura $w$ é a mesma para todos os estados (`boltz_dos_smr_fixed_en_width`)."
+msgstr "The width $w$ is the same for every state (`boltz_dos_smr_fixed_en_width`)."
 
 #: core/calculations/wannier90/params.py
 msgid ""
@@ -125,6 +390,16 @@ msgstr ""
 msgid "A massa média, o volume por átomo e os átomos da primitiva do bulk precisam ser positivos"
 msgstr "The bulk's mean mass, volume per atom and primitive-cell atoms must be positive"
 
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"A massa, o volume e a célula primitiva são os da estrutura do bulk; as velocidades do som e a "
+"razão de Poisson (média de Voigt-Reuss-Hill) vêm das constantes elásticas calculadas pelo "
+"`thermo_pw`."
+msgstr ""
+"The mass, the volume and the primitive cell are those of the bulk structure; the sound velocities"
+" and the Poisson ratio (Voigt-Reuss-Hill average) come from the elastic constants computed by "
+"`thermo_pw`."
+
 #: core/calculations/wannier90/other_folders.py
 msgid "A pasta de bandas tem dois canais de spin: usado o primeiro"
 msgstr "The bands folder has two spin channels: the first one is used"
@@ -132,6 +407,35 @@ msgstr "The bands folder has two spin channels: the first one is used"
 #: core/calculations/wannier90/other_folders.py
 msgid "A pasta do thermo_pw não tem a saída do thermo_pw"
 msgstr "The thermo_pw folder has no thermo_pw output"
+
+#: core/calculations/convergence/data.py
+msgid "A pasta não tem mais um teste de convergência."
+msgstr "The folder no longer holds a convergence test."
+
+#: core/calculations/methods.py
+#, python-brace-format
+msgid ""
+"A pressão é um terço do traço do tensor de tensões $\\boldsymbol{\\sigma}$, com o sinal do "
+"`pw.x`: positiva quando a célula quer se expandir. As linhas tracejadas, quando aparecem, marcam "
+"a faixa aceita em torno da pressão alvo, $P_0 \\pm$ `press_conv_thr`.\n"
+"\n"
+"[[pressure]]"
+msgstr ""
+"The pressure is a third of the trace of the stress tensor $\\boldsymbol{\\sigma}$, with the sign "
+"of `pw.x`: positive when the cell wants to expand. The dashed lines, when they show, mark the "
+"range accepted around the target pressure, $P_0 \\pm$ `press_conv_thr`.\n"
+"\n"
+"[[pressure]]"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"A queda com $1/T$ é a do regime em que os fônons se espalham entre si (Umklapp), que vale acima "
+"de $\\theta_a$ [@slack1979; @morelli2006]. Abaixo dela a curva é uma extrapolação, que "
+"superestima $\\kappa_L$."
+msgstr ""
+"The $1/T$ fall is that of the regime where the phonons scatter one another (Umklapp), which holds"
+" above $\\theta_a$ [@slack1979; @morelli2006]. Below it the curve is an extrapolation, which "
+"overestimates $\\kappa_L$."
 
 #: core/calculations/pdos/atoms.py
 #, python-brace-format
@@ -151,6 +455,44 @@ msgstr ""
 "The saved atom selection was made with other coordinates (atom {atom} moved {distance} Å). "
 "{CHECK_ATOMS}"
 
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"A temperatura de Debye acústica, $\\theta_a$, só conta os modos acústicos, que levam a maior "
+"parte do calor. Ela vem da temperatura de Debye $\\theta_D$, calculada com a velocidade média do "
+"som $v_a$ e o volume por átomo $V_{\\mathrm{at}}$:\n"
+"\n"
+"[[debye]]"
+msgstr ""
+"The acoustic Debye temperature, $\\theta_a$, counts only the acoustic modes, which carry most of "
+"the heat. It comes from the Debye temperature $\\theta_D$, computed from the mean sound velocity "
+"$v_a$ and the volume per atom $V_{\\mathrm{at}}$:\n"
+"\n"
+"[[debye]]"
+
+#: core/calculations/methods.py
+msgid ""
+"A variação da energia é a diferença, em módulo, entre as energias totais de duas iterações "
+"seguidas. Ela começa na segunda iteração e não é o critério de convergência:\n"
+"\n"
+"[[scf-delta]]"
+msgstr ""
+"The change of the energy is the difference, in absolute value, between the total energies of two "
+"consecutive iterations. It starts at the second iteration and is not the convergence criterion:\n"
+"\n"
+"[[scf-delta]]"
+
+#: core/calculations/methods.py
+msgid ""
+"A variação da energia é a diferença, em módulo, entre as energias totais de um ponto e do "
+"anterior, a partir do segundo:\n"
+"\n"
+"[[conv-delta]]"
+msgstr ""
+"The change of the energy is the difference, in absolute value, between the total energies of a "
+"point and of the one before it, from the second one on:\n"
+"\n"
+"[[conv-delta]]"
+
 #: core/analysis/slack.py
 #, python-brace-format
 msgid "A velocidade média do som precisa ser positiva (v_a = {v_a})"
@@ -168,10 +510,6 @@ msgstr ""
 #: core/calculations/bands/params.py
 msgid "Absoluta"
 msgstr "Absolute"
-
-#: core/plotting/grid.py
-msgid "Adicione ao menos uma célula."
-msgstr "Add at least one cell."
 
 #: core/analysis/adsorption_energy.py
 msgid "Adsorvato"
@@ -207,6 +545,16 @@ msgstr ""
 "Along the DFT path ({n} k-points): {w90} Wannier90 states without a DFT match and {dft} frozen-"
 "window DFT states without a Wannier90 match (> {tol} meV)"
 
+#: core/calculations/wannier90/kappa_layer.py
+#, python-brace-format
+msgid "Aproximação 2D indisponível: {reason}. Sem κ_L."
+msgstr "2D approximation unavailable: {reason}. No κ_L."
+
+#: core/calculations/wannier90/kappa_layer.py
+#, python-brace-format
+msgid "Aproximação 2D indisponível: {reason}. κ_L do bulk (3D)."
+msgstr "2D approximation unavailable: {reason}. κ_L of the bulk (3D)."
+
 #: core/calculations/wannier90/quantities.py
 #, python-brace-format
 msgid "Arquivos lidos: {files}"
@@ -216,19 +564,134 @@ msgstr "Files read: {files}"
 msgid "As bandas do Wannier90 sobre as do DFT (bands.x)"
 msgstr "The Wannier90 bands over the DFT ones (bands.x)"
 
+#: core/calculations/methods.py
+msgid ""
+"As bordas do gap saem das próprias bandas, nos pontos k do caminho, com $N_{\\mathrm{oc}}$ bandas"
+" ocupadas:\n"
+"\n"
+"[[bands-edges]]"
+msgstr ""
+"The edges of the gap come from the bands themselves, at the k points of the path, with "
+"$N_{\\mathrm{oc}}$ occupied bands:\n"
+"\n"
+"[[bands-edges]]"
+
 #: core/analysis/layer2d.py
 #, python-brace-format
 msgid "As constantes do plano da camada não dão velocidades reais (K2D = {k} N/m, G2D = {g} N/m)"
 msgstr "The layer's in-plane constants give no real velocities (K2D = {k} N/m, G2D = {g} N/m)"
 
+#: core/calculations/wannier90/methods.py
+msgid ""
+"As curvas não são componentes cartesianas: cada tensor $X$ é projetado na direção $\\mathbf{n}$ "
+"indicada na figura, com $\\hat{\\mathbf{n}} = \\mathbf{n}/|\\mathbf{n}|$:\n"
+"\n"
+"[[direction]]\n"
+"\n"
+"As grandezas derivadas seguem as mesmas equações, com as projeções no lugar das diagonais: "
+"$\\mathrm{PF}_n = P_n$ e $\\kappa_{e,n} = K_n - T P_n$. $\\mathrm{PF}_n$ não é "
+"$S_n^2\\,\\sigma_n$."
+msgstr ""
+"The curves are not Cartesian components: each tensor $X$ is projected on the direction "
+"$\\mathbf{n}$ given in the figure, with $\\hat{\\mathbf{n}} = \\mathbf{n}/|\\mathbf{n}|$:\n"
+"\n"
+"[[direction]]\n"
+"\n"
+"The derived quantities follow the same equations, with the projections in the place of the "
+"diagonals: $\\mathrm{PF}_n = P_n$ and $\\kappa_{e,n} = K_n - T P_n$. $\\mathrm{PF}_n$ is not "
+"$S_n^2\\,\\sigma_n$."
+
 #: core/calculations/wannier90/quantities.py
 msgid "As duas médias das velocidades do som"
 msgstr "The two averages of the sound velocities"
+
+#: core/calculations/methods.py
+msgid ""
+"As energias são as do `pw.x`, sem deslocamento: o zero delas não tem significado físico, e só "
+"diferenças podem ser comparadas com outro cálculo."
+msgstr ""
+"The energies are those of `pw.x`, not shifted: their zero has no physical meaning, and only "
+"differences can be compared with another calculation."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"As energias são medidas a partir do nível de Fermi, $E_F$, do cálculo NSCF (ou do SCF) da pasta "
+"do Wannier90."
+msgstr ""
+"The energies are measured from the Fermi level, $E_F$, of the NSCF (or SCF) calculation in the "
+"Wannier90 folder."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"As faixas cinzas são os gaps do DFT: os intervalos de pelo menos [=minimum] eV que nenhuma banda "
+"alcança, nem no caminho do `bands.x` nem na malha do NSCF. A faixa de cada banda vai do seu menor"
+" ao seu maior valor."
+msgstr ""
+"The grey bands are the gaps of the DFT: the intervals of at least [=minimum] eV that no band "
+"reaches, neither on the path of `bands.x` nor on the NSCF mesh. The range of each band goes from "
+"its lowest to its highest value."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"As faixas sombreadas são as janelas do desemaranhamento [@souza2001], lidas do arquivo `.win`. Da"
+" janela externa saem os estados combinados nas funções de Wannier, e os da janela congelada são "
+"mantidos como são no DFT, em cada ponto da malha do NSCF."
+msgstr ""
+"The shaded ranges are the windows of the disentanglement [@souza2001], read from the `.win` file."
+" The states combined into the Wannier functions come from the outer window, and those of the "
+"frozen window are kept as they are in the DFT, at every point of the NSCF mesh."
+
+#: core/calculations/wannier90/methods.py
+#, python-brace-format
+msgid ""
+"As grandezas derivadas partem do produto\n"
+"\n"
+"[[product]]\n"
+"\n"
+"A transposta importa, porque $S$ não é simétrico. $P_{ii}$ só é igual a $S_{ii}^2\\,\\sigma_{ii}$"
+" quando os dois tensores são diagonais."
+msgstr ""
+"The derived quantities start from the product\n"
+"\n"
+"[[product]]\n"
+"\n"
+"The transpose matters, because $S$ is not symmetric. $P_{ii}$ is only equal to "
+"$S_{ii}^2\\,\\sigma_{ii}$ when both tensors are diagonal."
+
+#: core/calculations/methods.py
+msgid ""
+"As magnetizações total e absoluta são integrais, na célula, da diferença entre as densidades dos "
+"dois canais de spin:\n"
+"\n"
+"[[magnetization]]\n"
+"\n"
+"As duas são quase iguais num material ferromagnético. Num antiferromagnético, a total é nula, e a"
+" absoluta, não."
+msgstr ""
+"The total and absolute magnetizations are integrals, over the cell, of the difference between the"
+" densities of the two spin channels:\n"
+"\n"
+"[[magnetization]]\n"
+"\n"
+"The two are almost equal in a ferromagnetic material. In an antiferromagnetic one, the total is "
+"zero and the absolute is not."
 
 #: core/analysis/slack.py
 #, python-brace-format
 msgid "As velocidades do som precisam ser positivas (V_P = {v_l}, V_G = {v_s})"
 msgstr "The sound velocities must be positive (V_P = {v_l}, V_G = {v_s})"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"As velocidades no plano saem desses módulos e da massa da camada por área, "
+"$\\rho^{\\mathrm{2D}}$. O modo fora do plano é contado com a velocidade transversal.\n"
+"\n"
+"[[layer-velocities]]"
+msgstr ""
+"The velocities in the plane come from these moduli and from the mass of the layer per area, "
+"$\\rho^{\\mathrm{2D}}$. The out-of-plane mode is counted with the transverse velocity.\n"
+"\n"
+"[[layer-velocities]]"
 
 #: core/calculations/params.py
 msgid "Automática"
@@ -292,6 +755,10 @@ msgid "Bandas ▸ Spin"
 msgstr "Bands ▸ Spin"
 
 #: core/calculations/wannier90/render_bands.py
+msgid "BoltzWann (adaptativa)"
+msgstr "BoltzWann (adaptive)"
+
+#: core/calculations/wannier90/render_bands.py
 #, python-brace-format
 msgid "BoltzWann (gauss {width} eV)"
 msgstr "BoltzWann (gauss {width} eV)"
@@ -306,9 +773,66 @@ msgstr "BoltzWann broadened (σ = {sigma} eV)"
 msgid "Bulk ({name}): {nat} átomos, n_prim = {n_prim}, M̄ = {mass} u, V/átomo = {volume} Å³"
 msgstr "Bulk ({name}): {nat} atoms, n_prim = {n_prim}, M̄ = {mass} u, V/atom = {volume} Å³"
 
+#: core/calculations/wannier90/quantities_layer.py
+msgid "C do thermo_pw do bulk no plano da superfície: a camada como uma fatia do bulk"
+msgstr "C from the bulk's thermo_pw in the plane of the surface: the layer as a slice of the bulk"
+
 #: core/analysis/layer2d.py
 msgid "C11 do plano da camada é zero"
 msgstr "C11 of the layer's plane is zero"
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"Cada curva mantém $\\mu$ fixo no ponto da grade mais próximo da energia pedida e varia $T$. As "
+"bandas são as mesmas em todas as temperaturas: a dilatação da rede e o deslocamento de $\\mu$ com"
+" a temperatura não entram."
+msgstr ""
+"Each curve keeps $\\mu$ fixed at the point of the grid closest to the energy asked for, and $T$ "
+"varies. The bands are the same at every temperature: the expansion of the lattice and the shift "
+"of $\\mu$ with the temperature are not included."
+
+#: core/calculations/methods.py
+#, python-brace-format
+msgid ""
+"Cada curva soma $g_{a\\ell}$ sobre os átomos de uma espécie, com o mesmo tipo de orbital $\\ell$ "
+"(s, p, d ou f)."
+msgstr ""
+"Each curve adds $g_{a\\ell}$ over the atoms of a species, with the same type of orbital $\\ell$ "
+"(s, p, d or f)."
+
+#: core/calculations/methods.py
+#, python-brace-format
+msgid "Cada curva soma $g_{a\\ell}$ sobre os átomos e os orbitais de uma espécie."
+msgstr "Each curve adds $g_{a\\ell}$ over the atoms and the orbitals of a species."
+
+#: core/calculations/methods.py
+#, python-brace-format
+msgid ""
+"Cada curva soma $g_{a\\ell}$ sobre todos os átomos, com o mesmo tipo de orbital $\\ell$ (s, p, d "
+"ou f)."
+msgstr ""
+"Each curve adds $g_{a\\ell}$ over all the atoms, with the same type of orbital $\\ell$ (s, p, d "
+"or f)."
+
+#: core/calculations/methods.py
+msgid ""
+"Cada ponto é um SCF completo do `pw.x` [@giannozzi2009; @giannozzi2017] com outra energia de "
+"corte, `ecutwfc`, e a mesma malha de pontos k. Os pontos estão em ordem crescente da energia de "
+"corte."
+msgstr ""
+"Each point is a complete SCF of `pw.x` [@giannozzi2009; @giannozzi2017] with another cutoff "
+"energy, `ecutwfc`, and the same k-point mesh. The points are in increasing order of the cutoff "
+"energy."
+
+#: core/calculations/methods.py
+msgid ""
+"Cada ponto é um SCF completo do `pw.x` [@giannozzi2009; @giannozzi2017] com outra malha de pontos"
+" k e as mesmas energias de corte. As malhas $n_1 \\times n_2 \\times n_3$ estão em ordem "
+"crescente do produto $n_1 n_2 n_3$."
+msgstr ""
+"Each point is a complete SCF of `pw.x` [@giannozzi2009; @giannozzi2017] with another k-point mesh"
+" and the same cutoff energies. The meshes $n_1 \\times n_2 \\times n_3$ are in increasing order "
+"of the product $n_1 n_2 n_3$."
 
 #: core/calculations/wannier90/direction.py
 msgid ""
@@ -335,6 +859,10 @@ msgstr "Channels"
 msgid "Canal"
 msgstr "Channel"
 
+#: core/plotting/document/tex.py
+msgid "Capítulo"
+msgstr "Chapter"
+
 #: core/calculations/params.py
 msgid "Centro direita"
 msgstr "Center right"
@@ -351,11 +879,103 @@ msgstr "BoltzWann's K coefficient (not κ_e)"
 msgid "Coeficiente Seebeck do BoltzWann (não depende de τ)"
 msgstr "BoltzWann's Seebeck coefficient (independent of τ)"
 
+#: core/plotting/grid.py
+msgid "Coloque ao menos uma figura na grade."
+msgstr "Put at least one figure in the grid."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Com $\\mu$ dentro de uma banda, $K$ cresce quase em linha reta com a temperatura, como num metal."
+" Com $\\mu$ no gap, o crescimento é muito mais rápido, porque depende dos portadores excitados."
+msgstr ""
+"With $\\mu$ inside a band, $K$ grows almost in a straight line with the temperature, as in a "
+"metal. With $\\mu$ in the gap, it grows much faster, because it depends on the excited carriers."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Com $\\mu$ dentro de uma banda, $\\kappa_e$ cresce quase em linha reta com a temperatura, como "
+"diz a lei de Wiedemann-Franz ($\\kappa_e \\approx L\\,\\sigma\\,T$). Com $\\mu$ no gap, ela "
+"cresce rápido quando elétrons e buracos são excitados juntos e levam calor no mesmo sentido "
+"(condução bipolar). A condução pela rede não está incluída."
+msgstr ""
+"With $\\mu$ inside a band, $\\kappa_e$ grows almost in a straight line with the temperature, as "
+"the Wiedemann-Franz law says ($\\kappa_e \\approx L\\,\\sigma\\,T$). With $\\mu$ in the gap, it "
+"grows fast when electrons and holes are excited together and carry heat the same way (bipolar "
+"conduction). The heat carried by the lattice is not included."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Com $\\mu$ dentro de uma banda, espera-se $|S|$ crescendo com a temperatura, quase em linha reta,"
+" como num metal. Com $\\mu$ no gap ou perto dele, $|S|$ passa por um máximo e depois cai, quando "
+"a temperatura excita portadores dos dois sinais, que se compensam. Uma troca de sinal diz que o "
+"portador dominante mudou. $S$ não depende do tempo de relaxação adotado."
+msgstr ""
+"With $\\mu$ inside a band, $|S|$ should grow with the temperature, almost in a straight line, as "
+"in a metal. With $\\mu$ in the gap or close to it, $|S|$ goes through a maximum and then falls, "
+"when the temperature excites carriers of both signs, which compensate each other. A change of "
+"sign says that the dominant carrier changed. $S$ does not depend on the relaxation time adopted."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Com $\\mu$ no gap, $\\sigma$ cresce muito com a temperatura, porque mais portadores são excitados"
+" para as bandas. Com $\\mu$ dentro de uma banda, ela quase não muda."
+msgstr ""
+"With $\\mu$ in the gap, $\\sigma$ grows a lot with the temperature, because more carriers are "
+"excited to the bands. With $\\mu$ inside a band, it hardly changes."
+
+#: core/calculations/methods.py
+msgid ""
+"Com a célula livre, a grandeza minimizada é a entalpia, com a pressão alvo $P_0$ do input e o "
+"volume $V$ da célula. O primeiro painel mostra quanto ela muda de uma geometria para a seguinte, "
+"que o `pw.x` compara com o `etot_conv_thr`:\n"
+"\n"
+"[[enthalpy]]\n"
+"[[relax-enthalpy]]"
+msgstr ""
+"With a free cell, the quantity minimized is the enthalpy, with the target pressure $P_0$ of the "
+"input and the volume $V$ of the cell. The first panel shows how much it changes from one geometry"
+" to the next, which `pw.x` compares with `etot_conv_thr`:\n"
+"\n"
+"[[enthalpy]]\n"
+"[[relax-enthalpy]]"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"Com as constantes 2D do plano da camada:\n"
+"\n"
+"[[layer-moduli]]\n"
+"[[layer-poisson]]\n"
+"\n"
+"A razão de Poisson $\\nu^{\\mathrm{2D}}$ entra no parâmetro de Grüneisen. Essa relação foi "
+"deduzida para cristais 3D e não foi verificada para uma camada."
+msgstr ""
+"With the 2D constants of the layer's plane:\n"
+"\n"
+"[[layer-moduli]]\n"
+"[[layer-poisson]]\n"
+"\n"
+"The Poisson ratio $\\nu^{\\mathrm{2D}}$ goes into the Grüneisen parameter. That relation was "
+"derived for 3D crystals and has not been verified for a layer."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Como $\\tau$ é constante nesta aproximação, a curva reflete só a ocupação dos estados; o aumento "
+"do espalhamento pelas vibrações da rede com a temperatura não aparece nela."
+msgstr ""
+"Since $\\tau$ is constant in this approximation, the curve only reflects the occupation of the "
+"states; the increase of the scattering by the lattice vibrations with the temperature does not "
+"show in it."
+
+#: core/plotting/document/methods.py
+#, python-brace-format
+msgid "Como na Figura {figure}: {items}."
+msgstr "As in Figure {figure}: {items}."
+
 #: core/analysis/adsorption_energy.py
 msgid "Complexo"
 msgstr "Complex"
 
-#: core/calculations/wannier90/params.py
+#: core/calculations/wannier90/energies.py core/calculations/wannier90/params.py
 msgid "Componentes"
 msgstr "Components"
 
@@ -399,6 +1019,11 @@ msgid ""
 "−(σS)_arquivo"
 msgstr "Sign convention: S_file = −σ⁻¹·(σS)_file, max relative error = {error} → physical σS = −(σS)_file"
 
+#: core/calculations/convergence/render.py
+#, python-brace-format
+msgid "Convergido em {value}"
+msgstr "Converged at {value}"
+
 #: core/calculations/scf.py
 #, python-brace-format
 msgid "Convergiu ✓ em {count} iteração"
@@ -406,7 +1031,7 @@ msgid_plural "Convergiu ✓ em {count} iterações"
 msgstr[0] "Converged ✓ in {count} iteration"
 msgstr[1] "Converged ✓ in {count} iterations"
 
-#: core/calculations/scf.py
+#: core/calculations/convergence/module.py core/calculations/scf.py
 msgid "Convergência"
 msgstr "Convergence"
 
@@ -418,7 +1043,7 @@ msgstr "SCF convergence"
 msgid "Cor da DOS alargada"
 msgstr "Broadened DOS color"
 
-#: core/calculations/wannier90/transport_figures.py
+#: core/calculations/wannier90/t_figures.py core/calculations/wannier90/transport_figures.py
 msgid "Cor da faixa T < θ_a"
 msgstr "Color of the T < θ_a range"
 
@@ -429,6 +1054,10 @@ msgstr "Frozen window color"
 #: core/calculations/wannier90/window_figures.py
 msgid "Cor da janela externa"
 msgstr "Outer window color"
+
+#: core/calculations/convergence/params.py
+msgid "Cor da linha"
+msgstr "Line color"
 
 #: core/calculations/params.py
 msgid "Cor de fundo"
@@ -462,7 +1091,7 @@ msgstr "Spurious states color"
 msgid "Cor dos gaps"
 msgstr "Gaps color"
 
-#: core/calculations/scf.py
+#: core/calculations/convergence/params.py core/calculations/scf.py
 msgid "Cor energia"
 msgstr "Energy color"
 
@@ -498,6 +1127,10 @@ msgstr "Pressure color"
 msgid "Cor volume"
 msgstr "Volume color"
 
+#: core/calculations/convergence/params.py
+msgid "Cor |ΔE|"
+msgstr "|ΔE| color"
+
 #: core/calculations/relax.py
 msgid "Cor |ΔE| / |ΔH|"
 msgstr "|ΔE| / |ΔH| color"
@@ -513,15 +1146,6 @@ msgstr "↓ color"
 #: core/calculations/bands/params.py
 msgid "Cores por"
 msgstr "Colors by"
-
-#: core/calculations/wannier90/params.py
-msgid "Correção 2D (camada)"
-msgstr "2D correction (layer)"
-
-#: core/calculations/wannier90/kappa_layer.py
-#, python-brace-format
-msgid "Correção 2D indisponível: {reason}. κ_L do bulk (3D)."
-msgstr "2D correction unavailable: {reason}. Bulk κ_L (3D)."
 
 #: core/analysis/consistency.py
 #, python-brace-format
@@ -705,6 +1329,46 @@ msgstr ""
 msgid "Densidade do thermo_pw"
 msgstr "thermo_pw density"
 
+#: core/calculations/wannier90/methods.py
+#, python-brace-format
+msgid ""
+"Dentro de um gap, $K$ e $T P$ são quase iguais, e a diferença perde os algarismos. $\\kappa_e$ é "
+"posta em zero onde $\\kappa_{e,ii} \\le [=noise]\\,K_{ii}$, e também nos pontos sem portadores: "
+"$\\sigma$ singular ($\\det\\sigma \\le [=singular]\\,|\\prod_i \\sigma_{ii}|$), alguma "
+"$\\sigma_{ii} \\le 0$ ou $S = 0$. Uma razão sem valor finito também é desenhada como zero."
+msgstr ""
+"Inside a gap, $K$ and $T P$ are almost equal, and the difference loses its digits. $\\kappa_e$ is"
+" set to zero where $\\kappa_{e,ii} \\le [=noise]\\,K_{ii}$, and also at the points without "
+"carriers: $\\sigma$ singular ($\\det\\sigma \\le [=singular]\\,|\\prod_i \\sigma_{ii}|$), some "
+"$\\sigma_{ii} \\le 0$ or $S = 0$. A ratio without a finite value is also drawn as zero."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"Dentro de um gap, a baixa temperatura, a condutividade é nula na precisão do cálculo, e o "
+"BoltzWann escreve $S = 0$. O zero da curva ali quer dizer que não há portadores."
+msgstr ""
+"Inside a gap, at low temperature, the conductivity is zero within the precision of the "
+"calculation, and BoltzWann writes $S = 0$. The zero of the curve there means that there are no "
+"carriers."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Dentro de uma banda, $\\kappa_e$ segue a condutividade elétrica, como diz a lei de Wiedemann-"
+"Franz ($\\kappa_e \\approx L\\,\\sigma\\,T$). Perto do gap essa proporção deixa de valer. Num bom"
+" termoelétrico interessa $\\kappa_e$ baixa, mas ela cai junto com $\\sigma$. Em semicondutores e "
+"isolantes, a rede costuma conduzir mais calor que os elétrons, e essa parte não está aqui."
+msgstr ""
+"Inside a band, $\\kappa_e$ follows the electrical conductivity, as the Wiedemann-Franz law says "
+"($\\kappa_e \\approx L\\,\\sigma\\,T$). Close to the gap that proportion no longer holds. A good "
+"thermoelectric needs a low $\\kappa_e$, but it falls together with $\\sigma$. In semiconductors "
+"and insulators, the lattice usually carries more heat than the electrons, and that part is not "
+"here."
+
+#: core/plotting/document/export.py
+#, python-brace-format
+msgid "Desenhando {n} de {total}…"
+msgstr "Drawing {n} of {total}…"
+
 #: core/calculations/params.py
 msgid ""
 "Deslocamento horizontal da legenda, em fração da largura do gráfico (positivo: direita). Com a "
@@ -721,9 +1385,37 @@ msgstr ""
 "Vertical shift of the legend, as a fraction of the plot height (positive: up). With the Automatic"
 " position, any shift uses Upper right."
 
-#: core/calculations/wannier90/params.py
+#: core/calculations/wannier90/energies.py core/calculations/wannier90/params.py
 msgid "Diagonais e fora da diagonal"
 msgstr "Diagonal and off-diagonal"
+
+#: core/calculations/convergence/params.py
+msgid ""
+"Diferença de energia total entre um ponto e o anterior. O teste convergiu no primeiro ponto a "
+"partir do qual todas as diferenças seguintes cabem nela."
+msgstr ""
+"Difference in total energy between a point and the one before it. The test converged at the first"
+" point from which every later difference is within it."
+
+#: core/calculations/wannier90/energies.py
+msgid ""
+"Digite uma energia em “+ eV” e tecle Enter; o × remove. A energia fixa é o potencial químico μ do"
+" BoltzWann: a densidade de portadores muda com T. Uma energia fora da grade usa a mais próxima. "
+"Com várias, uma curva por energia e um painel por componente diagonal."
+msgstr ""
+"Type an energy in “+ eV” and press Enter; the × removes one. The fixed energy is BoltzWann's "
+"chemical potential μ: the carrier density changes with T. An energy off the grid uses the "
+"nearest. With several, one curve per energy and one panel per diagonal component."
+
+#: core/calculations/wannier90/params.py
+msgid ""
+"Digite uma temperatura em “+ K” e tecle Enter; o × remove. Uma temperatura fora da grade do "
+"BoltzWann vira a mais próxima. Com várias, uma curva por temperatura e um painel por componente "
+"diagonal."
+msgstr ""
+"Type a temperature in “+ K” and press Enter; the × removes one. A temperature off the BoltzWann "
+"grid becomes the nearest. With several, one curve per temperature and one panel per diagonal "
+"component."
 
 #: core/calculations/wannier90/params.py core/calculations/wannier90/quantities.py
 msgid "Direcional (thermo_pw)"
@@ -823,10 +1515,74 @@ msgstr "E_F not found: gap from the electron count"
 msgid "Eixo X"
 msgstr "X axis"
 
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Ele costuma crescer com a temperatura enquanto um só tipo de portador domina, porque $|S|$ "
+"cresce, e parar de crescer ou cair quando elétrons e buracos se compensam. A temperatura do "
+"máximo indica a faixa de uso do material naquela dopagem."
+msgstr ""
+"It usually grows with the temperature while a single type of carrier dominates, because $|S|$ "
+"grows, and stops growing or falls when electrons and holes compensate each other. The temperature"
+" of the maximum shows the range where the material works best at that doping."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Ele é um compromisso: mais portadores aumentam $\\sigma$ e diminuem $|S|$. Por isso o máximo fica"
+" perto da borda de uma banda, e não no meio do gap nem bem dentro dela. A posição do máximo "
+"indica a dopagem mais promissora, e os dois lados do gap dizem se o material é melhor com buracos"
+" ou com elétrons. A posição do máximo não depende de $\\tau$; a altura, sim."
+msgstr ""
+"It is a compromise: more carriers increase $\\sigma$ and decrease $|S|$. So the maximum is close "
+"to the edge of a band, neither in the middle of the gap nor deep inside the band. The position of"
+" the maximum shows the most promising doping, and the two sides of the gap say whether the "
+"material is better with holes or with electrons. The position of the maximum does not depend on "
+"$\\tau$; its height does."
+
 #: core/calculations/scf.py
 #, python-brace-format
 msgid "Em andamento · {iterations} · {accuracy}"
 msgstr "In progress · {iterations} · {accuracy}"
+
+#: core/calculations/methods.py
+msgid ""
+"Em cada iteração, o `pw.x` resolve as equações de Kohn-Sham com uma densidade de entrada e obtém "
+"outra, de saída, e mistura as duas para a iteração seguinte [@giannozzi2009; @giannozzi2017]. A "
+"precisão estimada da energia total é a energia de Coulomb da diferença entre elas, $\\Delta\\rho "
+"= \\rho_{\\mathrm{out}} - \\rho_{\\mathrm{in}}$, numa célula de volume $\\Omega$:\n"
+"\n"
+"[[scf-accuracy]]\n"
+"\n"
+"O ciclo termina quando esse número fica abaixo do `conv_thr`. Num cálculo com spin, soma-se um "
+"termo da diferença das magnetizações."
+msgstr ""
+"At each iteration, `pw.x` solves the Kohn-Sham equations with an input density and obtains "
+"another one, the output, and mixes the two for the next iteration [@giannozzi2009; "
+"@giannozzi2017]. The estimated accuracy of the total energy is the Coulomb energy of the "
+"difference between them, $\\Delta\\rho = \\rho_{\\mathrm{out}} - \\rho_{\\mathrm{in}}$, in a cell"
+" of volume $\\Omega$:\n"
+"\n"
+"[[scf-accuracy]]\n"
+"\n"
+"The cycle ends when this number falls below `conv_thr`. In a calculation with spin, a term of the"
+" difference of the magnetizations is added."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"Em cada ponto k do caminho do DFT, os estados do Wannier90 são comparados com os do ponto mais "
+"próximo. Um × marca um estado do Wannier90 sem par no DFT:\n"
+"\n"
+"[[spurious]]\n"
+"\n"
+"Um quadrado vazio marca o contrário: um estado do DFT dentro da janela congelada sem nenhum "
+"estado do Wannier90 a essa distância."
+msgstr ""
+"At each k point of the path of the DFT, the Wannier90 states are compared with those of the "
+"closest point. An × marks a Wannier90 state without a match in the DFT:\n"
+"\n"
+"[[spurious]]\n"
+"\n"
+"An empty square marks the opposite: a DFT state inside the frozen window without any Wannier90 "
+"state within that distance."
 
 #: core/calculations/params.py
 msgid "Em isolante ou semicondutor, E_F é o meio do gap; nos demais casos, o valor impresso pelo pw.x."
@@ -858,6 +1614,19 @@ msgstr "Energy on the x axis"
 msgid "Energia no eixo y"
 msgstr "Energy on the y axis"
 
+#: core/calculations/wannier90/energies.py
+#, python-brace-format
+msgid "Energias ignoradas: {values}"
+msgstr "Energies ignored: {values}"
+
+#: core/calculations/wannier90/energies.py
+msgid "Energias μ (eV)"
+msgstr "Energies μ (eV)"
+
+#: core/calculations/wannier90/energies.py
+msgid "Energias μ − E_F (eV)"
+msgstr "Energies μ − E_F (eV)"
+
 #: core/calculations/bands/module.py
 msgid "Entrada de bandas (pw.x, calculation='bands')"
 msgstr "Bands input (pw.x, calculation='bands')"
@@ -886,13 +1655,26 @@ msgstr "relax/vc-relax input (pw.x)"
 msgid "Entradas"
 msgstr "Inputs"
 
+#: core/calculations/convergence/module.py
+msgid "Entradas SCF do teste (pw.x)"
+msgstr "SCF inputs of the test (pw.x)"
+
 #: core/calculations/relax.py core/calculations/scf.py
 msgid "Escala Y"
 msgstr "Y scale"
 
-#: core/calculations/wannier90/params.py
+#: core/calculations/wannier90/energies.py core/calculations/wannier90/params.py
 msgid "Escala log (diagonais)"
 msgstr "Log scale (diagonal)"
+
+#: core/plotting/document/target.py
+#, python-brace-format
+msgid "Escolha uma pasta fora das simulações: {project}/ ali seria o próprio projeto."
+msgstr "Choose a folder outside the simulations: {project}/ there would be the project itself."
+
+#: core/plotting/document/export.py
+msgid "Escrevendo o main.tex…"
+msgstr "Writing main.tex…"
 
 #: core/calculations/wannier90/convergence.py
 #, python-brace-format
@@ -907,6 +1689,32 @@ msgstr ""
 msgid "Espelhado (↓ negativo)"
 msgstr "Mirrored (↓ negative)"
 
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Espera-se que $\\sigma$ caia ordens de grandeza dentro de um gap, onde não há portadores, e "
+"cresça quando $\\mu$ entra numa banda; bandas mais dispersas conduzem mais. Componentes muito "
+"diferentes entre si mostram anisotropia, comum em materiais em camadas."
+msgstr ""
+"$\\sigma$ should fall by orders of magnitude inside a gap, where there are no carriers, and grow "
+"when $\\mu$ enters a band; more dispersive bands conduct better. Components that differ a lot "
+"show anisotropy, common in layered materials."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Espera-se que o $ZT$ cresça com a temperatura: o fator de potência aumenta, e a condução da rede,"
+" $\\kappa_L$, cai como $1/T$. O crescimento para quando portadores dos dois sinais são excitados "
+"e o coeficiente Seebeck diminui. Na faixa $T < \\theta_a$, a $\\kappa_L$ do modelo de Slack é "
+"superestimada, e o $ZT$ sai menor do que deveria. O valor absoluto depende do tempo de relaxação "
+"$\\tau$ adotado: use a figura para comparar dopagens e direções e para achar a faixa de "
+"temperatura mais promissora."
+msgstr ""
+"$ZT$ should grow with the temperature: the power factor increases, and the lattice conduction, "
+"$\\kappa_L$, falls as $1/T$. It stops growing when carriers of both signs are excited and the "
+"Seebeck coefficient decreases. In the range $T < \\theta_a$, the $\\kappa_L$ of Slack's model is "
+"overestimated, and $ZT$ comes out lower than it should. The absolute value depends on the "
+"relaxation time $\\tau$ adopted: use the figure to compare dopings and directions and to find the"
+" most promising range of temperature."
+
 #: core/calculations/params.py
 msgid "Espessura"
 msgstr "Thickness"
@@ -918,6 +1726,14 @@ msgstr "Layer thickness t (Å)"
 #: core/calculations/pdos/params.py
 msgid "Espécie + orbital"
 msgstr "Species + orbital"
+
+#: core/calculations/wannier90/kappa_layer.py
+msgid ""
+"Este cálculo é de uma superfície: recomendamos a aproximação 2D para o κ_L e o ZT total. Você "
+"pode continuar sem ela."
+msgstr ""
+"This calculation is of a surface: we recommend the 2D approximation for κ_L and the total ZT. You"
+" can go on without it."
 
 #: core/plotting/styles.py
 #, python-brace-format
@@ -1021,10 +1837,6 @@ msgid "Fermi"
 msgstr "Fermi"
 
 #: core/calculations/params.py
-msgid "Figura"
-msgstr "Figure"
-
-#: core/calculations/params.py
 msgid "Fonte"
 msgstr "Font"
 
@@ -1074,9 +1886,13 @@ msgstr "Energy gap in the legend"
 msgid "Gaps DFT (E − E_F, eV): {gaps}"
 msgstr "DFT gaps (E − E_F, eV): {gaps}"
 
+#: core/plotting/document/export.py
+msgid "Gerando o PDF…"
+msgstr "Making the PDF…"
+
 #: core/calculations/grid/module.py
-msgid "Grade de gráficos já plotados numa só figura"
-msgstr "A grid of plots already generated, in a single figure"
+msgid "Grade de figuras numa só figura"
+msgstr "A grid of figures in a single figure"
 
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
@@ -1137,6 +1953,10 @@ msgstr "Iteration max."
 msgid "Iteração mín."
 msgstr "Iteration min."
 
+#: core/calculations/info.py
+msgid "Janela"
+msgstr "Window"
+
 #: core/calculations/wannier90/params.py
 msgid "Janela congelada"
 msgstr "Frozen window"
@@ -1195,6 +2015,10 @@ msgstr "Linear"
 msgid "Linha de Fermi"
 msgstr "Fermi line"
 
+#: core/calculations/convergence/params.py
+msgid "Linha de convergência"
+msgstr "Convergence line"
+
 #: core/calculations/wannier90/params.py
 msgid "Linha e marcadores"
 msgstr "Line and markers"
@@ -1239,10 +2063,14 @@ msgid "Malhas k diferentes: complexo ({complex}: {mesh}) e substrato ({substrate
 msgstr "Different k-point meshes: complex ({complex}: {mesh}) and substrate ({substrate}: {mesh_2})."
 
 #: core/calculations/wannier90/params.py
-msgid "Marcada, o κ_L vem dos módulos 2D da camada (thermo_pw da camada); desmarcada, do bulk (3D)"
+msgid ""
+"Marcada, o κ_L vem dos módulos 2D da camada: do thermo_pw do bulk (C2D = t·C) ou do thermo_pw da "
+"própria camada, com vácuo (C2D = h·C). Desmarcada, do bulk (3D). Vale para todas as figuras desta"
+" pasta"
 msgstr ""
-"Checked, κ_L comes from the layer's 2D moduli (the layer's thermo_pw); unchecked, from the bulk "
-"(3D)"
+"Checked, κ_L comes from the layer's 2D moduli: from the bulk's thermo_pw (C2D = t·C) or from the "
+"thermo_pw of the layer itself, with vacuum (C2D = h·C). Unchecked, from the bulk (3D). It applies"
+" to every figure of this folder"
 
 #: core/calculations/wannier90/params.py
 msgid "Marcador do Wannier90"
@@ -1317,8 +2145,12 @@ msgid "N/V = 1 / volume por átomo"
 msgstr "N/V = 1 / volume per atom"
 
 #: core/calculations/wannier90/params.py
-msgid "Na correção 2D as velocidades vêm de K2D e G2D da camada"
-msgstr "With the 2D correction the velocities come from the layer's K2D and G2D"
+msgid "Na aproximação 2D as velocidades vêm de K2D e G2D da camada"
+msgstr "In the 2D approximation the velocities come from the layer's K2D and G2D"
+
+#: core/calculations/convergence/data.py
+msgid "Nenhum SCF do teste de convergência convergiu."
+msgstr "No SCF of the convergence test converged."
 
 #: core/analysis/adsorption_report.py
 msgid ""
@@ -1359,13 +2191,67 @@ msgstr "No complete SCF iteration in {name}."
 msgid "Nome desconhecido: {name}"
 msgstr "Unknown name: {name}"
 
-#: core/calculations/wannier90/params.py
+#: core/calculations/wannier90/methods.py
+msgid ""
+"Nos pontos de alta simetria, os estados do Wannier90 são comparados com os do DFT. Um × marca um "
+"estado do Wannier90 sem par:\n"
+"\n"
+"[[spurious]]"
+msgstr ""
+"At the high-symmetry points, the Wannier90 states are compared with those of the DFT. An × marks "
+"a Wannier90 state without a match:\n"
+"\n"
+"[[spurious]]"
+
+#: core/calculations/methods.py
+msgid ""
+"Num cálculo com spin, as bordas são achadas em cada canal. O gap global vai do maior topo de "
+"valência ao menor fundo de condução dos dois canais."
+msgstr ""
+"In a calculation with spin, the edges are found in each channel. The global gap goes from the "
+"highest valence top to the lowest conduction bottom of the two channels."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"Num gap $[a, b]$ do DFT não deve haver estados. Um teste da interpolação é integrar a DOS nele, "
+"fora da cauda de $3\\sigma$ do alargamento em cada borda, com o $\\sigma$ de cada curva:\n"
+"\n"
+"[[gap-integral]]\n"
+"\n"
+"O resultado deve ser praticamente zero. Um valor claramente maior indica estados espúrios."
+msgstr ""
+"There should be no states in a gap $[a, b]$ of the DFT. A test of the interpolation is to "
+"integrate the DOS over it, outside the $3\\sigma$ tail of the broadening at each edge, with the "
+"$\\sigma$ of each curve:\n"
+"\n"
+"[[gap-integral]]\n"
+"\n"
+"The result should be practically zero. A clearly larger value is the sign of spurious states."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Num metal real, $\\sigma$ cai com a temperatura; aqui, não. O valor absoluto é proporcional a "
+"$\\tau$."
+msgstr ""
+"In a real metal, $\\sigma$ falls with the temperature; here it does not. The absolute value is "
+"proportional to $\\tau$."
+
+#: core/calculations/wannier90/energies.py core/calculations/wannier90/params.py
 msgid "Numa direção, a figura tem um só painel"
 msgstr "Along a direction, the figure has a single panel"
+
+#: core/calculations/wannier90/energies.py
+msgid "Numa direção, uma curva por energia"
+msgstr "Along a direction, one curve per energy"
 
 #: core/calculations/wannier90/params.py
 msgid "Numa direção, uma curva por temperatura"
 msgstr "Along a direction, one curve per temperature"
+
+#: core/calculations/convergence/render.py
+#, python-brace-format
+msgid "Não convergiu com |ΔE| ≤ {value} Ry"
+msgstr "Not converged with |ΔE| ≤ {value} Ry"
 
 #: core/calculations/scf.py
 #, python-brace-format
@@ -1397,9 +2283,204 @@ msgstr "Could not save the quantities: {error}"
 msgid "Não relaxado"
 msgstr "Not relaxed"
 
+#: core/calculations/wannier90/methods.py
+msgid ""
+"O $ZT$ eletrônico compara a potência elétrica com o calor levado só pelos elétrons:\n"
+"\n"
+"[[zt-e]]\n"
+"\n"
+"O tempo de relaxação e o volume da célula aparecem no numerador e no denominador e se cancelam."
+msgstr ""
+"The electronic $ZT$ compares the electric power with the heat carried by the electrons alone:\n"
+"\n"
+"[[zt-e]]\n"
+"\n"
+"The relaxation time and the volume of the cell are in the numerator and in the denominator, and "
+"cancel out."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"O BoltzWann divide pelo volume da célula inteira, com o vácuo, e o material parece diluído. Para "
+"obter o valor do próprio material, as grandezas por volume ($\\sigma$, $\\sigma S$, $K$, "
+"$\\kappa_e$ e o fator de potência) são multiplicadas por\n"
+"\n"
+"[[surface]]\n"
+"\n"
+"$N$ é o número de átomos da célula de elementos que existem no bulk, e "
+"$V_{\\mathrm{bulk}}/N_{\\mathrm{bulk}}$ é o volume por átomo do bulk. Um adsorvato de outro "
+"elemento não conta como material. $S$ e $ZT_e$ são razões e não mudam."
+msgstr ""
+"BoltzWann divides by the volume of the whole cell, vacuum included, and the material looks "
+"diluted. To obtain the value of the material itself, the quantities per volume ($\\sigma$, "
+"$\\sigma S$, $K$, $\\kappa_e$ and the power factor) are multiplied by\n"
+"\n"
+"[[surface]]\n"
+"\n"
+"$N$ is the number of atoms of the cell whose elements exist in the bulk, and "
+"$V_{\\mathrm{bulk}}/N_{\\mathrm{bulk}}$ is the volume per atom of the bulk. An adsorbate of "
+"another element does not count as material. $S$ and $ZT_e$ are ratios and do not change."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"O BoltzWann resolve a equação de Boltzmann semiclássica para os elétrons [@pizzi2014]. As "
+"energias $\\varepsilon_{n\\mathbf{k}}$ e as velocidades $\\mathbf{v}_{n\\mathbf{k}} = "
+"\\nabla_{\\mathbf{k}}\\varepsilon_{n\\mathbf{k}}/\\hbar$ vêm da interpolação de Wannier "
+"[@yates2007], numa malha fina com $N_k$ pontos, e formam a distribuição de transporte:\n"
+"\n"
+"[[tdf]]\n"
+"\n"
+"$V$ é o volume da célula, $g_s$ o número de elétrons por estado (2 sem spin) e $\\tau$ o tempo de"
+" relaxação, tomado igual para todos os estados. Essa aproximação ignora que elétrons de energias "
+"diferentes são espalhados de formas diferentes."
+msgstr ""
+"BoltzWann solves the semiclassical Boltzmann equation for the electrons [@pizzi2014]. The "
+"energies $\\varepsilon_{n\\mathbf{k}}$ and the velocities $\\mathbf{v}_{n\\mathbf{k}} = "
+"\\nabla_{\\mathbf{k}}\\varepsilon_{n\\mathbf{k}}/\\hbar$ come from the Wannier interpolation "
+"[@yates2007], on a fine mesh of $N_k$ points, and form the transport distribution:\n"
+"\n"
+"[[tdf]]\n"
+"\n"
+"$V$ is the volume of the cell, $g_s$ the number of electrons per state (2 without spin) and "
+"$\\tau$ the relaxation time, taken as the same for every state. This approximation ignores that "
+"electrons of different energies are scattered in different ways."
+
+#: core/plotting/document/latex.py
+msgid "O PDF não foi criado"
+msgstr "The PDF was not created"
+
+#: core/calculations/wannier90/methods.py
+#, python-brace-format
+msgid ""
+"O Wannier90 guarda o Hamiltoniano no espaço real, entre as funções de Wannier "
+"$|\\mathbf{R}n\\rangle$ de cada célula $\\mathbf{R}$. A energia em qualquer ponto k vem de uma "
+"soma de Fourier seguida de uma diagonalização [@souza2001; @yates2007; @pizzi2020]:\n"
+"\n"
+"[[wannier-fourier]]\n"
+"[[wannier-diagonal]]\n"
+"\n"
+"A soma é exata nos pontos da malha do NSCF e interpola entre eles; a qualidade depende de quão "
+"localizadas são as funções e de quão fina é a malha."
+msgstr ""
+"Wannier90 keeps the Hamiltonian in real space, between the Wannier functions "
+"$|\\mathbf{R}n\\rangle$ of each cell $\\mathbf{R}$. The energy at any k point comes from a "
+"Fourier sum followed by a diagonalization [@souza2001; @yates2007; @pizzi2020]:\n"
+"\n"
+"[[wannier-fourier]]\n"
+"[[wannier-diagonal]]\n"
+"\n"
+"The sum is exact at the points of the NSCF mesh and interpolates between them; its quality "
+"depends on how localized the functions are and on how fine the mesh is."
+
+#: core/calculations/wannier90/methods.py
+#, python-brace-format
+msgid ""
+"O Wannier90 mede o caminho em Å$^{-1}$ e o `bands.x`, em unidades de $2\\pi/a$, com $a$ o "
+"parâmetro de rede do `pw.x`. O primeiro é convertido para o segundo:\n"
+"\n"
+"[[w90-path]]\n"
+"\n"
+"Cada conjunto de bandas é medido a partir do nível de Fermi do seu próprio cálculo."
+msgstr ""
+"Wannier90 measures the path in Å$^{-1}$, and `bands.x` in units of $2\\pi/a$, with $a$ the "
+"lattice parameter of `pw.x`. The first is converted to the second:\n"
+"\n"
+"[[w90-path]]\n"
+"\n"
+"Each set of bands is measured from the Fermi level of its own calculation."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"O `postw90.x` soma uma gaussiana em cada energia interpolada, numa malha fina da zona de "
+"Brillouin com $N_k$ pontos [@pizzi2014; @yates2007]:\n"
+"\n"
+"[[boltz-dos]]\n"
+"\n"
+"$g_s$ é o número de elétrons por estado: 2 num cálculo sem spin."
+msgstr ""
+"`postw90.x` adds a gaussian at each interpolated energy, on a fine mesh of the Brillouin zone "
+"with $N_k$ points [@pizzi2014; @yates2007]:\n"
+"\n"
+"[[boltz-dos]]\n"
+"\n"
+"$g_s$ is the number of electrons per state: 2 in a calculation without spin."
+
+#: core/calculations/methods.py
+msgid ""
+"O `projwfc.x` projeta cada estado eletrônico $\\psi_{n\\mathbf{k}}$ nos orbitais atômicos "
+"$\\phi_{a\\ell m}$ dos pseudopotenciais, ortogonalizados pelo método de Löwdin [@giannozzi2009; "
+"@giannozzi2017]:\n"
+"\n"
+"[[pdos]]\n"
+"\n"
+"Aqui $a$ é o átomo, $w_{\\mathbf{k}}$ o peso do ponto k (com o fator 2 de spin num cálculo sem "
+"spin), $\\hat S$ a matriz de sobreposição dos pseudopotenciais e $\\delta_w$ uma função delta "
+"alargada, com a forma e a largura usadas no cálculo. Picos mais estreitos que essa largura não "
+"são resolvidos."
+msgstr ""
+"`projwfc.x` projects each electronic state $\\psi_{n\\mathbf{k}}$ on the atomic orbitals "
+"$\\phi_{a\\ell m}$ of the pseudopotentials, orthogonalized with Löwdin's method [@giannozzi2009; "
+"@giannozzi2017]:\n"
+"\n"
+"[[pdos]]\n"
+"\n"
+"Here $a$ is the atom, $w_{\\mathbf{k}}$ the weight of the k point (with the spin factor of 2 in a"
+" calculation without spin), $\\hat S$ the overlap matrix of the pseudopotentials and $\\delta_w$ "
+"a broadened delta function, with the shape and the width used in the calculation. Peaks narrower "
+"than that width are not resolved."
+
+#: core/calculations/methods.py
+msgid ""
+"O `pw.x` calcula as energias $\\varepsilon_{n\\mathbf{k}}$ numa lista de pontos k ao longo do "
+"caminho, com a densidade eletrônica do SCF fixa, e o `bands.x` as reúne em bandas "
+"[@giannozzi2009; @giannozzi2017]. O eixo horizontal é o comprimento do caminho no espaço "
+"recíproco:\n"
+"\n"
+"[[bands-path]]\n"
+"\n"
+"Um salto entre dois trechos separados do caminho não avança $x$."
+msgstr ""
+"`pw.x` computes the energies $\\varepsilon_{n\\mathbf{k}}$ on a list of k points along the path, "
+"with the electron density of the SCF kept fixed, and `bands.x` gathers them into bands "
+"[@giannozzi2009; @giannozzi2017]. The horizontal axis is the length of the path in reciprocal "
+"space:\n"
+"\n"
+"[[bands-path]]\n"
+"\n"
+"A jump between two separate stretches of the path does not advance $x$."
+
+#: core/calculations/methods.py
+msgid ""
+"O `pw.x` faz um cálculo autoconsistente para cada geometria, obtém as forças sobre os átomos e "
+"move a estrutura com o algoritmo quasi-Newton BFGS [@giannozzi2009; @giannozzi2017]. O eixo "
+"horizontal conta essas geometrias, a partir de 0."
+msgstr ""
+"`pw.x` runs a self-consistent calculation for each geometry, obtains the forces on the atoms and "
+"moves the structure with the quasi-Newton BFGS algorithm [@giannozzi2009; @giannozzi2017]. The "
+"horizontal axis counts these geometries, from 0."
+
+#: core/calculations/methods.py
+msgid ""
+"O `pw.x` faz um cálculo autoconsistente para cada geometria, obtém as forças sobre os átomos e "
+"move a estrutura com uma dinâmica amortecida, que perde energia até parar num mínimo "
+"[@giannozzi2009; @giannozzi2017]. O eixo horizontal conta essas geometrias, a partir de 0."
+msgstr ""
+"`pw.x` runs a self-consistent calculation for each geometry, obtains the forces on the atoms and "
+"moves the structure with damped dynamics, which loses energy until it stops at a minimum "
+"[@giannozzi2009; @giannozzi2017]. The horizontal axis counts these geometries, from 0."
+
 #: core/analysis/surface.py
 msgid "O bulk não tem as espécies da superfície"
 msgstr "The bulk does not have the surface's species"
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"O coeficiente $K$ é o calor levado pelos elétrons com o campo elétrico nulo:\n"
+"\n"
+"[[k]]"
+msgstr ""
+"The coefficient $K$ is the heat carried by the electrons at zero electric field:\n"
+"\n"
+"[[k]]"
 
 #: core/calculations/wannier90/transport_figures.py
 msgid "O coeficiente K do BoltzWann, que não é κ_e (∝ τ)"
@@ -1414,14 +2495,559 @@ msgstr ""
 "Disentanglement did not converge ({name}): outside the frozen window the subspace is not the "
 "optimal one and the interpolation loses accuracy. Increase dis_num_iter"
 
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O eixo horizontal é a temperatura, com o potencial químico $\\mu$ fixo na energia indicada, "
+"medida a partir do nível de Fermi."
+msgstr ""
+"The horizontal axis is the temperature, with the chemical potential $\\mu$ fixed at the energy "
+"given, measured from the Fermi level."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O eixo horizontal é o potencial químico $\\mu$, medido a partir do nível de Fermi: movê-lo para a"
+" esquerda equivale a dopar o material com buracos, e para a direita, com elétrons. As faixas "
+"cinzas são os gaps do DFT, quando conhecidos."
+msgstr ""
+"The horizontal axis is the chemical potential $\\mu$, measured from the Fermi level: moving it to"
+" the left is the same as doping the material with holes, and to the right, with electrons. The "
+"grey bands are the gaps of the DFT, when they are known."
+
+#: core/calculations/wannier90/methods.py
+#, python-brace-format
+msgid ""
+"O fator de potência é a diagonal de $P$:\n"
+"\n"
+"[[power-factor]]\n"
+"\n"
+"Com essa definição, vale em cada componente a identidade $T\\,\\mathrm{PF}_{ii} + \\kappa_{e,ii} "
+"= K_{ii}$."
+msgstr ""
+"The power factor is the diagonal of $P$:\n"
+"\n"
+"[[power-factor]]\n"
+"\n"
+"With this definition, the identity $T\\,\\mathrm{PF}_{ii} + \\kappa_{e,ii} = K_{ii}$ holds for "
+"each component."
+
+#: core/calculations/methods.py
+msgid ""
+"O gap da legenda é a diferença entre o HOMO e o LUMO impressos pelo `pw.x`, na malha de pontos k "
+"daquele cálculo:\n"
+"\n"
+"[[gap-printed]]"
+msgstr ""
+"The gap in the legend is the difference between the HOMO and the LUMO printed by `pw.x`, on the "
+"k-point mesh of that calculation:\n"
+"\n"
+"[[gap-printed]]"
+
+#: core/calculations/methods.py
+msgid ""
+"O gap da legenda é a largura do intervalo em que a DOS total é praticamente nula. O alargamento "
+"das curvas invade as bordas, e por isso ele é aproximado."
+msgstr ""
+"The gap in the legend is the width of the interval where the total DOS is practically zero. The "
+"broadening of the curves spills over the edges, so it is approximate."
+
+#: core/calculations/methods.py
+msgid ""
+"O gap da legenda é o maior intervalo sem estados dentro da janela de energia da figura, com pelo "
+"menos [=minimum] eV. Ele depende da janela escolhida."
+msgstr ""
+"The gap in the legend is the largest interval without states inside the energy window of the "
+"figure, of at least [=minimum] eV. It depends on the window chosen."
+
+#: core/calculations/explanations.py
+msgid ""
+"O gráfico acompanha a otimização da estrutura, passo a passo: quanto a energia muda de um passo "
+"para o outro e quanta força resta sobre os átomos. Numa otimização com a célula livre (`vc-"
+"relax`), a energia dá lugar à entalpia, e a figura pode mostrar também a pressão e o volume.\n"
+"\n"
+"Espera-se que a variação da energia e a força caiam, nem sempre a cada passo, até ficarem abaixo "
+"dos critérios do input, marcados pelas linhas tracejadas: a estrutura só está relaxada quando as "
+"duas passam do critério. Num `vc-relax`, a pressão também precisa chegar à faixa em torno da "
+"pressão alvo, e o volume para de mudar. Subidas isoladas são normais, quando o algoritmo testa um"
+" passo grande demais. Oscilações que não diminuem pedem revisão: forças mal convergidas em cada "
+"SCF, estrutura inicial ruim ou energia de corte baixa. O resultado é um mínimo local, que não é "
+"necessariamente a estrutura de menor energia."
+msgstr ""
+"The figure follows the optimization of the structure, step by step: how much the energy changes "
+"from one step to the next and how much force is left on the atoms. In an optimization with a free"
+" cell (`vc-relax`), the enthalpy takes the place of the energy, and the figure can also show the "
+"pressure and the volume.\n"
+"\n"
+"The change of the energy and the force should fall, not always at every step, until they are "
+"below the criteria of the input, marked by the dashed lines: the structure is only relaxed when "
+"both meet them. In a `vc-relax`, the pressure also has to reach the range around the target "
+"pressure, and the volume stops changing. Isolated rises are normal, when the algorithm tries a "
+"step that is too large. Oscillations that do not shrink call for a review: forces poorly "
+"converged in each SCF, a bad initial structure or a low cutoff energy. The result is a local "
+"minimum, which is not necessarily the structure of lowest energy."
+
+#: core/calculations/wannier90/explanations.py
+msgid "O gráfico mostra a condutividade elétrica, $\\sigma$, por componente do tensor."
+msgstr "The figure shows the electrical conductivity, $\\sigma$, by component of the tensor."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra a condutividade térmica da rede, $\\kappa_L$, contra a temperatura, estimada "
+"pelo modelo de Slack a partir das constantes elásticas. É o calor levado pelas vibrações dos "
+"átomos, que em semicondutores e isolantes costuma ser a maior parte.\n"
+"\n"
+"A curva cai como $1/T$, porque o espalhamento entre fônons aumenta com a temperatura. Essa lei "
+"vale acima da temperatura de Debye acústica, $\\theta_a$: na faixa $T < \\theta_a$ a curva é uma "
+"extrapolação, que superestima $\\kappa_L$. O modelo dá a ordem de grandeza e a tendência, não um "
+"valor preciso, e usa uma média das direções: num material em camadas, a condução no plano e entre"
+" as camadas pode ser muito diferente dela. Defeitos, contornos de grão e superfícies reduzem "
+"ainda mais o valor medido."
+msgstr ""
+"The figure shows the lattice thermal conductivity, $\\kappa_L$, against the temperature, "
+"estimated with Slack's model from the elastic constants. It is the heat carried by the vibrations"
+" of the atoms, usually the largest part in semiconductors and insulators.\n"
+"\n"
+"The curve falls as $1/T$, because the scattering between phonons increases with the temperature. "
+"This law holds above the acoustic Debye temperature, $\\theta_a$: in the range $T < \\theta_a$ "
+"the curve is an extrapolation, which overestimates $\\kappa_L$. The model gives the order of "
+"magnitude and the trend, not an accurate value, and uses an average over the directions: in a "
+"layered material, the conduction in the plane and across the layers can be very different from "
+"it. Defects, grain boundaries and surfaces lower the measured value even more."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra a condutividade térmica eletrônica, $\\kappa_e$: o calor levado pelos elétrons "
+"por gradiente de temperatura quando não passa corrente elétrica. É ela que entra na figura de "
+"mérito $ZT$."
+msgstr ""
+"The figure shows the electronic thermal conductivity, $\\kappa_e$: the heat carried by the "
+"electrons per temperature gradient when no electric current flows. It is the one that enters the "
+"figure of merit $ZT$."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra a densidade de estados (DOS) das bandas interpoladas pelo Wannier90, calculada "
+"pelo BoltzWann, e, quando há a pasta de PDOS, a DOS total do DFT (`projwfc.x`) na mesma escala. "
+"Comparar as duas testa se a interpolação reproduz os estados do DFT sem inventar outros.\n"
+"\n"
+"Dentro da janela congelada, a curva do BoltzWann alargada deve acompanhar a do DFT. Num gap do "
+"DFT, a DOS precisa ser nula: um pico ali indica estados espúrios, e o transporte com o potencial "
+"químico nesse gap não vale. Acima da janela congelada, a curva do Wannier90 costuma cair antes da"
+" do DFT, porque o número de funções de Wannier é finito; isso só importa se o potencial químico "
+"de interesse chegar perto dessa região."
+msgstr ""
+"The figure shows the density of states (DOS) of the bands interpolated by Wannier90, computed by "
+"BoltzWann, and, when the PDOS folder is there, the total DOS of the DFT (`projwfc.x`) on the same"
+" scale. Comparing the two tests whether the interpolation reproduces the DFT states without "
+"inventing others.\n"
+"\n"
+"Inside the frozen window, the broadened BoltzWann curve should follow the DFT one. In a gap of "
+"the DFT, the DOS must be zero: a peak there is the sign of spurious states, and the transport "
+"with the chemical potential in that gap is not valid. Above the frozen window, the Wannier90 "
+"curve usually falls before the DFT one, because the number of Wannier functions is finite; this "
+"only matters if the chemical potential of interest comes close to that region."
+
+#: core/calculations/explanations.py
+msgid ""
+"O gráfico mostra a energia total do mesmo sistema, calculada várias vezes com uma só mudança: a "
+"energia de corte das ondas planas, `ecutwfc`, ou a malha de pontos k. O painel de baixo mostra "
+"quanto a energia muda de um cálculo para o seguinte.\n"
+"\n"
+"Espera-se que a energia pare de mudar a partir de certo valor: a linha tracejada marca o ponto em"
+" que isso acontece, para a tolerância escolhida, e esse é o menor valor que vale a pena usar nos "
+"cálculos seguintes. Com a energia de corte, a energia total costuma só descer, porque uma base "
+"maior descreve melhor as funções de onda. Com a malha, ela pode subir e descer antes de se "
+"firmar, e um passo pequeno isolado não prova nada. O critério compara cada ponto com o anterior: "
+"muitos passos pequenos ainda podem somar uma diferença maior que a tolerância. Uma energia total "
+"convergida também não garante a convergência das forças, da pressão ou do gap. Diferenças de "
+"energia entre estruturas parecidas costumam convergir antes da energia total."
+msgstr ""
+"The plot shows the total energy of the same system, calculated several times with a single "
+"change: the plane-wave cutoff energy, `ecutwfc`, or the k-point mesh. The lower panel shows how "
+"much the energy changes from one calculation to the next.\n"
+"\n"
+"The energy is expected to stop changing from a certain value on: the dashed line marks the point "
+"where that happens, for the tolerance chosen, and that is the smallest value worth using in the "
+"calculations that follow. With the cutoff energy, the total energy usually only goes down, "
+"because a larger basis describes the wave functions better. With the mesh, it may go up and down "
+"before it settles, and a single small step proves nothing. The criterion compares each point with"
+" the one before it: many small steps may still add up to more than the tolerance. A converged "
+"total energy does not guarantee converged forces, pressure or gap either. Energy differences "
+"between similar structures usually converge before the total energy."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra a figura de mérito termoelétrica total, $ZT$, que compara a potência elétrica "
+"que o material pode dar com todo o calor que ele conduz, pelos elétrons e pela rede."
+msgstr ""
+"The figure shows the total thermoelectric figure of merit, $ZT$, which compares the electric "
+"power the material can give with all the heat it conducts, by the electrons and by the lattice."
+
+#: core/calculations/explanations.py
+msgid ""
+"O gráfico mostra as energias dos estados eletrônicos ao longo de um caminho entre pontos de alta "
+"simetria da zona de Brillouin; cada linha é uma banda. Na referência padrão, o zero da energia é "
+"o nível de Fermi, $E_F$, que num isolante ou semicondutor fica no meio do gap.\n"
+"\n"
+"Num metal, há bandas que cruzam o zero. Num isolante ou semicondutor, há um intervalo sem estados"
+" entre o topo da valência e o fundo da condução: o gap é direto quando os dois estão no mesmo "
+"ponto k, e indireto quando não. Uma banda plana indica estados localizados e massa efetiva alta; "
+"uma banda dispersa, estados deslocalizados e massa efetiva baixa. O gap lido aqui é o do caminho "
+"mostrado, e o menor gap do cristal pode estar fora dele. Com funcionais como o PBE, ele costuma "
+"sair menor que o experimental."
+msgstr ""
+"The figure shows the energies of the electronic states along a path between high-symmetry points "
+"of the Brillouin zone; each line is a band. In the default reference, the zero of the energy is "
+"the Fermi level, $E_F$, which in an insulator or semiconductor is in the middle of the gap.\n"
+"\n"
+"In a metal, some bands cross the zero. In an insulator or semiconductor, there is an interval "
+"without states between the valence top and the conduction bottom: the gap is direct when the two "
+"are at the same k point, and indirect when they are not. A flat band is the sign of localized "
+"states and a high effective mass; a dispersive band, of delocalized states and a low effective "
+"mass. The gap read here is that of the path shown, and the smallest gap of the crystal may be "
+"outside it. With functionals such as PBE, it usually comes out smaller than the experimental one."
+
+#: core/calculations/wannier90/explanations.py
+msgid "O gráfico mostra como a condutividade elétrica, $\\sigma$, muda com a temperatura."
+msgstr "The figure shows how the electrical conductivity, $\\sigma$, changes with the temperature."
+
+#: core/calculations/wannier90/explanations.py
+msgid "O gráfico mostra como a condutividade térmica eletrônica, $\\kappa_e$, muda com a temperatura."
+msgstr ""
+"The figure shows how the electronic thermal conductivity, $\\kappa_e$, changes with the "
+"temperature."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra como a figura de mérito total, $ZT$, muda com a temperatura, com o calor "
+"conduzido pelos elétrons e pela rede."
+msgstr ""
+"The figure shows how the total figure of merit, $ZT$, changes with the temperature, with the heat"
+" carried by the electrons and by the lattice."
+
+#: core/calculations/wannier90/explanations.py
+msgid "O gráfico mostra como o $ZT$ eletrônico, $ZT_e$, muda com a temperatura, em escala logarítmica."
+msgstr ""
+"The figure shows how the electronic $ZT$, $ZT_e$, changes with the temperature, on a logarithmic "
+"scale."
+
+#: core/calculations/explanations.py
+msgid ""
+"O gráfico mostra como o ciclo autoconsistente (SCF) chega à solução: a precisão estimada da "
+"energia total em cada iteração e quanto a energia muda de uma iteração para a outra. Num cálculo "
+"com spin, há também a magnetização da célula.\n"
+"\n"
+"Espera-se que a precisão estimada caia várias ordens de grandeza até ficar abaixo do `conv_thr`, "
+"a linha tracejada, quando o cálculo termina. Uma curva que oscila ou fica parada indica um "
+"problema na mistura da densidade: costuma ajudar reduzir o `mixing_beta`, trocar o `mixing_mode` "
+"(`local-TF` em superfícies e sistemas pouco homogêneos) ou, num metal, rever o smearing. Uma "
+"magnetização que ainda muda nas últimas iterações diz que o estado magnético não se firmou. Um "
+"SCF convergido não garante que a malha de pontos k e a energia de corte sejam suficientes: isso "
+"pede testes à parte."
+msgstr ""
+"The figure shows how the self-consistent cycle (SCF) reaches the solution: the estimated accuracy"
+" of the total energy at each iteration and how much the energy changes from one iteration to the "
+"next. In a calculation with spin, there is also the magnetization of the cell.\n"
+"\n"
+"The estimated accuracy should fall by several orders of magnitude until it is below `conv_thr`, "
+"the dashed line, where the calculation ends. A curve that oscillates or stays flat is the sign of"
+" a problem in the mixing of the density: it usually helps to lower `mixing_beta`, to change "
+"`mixing_mode` (`local-TF` in surfaces and other inhomogeneous systems) or, in a metal, to review "
+"the smearing. A magnetization that still changes in the last iterations says that the magnetic "
+"state has not settled. A converged SCF does not guarantee that the k-point mesh and the cutoff "
+"energy are enough: that takes separate tests."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra como o coeficiente $K$ do BoltzWann, o fluxo de calor dos elétrons com o campo "
+"elétrico nulo, muda com a temperatura. Ele não é a condutividade térmica eletrônica $\\kappa_e$."
+msgstr ""
+"The figure shows how the coefficient $K$ of BoltzWann, the heat flow of the electrons at zero "
+"electric field, changes with the temperature. It is not the electronic thermal conductivity "
+"$\\kappa_e$."
+
+#: core/calculations/wannier90/explanations.py
+msgid "O gráfico mostra como o coeficiente Seebeck, $S$, muda com a temperatura."
+msgstr "The figure shows how the Seebeck coefficient, $S$, changes with the temperature."
+
+#: core/calculations/wannier90/explanations.py
+#, python-brace-format
+msgid "O gráfico mostra como o fator de potência, $S^{\\mathsf T}\\sigma S$, muda com a temperatura."
+msgstr "The figure shows how the power factor, $S^{\\mathsf T}\\sigma S$, changes with the temperature."
+
+#: core/calculations/wannier90/explanations.py
+msgid "O gráfico mostra como o produto $\\sigma S$ muda com a temperatura."
+msgstr "The figure shows how the product $\\sigma S$ changes with the temperature."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra o $ZT$ eletrônico, $ZT_e$: a figura de mérito termoelétrica calculada como se só"
+" os elétrons conduzissem calor, em escala logarítmica."
+msgstr ""
+"The figure shows the electronic $ZT$, $ZT_e$: the thermoelectric figure of merit computed as if "
+"only the electrons conducted heat, on a logarithmic scale."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra o coeficiente $K$ do BoltzWann: o fluxo de calor levado pelos elétrons por "
+"gradiente de temperatura, com o campo elétrico nulo. Ele não é a condutividade térmica eletrônica"
+" $\\kappa_e$, que se mede sem corrente elétrica."
+msgstr ""
+"The figure shows the coefficient $K$ of BoltzWann: the heat flow carried by the electrons per "
+"temperature gradient, at zero electric field. It is not the electronic thermal conductivity "
+"$\\kappa_e$, which is measured without electric current."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra o coeficiente Seebeck, $S$: a tensão elétrica que uma diferença de temperatura "
+"produz no material, com o circuito aberto."
+msgstr ""
+"The figure shows the Seebeck coefficient, $S$: the voltage that a temperature difference produces"
+" in the material, in open circuit."
+
+#: core/calculations/wannier90/explanations.py
+#, python-brace-format
+msgid ""
+"O gráfico mostra o fator de potência, $S^{\\mathsf T}\\sigma S$ (ou $S^2\\sigma$, num material "
+"isotrópico), que mede quanta potência elétrica o material pode dar para uma mesma diferença de "
+"temperatura."
+msgstr ""
+"The figure shows the power factor, $S^{\\mathsf T}\\sigma S$ (or $S^2\\sigma$, in an isotropic "
+"material), which measures how much electric power the material can give for the same temperature "
+"difference."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico mostra o produto $\\sigma S$, que mede a corrente elétrica produzida por um gradiente "
+"de temperatura com os contatos em curto-circuito."
+msgstr ""
+"The figure shows the product $\\sigma S$, which measures the electric current produced by a "
+"temperature gradient with the contacts short-circuited."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O gráfico põe as bandas interpoladas pelo Wannier90 (linhas) sobre as do DFT (círculos), no mesmo"
+" caminho da zona de Brillouin. A faixa sombreada é a janela congelada, onde a interpolação deve "
+"reproduzir o DFT. A figura serve para decidir se as funções de Wannier são boas o bastante, antes"
+" de confiar no transporte, que usa a mesma interpolação.\n"
+"\n"
+"Dentro da janela congelada, linhas e círculos devem coincidir. Fora dela, desvios são esperados, "
+"porque ali as bandas são combinações dos estados da janela externa. Um × marca um estado do "
+"Wannier90 sem par no DFT: dentro de um gap, ele indica uma banda espúria, e o transporte com o "
+"potencial químico ali não é confiável. Um quadrado vazio marca um estado do DFT que a "
+"interpolação não reproduziu dentro da janela congelada, e pede malha mais fina ou outras "
+"projeções. Um deslocamento igual em todas as bandas costuma vir de níveis de Fermi diferentes nos"
+" dois cálculos."
+msgstr ""
+"The figure puts the bands interpolated by Wannier90 (lines) over those of the DFT (circles), on "
+"the same path of the Brillouin zone. The shaded range is the frozen window, where the "
+"interpolation must reproduce the DFT. The figure is for deciding whether the Wannier functions "
+"are good enough, before trusting the transport, which uses the same interpolation.\n"
+"\n"
+"Inside the frozen window, lines and circles must coincide. Outside it, deviations are expected, "
+"because there the bands are combinations of the states of the outer window. An × marks a "
+"Wannier90 state without a match in the DFT: inside a gap, it is the sign of a spurious band, and "
+"the transport with the chemical potential there cannot be trusted. An empty square marks a DFT "
+"state that the interpolation did not reproduce inside the frozen window, and calls for a finer "
+"mesh or other projections. The same shift in every band usually comes from different Fermi levels"
+" in the two calculations."
+
+#: core/calculations/explanations.py
+msgid ""
+"O gráfico separa a densidade de estados eletrônicos (DOS) nas contribuições das espécies e dos "
+"orbitais atômicos. A altura de uma curva diz quantos estados daquele tipo há por unidade de "
+"energia. Na referência padrão, o zero é o nível de Fermi, $E_F$, que num isolante ou semicondutor"
+" fica no meio do gap: os estados à esquerda estão ocupados, e os à direita, vazios.\n"
+"\n"
+"Os picos logo abaixo do gap mostram quais átomos e orbitais formam o topo da valência, e os logo "
+"acima, o fundo da condução. Uma DOS diferente de zero em $E_F$ é a assinatura de um metal. "
+"Contribuições de átomos vizinhos que aparecem juntas, com a mesma forma e na mesma energia, "
+"sugerem hibridização, isto é, uma ligação com caráter covalente; contribuições bem separadas "
+"sugerem um caráter mais iônico. A soma das projeções fica um pouco abaixo da DOS total, porque os"
+" orbitais atômicos não descrevem toda a carga (*spilling*): a diferença não é um erro de leitura."
+msgstr ""
+"The figure splits the density of electronic states (DOS) into the contributions of the species "
+"and of the atomic orbitals. The height of a curve says how many states of that type there are per"
+" unit of energy. In the default reference, the zero is the Fermi level, $E_F$, which in an "
+"insulator or semiconductor is in the middle of the gap: the states on the left are occupied and "
+"those on the right are empty.\n"
+"\n"
+"The peaks just below the gap show which atoms and orbitals form the valence top, and those just "
+"above it, the conduction bottom. A DOS that is not zero at $E_F$ is the signature of a metal. "
+"Contributions of neighbouring atoms that appear together, with the same shape and at the same "
+"energy, suggest hybridization, that is, a bond of covalent character; well separated "
+"contributions suggest a more ionic one. The sum of the projections lies a little below the total "
+"DOS, because the atomic orbitals do not describe all the charge (*spilling*): the difference is "
+"not a reading error."
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"O material é uma camada, e as constantes elásticas do `thermo_pw` estão diluídas pelo vácuo da "
+"célula. Multiplicadas pela altura $h$ da célula na direção normal, elas viram constantes 2D, "
+"$C^{\\mathrm{2D}} = h\\,C$, que não dependem do vácuo."
+msgstr ""
+"The material is a layer, and the elastic constants of `thermo_pw` are diluted by the vacuum of "
+"the cell. Multiplied by the height $h$ of the cell along the normal, they become 2D constants, "
+"$C^{\\mathrm{2D}} = h\\,C$, which do not depend on the vacuum."
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"O material é uma superfície, tratada como uma fatia do bulk com a espessura $t$. As constantes "
+"elásticas $C$ do `thermo_pw` do bulk no plano da superfície viram constantes 2D:\n"
+"\n"
+"[[layer-bulk]]"
+msgstr ""
+"The material is a surface, treated as a slice of the bulk with thickness $t$. The elastic "
+"constants $C$ of the bulk's `thermo_pw` in the plane of the surface become 2D constants:\n"
+"\n"
+"[[layer-bulk]]"
+
+#: core/plotting/document/methods.py
+#, python-brace-format
+msgid "O método é o mesmo da Figura {figure}"
+msgstr "The method is the same as that of Figure {figure}"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"O parâmetro de Grüneisen mede a anarmonicidade da rede e é estimado pela razão de Poisson $\\nu$ "
+"[@belomestnykh2004], o que só vale para $-1 < \\nu < 2/3$:\n"
+"\n"
+"[[gruneisen]]"
+msgstr ""
+"The Grüneisen parameter measures the anharmonicity of the lattice and is estimated from the "
+"Poisson ratio $\\nu$ [@belomestnykh2004], which only holds for $-1 < \\nu < 2/3$:\n"
+"\n"
+"[[gruneisen]]"
+
+#: core/plotting/document/latex.py
+msgid "O pdflatex parou sem dizer por quê"
+msgstr "pdflatex stopped without saying why"
+
+#: core/plotting/document/latex.py
+#, python-brace-format
+msgid "O pdflatex passou de {n} s"
+msgstr "pdflatex took more than {n} s"
+
+#: core/calculations/methods.py
+msgid ""
+"O ponto convergido, $c$, é o primeiro a partir do qual todas as variações seguintes da energia "
+"cabem na tolerância $\\tau$:\n"
+"\n"
+"[[conv-criterion]]\n"
+"\n"
+"Se a última variação passa da tolerância, não há ponto convergido."
+msgstr ""
+"The converged point, $c$, is the first one from which every later change of the energy is within "
+"the tolerance $\\tau$:\n"
+"\n"
+"[[conv-criterion]]\n"
+"\n"
+"If the last change is over the tolerance, there is no converged point."
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"O potencial químico $\\mu$ é variado numa grade, com as bandas fixas (aproximação de banda "
+"rígida), e medido a partir do nível de Fermi do cálculo NSCF (ou do SCF) da pasta do Wannier90."
+msgstr ""
+"The chemical potential $\\mu$ varies over a grid, with the bands fixed (rigid-band "
+"approximation), and is measured from the Fermi level of the NSCF (or SCF) calculation in the "
+"Wannier90 folder."
+
+#: core/calculations/methods.py
+msgid ""
+"O primeiro painel mostra quanto a energia total muda de uma geometria para a seguinte, que o "
+"`pw.x` compara com o `etot_conv_thr`:\n"
+"\n"
+"[[relax-energy]]"
+msgstr ""
+"The first panel shows how much the total energy changes from one geometry to the next, which "
+"`pw.x` compares with `etot_conv_thr`:\n"
+"\n"
+"[[relax-energy]]"
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"O produto $\\sigma S$ pesa cada estado pela distância a $\\mu$. O sinal negativo vem da carga do "
+"elétron: estados acima de $\\mu$ contribuem com valores negativos, e estados abaixo, com "
+"positivos. O arquivo `_sigmas.dat` traz o sinal contrário, que é invertido aqui para concordar "
+"com $S$.\n"
+"\n"
+"[[sigma-s]]"
+msgstr ""
+"The product $\\sigma S$ weighs each state by its distance to $\\mu$. The negative sign comes from"
+" the charge of the electron: states above $\\mu$ contribute with negative values, and states "
+"below it, with positive ones. The file `_sigmas.dat` has the opposite sign, which is inverted "
+"here to agree with $S$.\n"
+"\n"
+"[[sigma-s]]"
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O sinal de $S$ diz que portador domina: positivo para buracos, perto da banda de valência, e "
+"negativo para elétrons, perto da de condução. Espera-se $|S|$ grande perto das bordas do gap, com"
+" troca de sinal dentro dele, e pequeno dentro das bandas, onde o material se comporta como um "
+"metal. Com a temperatura mais alta, os máximos dentro do gap diminuem, porque elétrons e buracos "
+"se compensam. $S$ não depende do tempo de relaxação adotado, e por isso é a grandeza mais segura "
+"para comparar com um experimento. No meio de um gap largo e a baixa temperatura, $S$ é a razão "
+"entre dois números quase nulos: leia-o perto das bordas."
+msgstr ""
+"The sign of $S$ says which carrier dominates: positive for holes, close to the valence band, and "
+"negative for electrons, close to the conduction band. $|S|$ should be large close to the edges of"
+" the gap, with a change of sign inside it, and small inside the bands, where the material behaves"
+" as a metal. At a higher temperature, the maxima inside the gap decrease, because electrons and "
+"holes compensate each other. $S$ does not depend on the relaxation time adopted, which makes it "
+"the safest quantity to compare with an experiment. In the middle of a wide gap and at low "
+"temperature, $S$ is the ratio of two numbers that are almost zero: read it close to the edges."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O sinal diz que portador domina, como em $S$. O módulo tende a crescer com a temperatura, porque "
+"mais estados em torno de $\\mu$ participam da condução, e a queda ou a troca de sinal indica que "
+"elétrons e buracos passam a se compensar."
+msgstr ""
+"The sign says which carrier dominates, as in $S$. The absolute value tends to grow with the "
+"temperature, because more states around $\\mu$ take part in the conduction, and a fall or a "
+"change of sign says that electrons and holes start to compensate each other."
+
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
 msgid "O sinal do σS não confere com o S do arquivo (erro relativo {error})"
 msgstr "The sign of σS does not match the file's S (relative error {error})"
 
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O sinal tem a mesma leitura que o de $S$: positivo onde os buracos dominam, negativo onde dominam"
+" os elétrons. Ao contrário de $S$, $\\sigma S$ vai a zero dentro do gap, porque não há portadores"
+" para levar a corrente, e tem os seus extremos perto das bordas das bandas, onde $S$ e $\\sigma$ "
+"são apreciáveis ao mesmo tempo. Por isso ele é uma leitura mais segura que $S$ dentro de um gap."
+msgstr ""
+"The sign reads as that of $S$: positive where the holes dominate, negative where the electrons "
+"do. Unlike $S$, $\\sigma S$ goes to zero inside the gap, because there are no carriers to carry "
+"the current, and has its extremes close to the edges of the bands, where $S$ and $\\sigma$ are "
+"both significant. This makes it a safer reading than $S$ inside a gap."
+
 #: core/analysis/layer2d.py
-msgid "O thermo_pw da camada não tem vácuo: escolha o da supercélula da camada"
-msgstr "The layer's thermo_pw has no vacuum: choose the one of the layer's supercell"
+msgid ""
+"O slab não está nos eixos do bulk do thermo_pw (girado ou cortado de outra célula): o plano das "
+"constantes elásticas não pode ser identificado"
+msgstr ""
+"The slab is not in the axes of the thermo_pw bulk (rotated, or cut from another cell): the plane "
+"of the elastic constants cannot be identified"
+
+#: core/calculations/wannier90/methods.py
+msgid ""
+"O tensor Seebeck é a razão entre os dois. O tempo de relaxação aparece em ambos e se cancela, e "
+"por isso $S$ não depende dele. Ao contrário dos outros tensores, $S$ não é simétrico.\n"
+"\n"
+"[[seebeck]]"
+msgstr ""
+"The Seebeck tensor is the ratio of the two. The relaxation time is in both and cancels out, so "
+"$S$ does not depend on it. Unlike the other tensors, $S$ is not symmetric.\n"
+"\n"
+"[[seebeck]]"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "O thermo_pw escolhido é de uma camada com vácuo e o cálculo não é de uma superfície: sem κ_L"
+msgstr "The chosen thermo_pw is of a layer with vacuum and the calculation is not of a surface: no κ_L"
 
 #: core/calculations/wannier90/kappa_slack.py
 msgid "O thermo_pw não imprimiu a velocidade média de Debye: usada a média de Hill"
@@ -1436,10 +3062,90 @@ msgstr "thermo_pw did not finish (no JOB DONE)"
 msgid "O thermo_pw tem {n} átomos e o bulk {m}"
 msgstr "thermo_pw has {n} atoms and the bulk {m}"
 
+#: core/calculations/wannier90/explanations.py
+msgid "O valor absoluto é proporcional a $\\tau$."
+msgstr "The absolute value is proportional to $\\tau$."
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"O valor absoluto é proporcional ao tempo de relaxação $\\tau$ adotado no cálculo, que não é um "
+"resultado: compare formas, direções e temperaturas, e só compare valores com um experimento se "
+"$\\tau$ tiver base física."
+msgstr ""
+"The absolute value is proportional to the relaxation time $\\tau$ adopted in the calculation, "
+"which is not a result: compare shapes, directions and temperatures, and only compare values with "
+"an experiment if $\\tau$ has a physical basis."
+
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
 msgid "O volume do .win ({win} Å³) difere do volume do BoltzWann ({boltz} Å³)"
 msgstr "The volume of the .win ({win} Å³) differs from BoltzWann's ({boltz} Å³)"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"O volume por átomo da camada é $V_{\\mathrm{at}} = A\\,t/N_{\\mathrm{at}}$, com $A$ a área da "
+"célula e $N_{\\mathrm{at}}$ os seus átomos. A espessura $t$ é a que os $N$ átomos de elementos do"
+" bulk ocupariam com o volume por átomo dele. $\\bar M$ e $n$ também são os da camada.\n"
+"\n"
+"[[layer-thickness]]"
+msgstr ""
+"The volume per atom of the layer is $V_{\\mathrm{at}} = A\\,t/N_{\\mathrm{at}}$, with $A$ the "
+"area of the cell and $N_{\\mathrm{at}}$ its atoms. The thickness $t$ is the one that the $N$ "
+"atoms of elements of the bulk would take with its volume per atom. $\\bar M$ and $n$ are also "
+"those of the layer.\n"
+"\n"
+"[[layer-thickness]]"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid ""
+"O volume por átomo da camada é $V_{\\mathrm{at}} = A\\,t/N_{\\mathrm{at}}$, com $A$ a área da "
+"célula, $N_{\\mathrm{at}}$ os seus átomos e a espessura $t$ escolhida por quem fez a figura. "
+"$\\bar M$ e $n$ também são os da camada."
+msgstr ""
+"The volume per atom of the layer is $V_{\\mathrm{at}} = A\\,t/N_{\\mathrm{at}}$, with $A$ the "
+"area of the cell, $N_{\\mathrm{at}}$ its atoms and the thickness $t$ chosen by whoever made the "
+"figure. $\\bar M$ and $n$ are also those of the layer."
+
+#: core/calculations/methods.py
+#, python-brace-format
+msgid ""
+"O volume é o da célula de cada geometria, com os vetores $\\mathbf{a}_1$, $\\mathbf{a}_2$ e "
+"$\\mathbf{a}_3$ impressos pelo `pw.x`:\n"
+"\n"
+"[[volume]]"
+msgstr ""
+"The volume is that of the cell of each geometry, with the vectors $\\mathbf{a}_1$, "
+"$\\mathbf{a}_2$ and $\\mathbf{a}_3$ printed by `pw.x`:\n"
+"\n"
+"[[volume]]"
+
+#: core/calculations/methods.py
+msgid "O zero da energia é o meio do gap, $(E_{\\mathrm{VBM}} + E_{\\mathrm{CBM}})/2$, medido no caminho."
+msgstr ""
+"The zero of the energy is the middle of the gap, $(E_{\\mathrm{VBM}} + E_{\\mathrm{CBM}})/2$, "
+"measured on the path."
+
+#: core/calculations/methods.py
+msgid "O zero da energia é o nível de Fermi, $E_F$, impresso pelo `pw.x`."
+msgstr "The zero of the energy is the Fermi level, $E_F$, printed by `pw.x`."
+
+#: core/calculations/methods.py
+msgid ""
+"O zero da energia é o nível de Fermi, $E_F$. Num isolante, o valor que o `pw.x` imprime é "
+"arbitrário dentro do gap (com smearing) ou é o topo da valência (com ocupações fixas). Por isso "
+"$E_F$ é posto no meio do gap:\n"
+"\n"
+"[[midgap]]"
+msgstr ""
+"The zero of the energy is the Fermi level, $E_F$. In an insulator, the value that `pw.x` prints "
+"is arbitrary inside the gap (with smearing) or is the valence top (with fixed occupations). So "
+"$E_F$ is put in the middle of the gap:\n"
+"\n"
+"[[midgap]]"
+
+#: core/calculations/methods.py
+msgid "O zero da energia é o topo da valência, $E_{\\mathrm{VBM}}$."
+msgstr "The zero of the energy is the valence top, $E_{\\mathrm{VBM}}$."
 
 #: core/calculations/wannier90/convergence.py
 #, python-brace-format
@@ -1517,7 +3223,12 @@ msgstr "PDOS (states/eV)"
 msgid "PNG"
 msgstr "PNG"
 
-#: core/calculations/relax.py core/calculations/wannier90/params.py
+#: core/calculations/convergence/params.py
+msgid "Painel |ΔE|"
+msgstr "|ΔE| panel"
+
+#: core/calculations/relax.py core/calculations/wannier90/energies.py
+#: core/calculations/wannier90/params.py
 msgid "Painéis"
 msgstr "Panels"
 
@@ -1537,14 +3248,15 @@ msgstr "Step max."
 msgid "Passo mín."
 msgstr "Step min."
 
-#: core/calculations/wannier90/other_folders.py
-msgid "Pasta do thermo_pw"
-msgstr "thermo_pw folder"
+#: core/calculations/wannier90/quantities_layer.py
+#, python-brace-format
+msgid "Pasta do thermo_pw da camada (C2D = h·C): {path}"
+msgstr "thermo_pw folder of the layer (C2D = h·C): {path}"
 
 #: core/calculations/wannier90/quantities_layer.py
 #, python-brace-format
-msgid "Pasta do thermo_pw da camada: {path}"
-msgstr "Layer's thermo_pw folder: {path}"
+msgid "Pasta do thermo_pw do bulk (C2D = t·C): {path}"
+msgstr "thermo_pw folder of the bulk (C2D = t·C): {path}"
 
 #: core/calculations/wannier90/quantities.py
 #, python-brace-format
@@ -1583,13 +3295,21 @@ msgstr "Point"
 
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
-msgid "Pontos (μ, T) com σ singular ou S = 0 (NaN): {n} de {total}"
-msgstr "(μ, T) points with a singular σ or S = 0 (NaN): {n} of {total}"
+msgid "Pontos (μ, T) com σ singular ou S = 0 (gap, desenhados como zero): {n} de {total}"
+msgstr "(μ, T) points with a singular σ or S = 0 (gap, drawn as zero): {n} of {total}"
 
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
 msgid "Pontos de alta simetria concordam (max |Δx| = {worst})"
 msgstr "High-symmetry points agree (max |Δx| = {worst})"
+
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Por isso o fator de potência em alta temperatura tende a sair superestimado, e o valor absoluto é"
+" proporcional a $\\tau$."
+msgstr ""
+"So the power factor at high temperature tends to come out overestimated, and its absolute value "
+"is proportional to $\\tau$."
 
 #: core/calculations/params.py
 msgid "Posição"
@@ -1640,6 +3360,26 @@ msgstr ""
 "A square on a frozen-window DFT state that Wannier90 does not reproduce (no state within 50 meV),"
 " at every k-point of the DFT path"
 
+#: core/calculations/wannier90/explanations.py
+msgid ""
+"Quanto maior o $ZT$, melhor o termoelétrico; os materiais usados em dispositivos ficam perto de "
+"1. O máximo aparece perto da borda de uma banda e indica a dopagem mais promissora. Ao contrário "
+"de $ZT_e$, o $ZT$ total vai a zero no gap, porque a rede conduz calor mesmo sem portadores. Ele "
+"depende do tempo de relaxação $\\tau$ adotado, porque a condução da rede não muda com $\\tau$, e "
+"da $\\kappa_L$ do modelo de Slack: use-o para comparar dopagens, direções e temperaturas, mais do"
+" que pelo valor absoluto."
+msgstr ""
+"The higher the $ZT$, the better the thermoelectric; the materials used in devices are close to 1."
+" The maximum is close to the edge of a band and shows the most promising doping. Unlike $ZT_e$, "
+"the total $ZT$ goes to zero in the gap, because the lattice conducts heat even without carriers. "
+"It depends on the relaxation time $\\tau$ adopted, because the lattice conduction does not change"
+" with $\\tau$, and on the $\\kappa_L$ of Slack's model: use it to compare dopings, directions and"
+" temperatures, more than for its absolute value."
+
+#: core/calculations/info.py
+msgid "Rede e ZT total"
+msgstr "Lattice and total ZT"
+
 #: core/calculations/pdos/params.py
 msgid "Referenciar a E_F"
 msgstr "Reference to E_F"
@@ -1647,6 +3387,10 @@ msgstr "Reference to E_F"
 #: core/calculations/bands/params.py
 msgid "Referência"
 msgstr "Reference"
+
+#: core/plotting/document/tex.py
+msgid "Referências"
+msgstr "References"
 
 #: core/calculations/relax.py
 msgid "Relaxado ✓"
@@ -1671,6 +3415,10 @@ msgstr "k labels"
 #: core/calculations/pdos/params.py
 msgid "SCF"
 msgstr "SCF"
+
+#: core/calculations/convergence/data.py
+msgid "SCF não terminou ou não convergiu; ponto ignorado"
+msgstr "SCF did not finish or did not converge; point ignored"
 
 #: core/calculations/params.py
 msgid "SVG"
@@ -1736,6 +3484,10 @@ msgstr "wannier90.x output"
 #: core/calculations/relax.py
 msgid "Saída relax/vc-relax (pw.x)"
 msgstr "relax/vc-relax output (pw.x)"
+
+#: core/calculations/convergence/module.py
+msgid "Saídas SCF do teste (pw.x)"
+msgstr "SCF outputs of the test (pw.x)"
 
 #: core/calculations/wannier90/transport_figures.py
 msgid "Seebeck (S)"
@@ -1851,11 +3603,16 @@ msgstr "No alat for the DFT bands: Wannier90 bands only"
 msgid "Sem o bulk: digite a espessura t da camada"
 msgstr "Without the bulk: type the layer thickness t"
 
+#: core/plotting/document/target.py
+#, python-brace-format
+msgid "Sem permissão para escrever em {folder}"
+msgstr "No permission to write in {folder}"
+
 #: core/calculations/wannier90/diagnostics.py
 msgid "Sem vácuo nem boltz_2d_dir: um bulk, sem correção de superfície"
 msgstr "No vacuum nor boltz_2d_dir: a bulk, no surface correction"
 
-#: core/calculations/wannier90/render_mu.py
+#: core/calculations/wannier90/render_mu.py core/calculations/wannier90/render_t.py
 msgid "Sem κ_L (thermo_pw e bulk): sem ZT total"
 msgstr "No κ_L (thermo_pw and bulk): no total ZT"
 
@@ -1879,16 +3636,16 @@ msgstr ""
 #: core/calculations/wannier90/kappa_layer.py
 #, python-brace-format
 msgid ""
-"Slack 2D (camada): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}, t = {t} Å, θ_a = {theta} K, "
-"κ_L({t_ref} K) = {kappa} W/(m·K)"
+"Slack 2D ({source}): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}, t = {t} Å, θ_a = {theta} K,"
+" κ_L({t_ref} K) = {kappa} W/(m·K)"
 msgstr ""
-"Slack 2D (layer): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}, t = {t} Å, θ_a = {theta} K, "
-"κ_L({t_ref} K) = {kappa} W/(m·K)"
+"Slack 2D ({source}): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}, t = {t} Å, θ_a = {theta} K,"
+" κ_L({t_ref} K) = {kappa} W/(m·K)"
 
 #: core/calculations/wannier90/kappa_layer.py
 #, python-brace-format
-msgid "Slack 2D (camada): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}; {reason}"
-msgstr "Slack 2D (layer): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}; {reason}"
+msgid "Slack 2D ({source}): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}; {reason}"
+msgstr "Slack 2D ({source}): K2D = {k}, Y2D = {y}, G2D = {g} N/m, ν2D = {nu}; {reason}"
 
 #: core/calculations/wannier90/kappa_slack.py
 #, python-brace-format
@@ -1932,6 +3689,10 @@ msgstr ""
 msgid "Substrato"
 msgstr "Substrate"
 
+#: core/plotting/document/tex.py
+msgid "Sumário"
+msgstr "Contents"
+
 #: core/calculations/wannier90/diagnostics.py
 msgid "Superfície sem a estrutura do bulk: sem a correção de superfície"
 msgstr "Surface without the bulk structure: no surface correction"
@@ -1952,6 +3713,10 @@ msgstr "At least two iterations are needed to compute |ΔE|."
 msgid "São necessários pelo menos dois passos completos para calcular |ΔE|."
 msgstr "At least two complete steps are needed to compute |ΔE|."
 
+#: core/calculations/convergence/render.py
+msgid "São necessários pelo menos dois pontos para calcular |ΔE|."
+msgstr "At least two points are needed to compute |ΔE|."
+
 #: core/analysis/adsorption_energy.py
 msgid "São precisas pelo menos duas saídas com energia total"
 msgstr "At least two outputs with a total energy are needed"
@@ -1964,9 +3729,17 @@ msgstr "Series"
 msgid "Só a linha"
 msgstr "Line only"
 
-#: core/calculations/wannier90/params.py
+#: core/calculations/wannier90/energies.py core/calculations/wannier90/params.py
 msgid "Só as diagonais"
 msgstr "Diagonal only"
+
+#: core/calculations/methods.py
+msgid ""
+"Só entram os átomos escolhidos na figura, e a curva total é a soma das projeções deles, não a do "
+"sistema inteiro."
+msgstr ""
+"Only the atoms chosen in the figure are included, and the total curve is the sum of their "
+"projections, not that of the whole system."
 
 #: core/calculations/wannier90/params.py
 msgid "Só marcadores"
@@ -1993,6 +3766,18 @@ msgstr "T = {t} K is below θ_a = {theta} K: Slack's κ_L extrapolated (overesti
 #, python-brace-format
 msgid "T = {t} K não está na grade do BoltzWann: usada {used} K"
 msgstr "T = {t} K is not on the BoltzWann grid: {used} K used"
+
+#: core/calculations/wannier90/energies.py
+msgid "T máx (K)"
+msgstr "T max (K)"
+
+#: core/calculations/wannier90/energies.py
+msgid "T mín (K)"
+msgstr "T min (K)"
+
+#: core/plotting/document/tex.py
+msgid "Tabela"
+msgstr "Table"
 
 #: core/calculations/wannier90/params.py
 msgid "Tamanho do marcador"
@@ -2032,9 +3817,18 @@ msgstr "Temperatures ignored: {values}"
 msgid "Thermo_pw"
 msgstr "Thermo_pw"
 
-#: core/calculations/wannier90/render_mu.py
+#: core/calculations/wannier90/render_mu.py core/calculations/wannier90/render_t.py
 msgid "Todas as componentes estão ocultas"
 msgstr "Every component is hidden"
+
+#: core/calculations/convergence/params.py
+msgid "Tolerância |ΔE| (Ry)"
+msgstr "|ΔE| tolerance (Ry)"
+
+#: core/calculations/convergence/render.py
+#, python-brace-format
+msgid "Tolerância: {value} Ry"
+msgstr "Tolerance: {value} Ry"
 
 #: core/calculations/bands/params.py
 msgid "Topo da valência (VBM)"
@@ -2047,6 +3841,14 @@ msgstr "Transparency"
 #: core/calculations/wannier90/params.py
 msgid "Transporte"
 msgstr "Transport"
+
+#: core/calculations/info.py
+msgid "Transporte × T"
+msgstr "Transport × T"
+
+#: core/calculations/info.py
+msgid "Transporte × μ − E_F"
+msgstr "Transport × μ − E_F"
 
 #: core/calculations/wannier90/params.py
 msgid "Traço do Wannier90"
@@ -2070,16 +3872,6 @@ msgstr "Cell titles"
 
 #: core/calculations/wannier90/params.py
 msgid ""
-"Uma ou mais, separadas por vírgula ou espaço (ex.: 100, 300, 500). Uma temperatura fora da grade "
-"do BoltzWann usa a mais próxima. Com várias, uma curva por temperatura e um painel por componente"
-" diagonal."
-msgstr ""
-"One or more, separated by commas or spaces (e.g. 100, 300, 500). A temperature off the BoltzWann "
-"grid uses the nearest. With several, one curve per temperature and one panel per diagonal "
-"component."
-
-#: core/calculations/wannier90/params.py
-msgid ""
 "Uma superfície tem vácuo na célula: σ, σS, K, κ_e e PF do BoltzWann são por volume da "
 "supercélula. Marcado, eles são multiplicados por V_supercélula / V_material (V_material = átomos "
 "das espécies do bulk × volume por átomo do bulk). S e ZT_e não mudam"
@@ -2099,12 +3891,12 @@ msgstr "Valence/conduction"
 #: core/calculations/wannier90/params.py
 msgid ""
 "Vazio: t = N·(volume por átomo do bulk)/A, N os átomos da camada de elementos do bulk e A a área "
-"da célula da camada, a espessura da correção de superfície. Com as velocidades fixas, κ_L ∝ "
-"t^(−2/3)."
+"da célula da camada, a espessura da correção de superfície. Com o thermo_pw da camada, κ_L ∝ "
+"t^(−2/3); com o do bulk, C2D = t·C e as velocidades também mudam com t."
 msgstr ""
-"Empty: t = N·(volume per atom of the bulk)/A, N the layer's atoms of elements of the bulk and A "
-"the area of the layer's cell, the thickness of the surface correction. With the velocities fixed,"
-" κ_L ∝ t^(−2/3)."
+"Empty: t = N·(volume per atom of the bulk)/A, N the atoms of the layer of elements of the bulk "
+"and A the area of the layer's cell, the thickness of the surface correction. With the layer's "
+"thermo_pw, κ_L ∝ t^(−2/3); with the bulk's, C2D = t·C and the velocities change with t too."
 
 #: core/calculations/wannier90/quantities.py
 msgid "Velocidade média de Debye (direcional)"
@@ -2118,6 +3910,10 @@ msgstr "Cell volume: {win} Å³ in the .win, {boltz} Å³ in BoltzWann"
 #: core/calculations/wannier90/quantities_layer.py
 msgid "Volume por átomo = A·t / átomos"
 msgstr "Volume per atom = A·t / atoms"
+
+#: core/calculations/wannier90/render_t.py
+msgid "Várias energias: só as componentes diagonais"
+msgstr "Several energies: diagonal components only"
 
 #: core/calculations/wannier90/render_mu.py
 msgid "Várias temperaturas: só as componentes diagonais"
@@ -2151,8 +3947,8 @@ msgstr "ZT_e,{c} max at {t} K = {z} at μ − E_F = {mu} eV"
 
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
-msgid "ZT_e: {n} pontos com κ_e = 0 (descartados)"
-msgstr "ZT_e: {n} points with κ_e = 0 (discarded)"
+msgid "ZT_e: {n} pontos com κ_e = 0 (tomados como zero)"
+msgstr "ZT_e: {n} points with κ_e = 0 (taken as zero)"
 
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
@@ -2167,17 +3963,121 @@ msgstr "[dis_froz_min, dis_froz_max] of the .win, minus E_F: shaded, with its ed
 msgid "[dis_win_min, dis_win_max] do .win, menos o E_F: sombreada e com as bordas"
 msgstr "[dis_win_min, dis_win_max] of the .win, minus E_F: shaded, with its edges"
 
-#: core/calculations/wannier90/other_folders.py
-msgid "a pasta do thermo_pw da camada não tem a entrada do pw.x"
-msgstr "the layer's thermo_pw folder has no pw.x input"
+#: core/calculations/wannier90/methods.py
+msgid "a DOS do BoltzWann"
+msgstr "the BoltzWann DOS"
+
+#: core/calculations/methods.py
+msgid "a DOS total e o spilling"
+msgstr "the total DOS and the spilling"
+
+#: core/calculations/wannier90/methods.py
+msgid "a comparação com o DFT"
+msgstr "the comparison with the DFT"
+
+#: core/calculations/wannier90/methods.py
+msgid "a condutividade elétrica"
+msgstr "the electrical conductivity"
+
+#: core/calculations/wannier90/methods.py
+msgid "a condutividade térmica eletrônica"
+msgstr "the electronic thermal conductivity"
+
+#: core/calculations/wannier90/methods.py
+msgid "a correção de superfície"
+msgstr "the surface correction"
+
+#: core/calculations/methods.py
+msgid "a dinâmica amortecida"
+msgstr "the damped dynamics"
+
+#: core/calculations/wannier90/methods.py
+msgid "a distribuição de transporte"
+msgstr "the transport distribution"
+
+#: core/calculations/methods.py
+msgid "a energia em função da malha de pontos k"
+msgstr "the energy as a function of the k-point mesh"
+
+#: core/calculations/methods.py
+msgid "a energia em função do ecutwfc"
+msgstr "the energy as a function of ecutwfc"
+
+#: core/calculations/methods.py
+msgid "a energia total por iteração"
+msgstr "the total energy by iteration"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "a espessura automática da camada"
+msgstr "the automatic thickness of the layer"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "a espessura dada da camada"
+msgstr "the given thickness of the layer"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "a faixa de validade do modelo de Slack"
+msgstr "the range where Slack's model holds"
+
+#: core/calculations/methods.py
+msgid "a força total"
+msgstr "the total force"
+
+#: core/calculations/wannier90/methods.py
+msgid "a integral dentro de um gap"
+msgstr "the integral inside a gap"
+
+#: core/calculations/wannier90/methods.py
+msgid "a interpolação de Wannier"
+msgstr "the Wannier interpolation"
+
+#: core/calculations/methods.py
+msgid "a magnetização da célula"
+msgstr "the magnetization of the cell"
+
+#: core/calculations/methods.py
+msgid "a maior componente da força"
+msgstr "the largest component of the force"
 
 #: core/calculations/wannier90/other_folders.py
 msgid "a pasta do thermo_pw da camada não tem a saída do thermo_pw"
 msgstr "the layer's thermo_pw folder has no thermo_pw output"
 
+#: core/calculations/methods.py
+msgid "a precisão estimada do SCF"
+msgstr "the estimated accuracy of the SCF"
+
+#: core/calculations/methods.py
+msgid "a pressão"
+msgstr "the pressure"
+
+#: core/calculations/methods.py
+msgid "a projeção nos orbitais atômicos"
+msgstr "the projection on the atomic orbitals"
+
+#: core/calculations/wannier90/methods.py
+msgid "a projeção numa direção"
+msgstr "the projection on a direction"
+
 #: core/calculations/wannier90/quantities_layer.py
 msgid "a razão de Poisson"
 msgstr "Poisson's ratio"
+
+#: core/calculations/methods.py
+msgid "a referência de energia em $E_F$"
+msgstr "the energy reference at $E_F$"
+
+#: core/calculations/methods.py
+msgid "a referência de energia no centro do gap"
+msgstr "the energy reference at the centre of the gap"
+
+#: core/calculations/methods.py
+msgid "a referência de energia no meio do gap"
+msgstr "the energy reference at the middle of the gap"
+
+#: core/calculations/methods.py
+msgid "a referência de energia no topo da valência"
+msgstr "the energy reference at the valence top"
 
 #: core/calculations/wannier90/quantities_layer.py
 msgid "a relação de Belomestnykh & Tesleva, deduzida para 3D (não verificada em 2D)"
@@ -2187,14 +4087,94 @@ msgstr "the relation of Belomestnykh & Tesleva, derived for 3D (not verified in 
 msgid "a saída do thermo_pw da camada não tem as constantes elásticas C_ij"
 msgstr "the layer's thermo_pw output has no elastic constants C_ij"
 
+#: core/calculations/wannier90/other_folders.py
+msgid "a saída do thermo_pw não tem as constantes elásticas C_ij"
+msgstr "the thermo_pw output has no elastic constants C_ij"
+
+#: core/calculations/methods.py
+msgid "a seleção de átomos"
+msgstr "the selection of atoms"
+
+#: core/calculations/methods.py
+msgid "a soma das projeções"
+msgstr "the sum of the projections"
+
+#: core/calculations/methods.py
+msgid "a soma por espécie"
+msgstr "the sum by species"
+
+#: core/calculations/methods.py
+msgid "a soma por espécie e orbital"
+msgstr "the sum by species and orbital"
+
+#: core/calculations/methods.py
+msgid "a soma por orbital"
+msgstr "the sum by orbital"
+
+#: core/calculations/methods.py
+msgid "a variação da energia"
+msgstr "the change of the energy"
+
+#: core/calculations/methods.py
+msgid "a variação da energia entre iterações"
+msgstr "the change of the energy between iterations"
+
+#: core/calculations/methods.py
+msgid "a variação da energia entre os pontos"
+msgstr "the change of the energy between points"
+
+#: core/calculations/methods.py
+msgid "a variação da entalpia"
+msgstr "the change of the enthalpy"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "a velocidade média direcional"
+msgstr "the directional mean velocity"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "a velocidade média do som"
+msgstr "the mean sound velocity"
+
+#: core/plotting/document/tex.py
+msgid "abril"
+msgstr "April"
+
 #: core/calculations/scf.py
 msgid "absoluta"
 msgstr "absolute"
+
+#: core/plotting/document/tex.py
+msgid "agosto"
+msgstr "August"
 
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
 msgid "alat = {alat} Å; fim do caminho: DFT {dft}, Wannier90 {w90} (2π/alat)"
 msgstr "alat = {alat} Å; end of the path: DFT {dft}, Wannier90 {w90} (2π/alat)"
+
+#: core/calculations/methods.py
+msgid "as bandas ocupadas pela contagem de elétrons"
+msgstr "the occupied bands from the electron count"
+
+#: core/calculations/methods.py
+msgid "as bandas ocupadas pelo nível de Fermi"
+msgstr "the occupied bands from the Fermi level"
+
+#: core/calculations/methods.py
+msgid "as bordas do gap"
+msgstr "the edges of the gap"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "as constantes 2D a partir do bulk"
+msgstr "the 2D constants from the bulk"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "as constantes 2D da camada"
+msgstr "the 2D constants of the layer"
+
+#: core/calculations/methods.py
+msgid "as energias absolutas"
+msgstr "the absolute energies"
 
 #: core/calculations/bands/detection.py
 #, python-brace-format
@@ -2204,6 +4184,26 @@ msgid ""
 msgstr ""
 "the bands.x inputs for ↑ and ↓ write the same file ({join}): it keeps only the last run; use "
 "different filband values or the manual mapping"
+
+#: core/calculations/wannier90/methods.py
+msgid "as janelas de energia"
+msgstr "the energy windows"
+
+#: core/calculations/wannier90/methods.py
+msgid "as larguras comparáveis"
+msgstr "the comparable widths"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "as temperaturas de Debye"
+msgstr "the Debye temperatures"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "as velocidades de Hill"
+msgstr "the Hill velocities"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "as velocidades na camada 2D"
+msgstr "the velocities in the 2D layer"
 
 #: core/calculations/bands/data.py
 msgid "autovalores lidos da saída do pw.x (bands.x não encontrado)"
@@ -2230,6 +4230,10 @@ msgstr "boltz_2d_dir = {normal} is not x, y, z nor no"
 #, python-brace-format
 msgid "boltz_2d_dir = {normal}: o bloco {axes} do plano"
 msgstr "boltz_2d_dir = {normal}: the {axes} block of the plane"
+
+#: core/calculations/wannier90/kappa_layer.py
+msgid "camada"
+msgstr "layer"
 
 #: core/calculations/bands/data.py
 #, python-brace-format
@@ -2278,9 +4282,25 @@ msgstr ""
 msgid "degauss não encontrado na saída do projwfc.x: usado {value} Ry"
 msgstr "degauss not found in the projwfc.x output: {value} Ry used"
 
-#: core/calculations/wannier90/render_mu.py
+#: core/plotting/document/tex.py
+msgid "dezembro"
+msgstr "December"
+
+#: core/calculations/wannier90/render_mu.py core/calculations/wannier90/render_t.py
 msgid "diagonais"
 msgstr "diagonal"
+
+#: core/calculations/wannier90/kappa_layer.py
+msgid "do bulk"
+msgstr "from the bulk"
+
+#: core/calculations/convergence/params.py
+msgid "ecutwfc máx. (Ry)"
+msgstr "Max. ecutwfc (Ry)"
+
+#: core/calculations/convergence/params.py
+msgid "ecutwfc mín. (Ry)"
+msgstr "Min. ecutwfc (Ry)"
 
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
@@ -2303,7 +4323,21 @@ msgstr "enthalpy unavailable at this step"
 msgid "entrada de bandas não encontrada: pontos k sem rótulos"
 msgstr "bands input not found: k-points without labels"
 
-#: core/calculations/wannier90/render_mu.py
+#: core/plotting/document/methods.py
+#, python-brace-format
+msgid "equação {number}"
+msgstr "equation {number}"
+
+#: core/plotting/document/methods.py
+#, python-brace-format
+msgid "equações {first} e {last}"
+msgstr "equations {first} and {last}"
+
+#: core/plotting/document/tex.py
+msgid "fevereiro"
+msgstr "February"
+
+#: core/calculations/wannier90/render_mu.py core/calculations/wannier90/render_t.py
 msgid "fora da diagonal"
 msgstr "off-diagonal"
 
@@ -2342,6 +4376,10 @@ msgstr "inferred"
 msgid "iteração {n}"
 msgstr "iteration {n}"
 
+#: core/plotting/document/tex.py
+msgid "janeiro"
+msgstr "January"
+
 #: core/calculations/wannier90/render_bands.py
 msgid "janela congelada"
 msgstr "frozen window"
@@ -2349,6 +4387,14 @@ msgstr "frozen window"
 #: core/calculations/wannier90/render_bands.py
 msgid "janela externa"
 msgstr "outer window"
+
+#: core/plotting/document/tex.py
+msgid "julho"
+msgstr "July"
+
+#: core/plotting/document/tex.py
+msgid "junho"
+msgstr "June"
 
 #: core/calculations/scf.py
 msgid "limiar de convergência não encontrado no cabeçalho"
@@ -2362,9 +4408,17 @@ msgstr "convergence thresholds not found: QE defaults"
 msgid "magnetização total"
 msgstr "total magnetization"
 
+#: core/plotting/document/tex.py
+msgid "maio"
+msgstr "May"
+
 #: core/calculations/base.py
 msgid "manual"
 msgstr "manual"
+
+#: core/plotting/document/tex.py
+msgid "março"
+msgstr "March"
 
 #: core/calculations/bands/render.py
 msgid "metálico"
@@ -2406,6 +4460,10 @@ msgstr "n = atoms of the primitive cell"
 msgid "nome"
 msgstr "name"
 
+#: core/plotting/document/tex.py
+msgid "novembro"
+msgstr "November"
+
 #: core/calculations/bands/detection.py
 msgid ""
 "não foi possível identificar o canal ↑/↓ dos arquivos de bandas: use o mapeamento manual (só o "
@@ -2426,13 +4484,85 @@ msgstr "not a bands folder"
 msgid "não é uma pasta do thermo_pw"
 msgstr "not a thermo_pw folder"
 
+#: core/calculations/wannier90/methods.py
+msgid "o $ZT$ eletrônico"
+msgstr "the electronic $ZT$"
+
+#: core/calculations/wannier90/methods.py
+msgid "o $ZT$ total"
+msgstr "the total $ZT$"
+
 #: core/calculations/wannier90/quantities_layer.py
-msgid ""
-"o Slack do bulk com M̄, n e volume por átomo A·t / átomos da camada, em W/(m·K); com as "
-"velocidades fixas, κ_L ∝ t^(−2/3)"
-msgstr ""
-"the bulk's Slack model with M̄, n and volume per atom A·t / atoms of the layer, in W/(m·K); with "
-"the velocities fixed, κ_L ∝ t^(−2/3)"
+msgid "o Slack do bulk com M̄, n e volume por átomo A·t / átomos da camada, em W/(m·K)"
+msgstr "the Slack model of the bulk with M̄, n and volume per atom A·t / atoms of the layer, in W/(m·K)"
+
+#: core/calculations/wannier90/methods.py
+msgid "o alargamento adaptativo"
+msgstr "the adaptive broadening"
+
+#: core/calculations/wannier90/methods.py
+msgid "o alargamento fixo"
+msgstr "the fixed broadening"
+
+#: core/calculations/methods.py
+msgid "o algoritmo BFGS"
+msgstr "the BFGS algorithm"
+
+#: core/calculations/wannier90/methods.py
+msgid "o bloco do plano"
+msgstr "the plane block"
+
+#: core/calculations/wannier90/methods.py
+msgid "o caminho comum das duas bandas"
+msgstr "the common path of the two sets of bands"
+
+#: core/calculations/wannier90/methods.py
+msgid "o coeficiente $K$"
+msgstr "the coefficient $K$"
+
+#: core/calculations/wannier90/methods.py
+msgid "o coeficiente Seebeck"
+msgstr "the Seebeck coefficient"
+
+#: core/calculations/methods.py
+msgid "o critério de convergência"
+msgstr "the convergence criterion"
+
+#: core/calculations/methods.py
+msgid "o cálculo das bandas"
+msgstr "the calculation of the bands"
+
+#: core/calculations/wannier90/methods.py
+msgid "o eixo da temperatura"
+msgstr "the temperature axis"
+
+#: core/calculations/wannier90/methods.py
+msgid "o eixo do potencial químico"
+msgstr "the chemical potential axis"
+
+#: core/calculations/wannier90/methods.py
+msgid "o fator de potência"
+msgstr "the power factor"
+
+#: core/calculations/methods.py
+msgid "o gap de cada canal de spin"
+msgstr "the gap of each spin channel"
+
+#: core/calculations/methods.py
+msgid "o gap entre HOMO e LUMO"
+msgstr "the gap between HOMO and LUMO"
+
+#: core/calculations/methods.py
+msgid "o gap lido na DOS"
+msgstr "the gap read in the DOS"
+
+#: core/calculations/methods.py
+msgid "o gap na janela de energia"
+msgstr "the gap in the energy window"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "o modelo de Slack"
+msgstr "Slack's model"
 
 #: core/calculations/wannier90/quantities_layer.py
 msgid "o modo fora do plano (ZA) entra com v_T, como o segundo modo transversal"
@@ -2450,6 +4580,27 @@ msgstr "Young's modulus along the plane's second axis"
 msgid "o módulo de cisalhamento"
 msgstr "the shear modulus"
 
+#: core/calculations/wannier90/methods.py
+msgid "o nível de Fermi do Wannier90"
+msgstr "the Fermi level of Wannier90"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "o parâmetro de Grüneisen"
+msgstr "the Grüneisen parameter"
+
+#: core/calculations/wannier90/methods.py
+#, python-brace-format
+msgid "o produto $S^{\\mathsf T}\\sigma S$"
+msgstr "the product $S^{\\mathsf T}\\sigma S$"
+
+#: core/calculations/wannier90/methods.py
+msgid "o produto $\\sigma S$"
+msgstr "the product $\\sigma S$"
+
+#: core/calculations/methods.py
+msgid "o volume da célula"
+msgstr "the volume of the cell"
+
 #: core/calculations/bands/detection.py
 msgid "os canais ↑/↓ têm pontos k diferentes"
 msgstr "the ↑/↓ channels have different k-points"
@@ -2463,9 +4614,37 @@ msgstr ""
 "the band data{which} has {nks} k-points, but the bands calculation has {expected} (did bands.x "
 "run on another run?)"
 
+#: core/calculations/wannier90/methods_kappa.py
+msgid "os dados do bulk"
+msgstr "the bulk data"
+
+#: core/calculations/wannier90/methods.py
+msgid "os gaps do DFT"
+msgstr "the gaps of the DFT"
+
+#: core/calculations/wannier90/methods_kappa.py
+msgid "os módulos da camada 2D"
+msgstr "the moduli of the 2D layer"
+
 #: core/calculations/wannier90/quantities_layer.py
 msgid "os módulos “quase 3D” da camada de espessura t"
 msgstr "the “almost 3D” moduli of a layer of thickness t"
+
+#: core/calculations/wannier90/methods.py
+msgid "os pontos postos em zero"
+msgstr "the points set to zero"
+
+#: core/calculations/wannier90/methods.py
+msgid "os pontos sem portadores"
+msgstr "the points without carriers"
+
+#: core/plotting/document/tex.py
+msgid "outubro"
+msgstr "October"
+
+#: core/plotting/document/export.py
+msgid "passa de 1 MB"
+msgstr "is larger than 1 MB"
 
 #: core/calculations/relax.py
 #, python-brace-format
@@ -2491,6 +4670,22 @@ msgstr "step {step} · {name} = {delta:.1e} Ry"
 msgid "pdos_tot e arquivos de PDOS por átomo detectados"
 msgstr "pdos_tot and per-atom PDOS files detected"
 
+#: core/calculations/wannier90/figure_sources.py
+msgid "precisa da pasta de PDOS"
+msgstr "needs the PDOS folder"
+
+#: core/calculations/wannier90/figure_sources.py
+msgid "precisa da pasta de bandas"
+msgstr "needs the bands folder"
+
+#: core/calculations/wannier90/figure_sources.py
+msgid "precisa do SCF do bulk"
+msgstr "needs the bulk SCF"
+
+#: core/calculations/wannier90/figure_sources.py
+msgid "precisa do thermo_pw"
+msgstr "needs thermo_pw"
+
 #: core/calculations/scf.py
 #, python-brace-format
 msgid "precisão {accuracy_ry:.1e} Ry"
@@ -2508,6 +4703,11 @@ msgstr ""
 "when not typed: N the layer's atoms of elements of the bulk and v_bulk the bulk's volume per "
 "atom, the thickness of the surface correction"
 
+#: core/plotting/document/export.py
+#, python-brace-format
+msgid "saiu como texto: {items}"
+msgstr "came out as text: {items}"
+
 #: core/calculations/pdos/module.py
 msgid "saída SCF não encontrada: E_F lida da saída NSCF"
 msgstr "SCF output not found: E_F read from the NSCF output"
@@ -2517,13 +4717,25 @@ msgstr "SCF output not found: E_F read from the NSCF output"
 msgid "saída com {cycles} ciclos SCF; mostrando o primeiro"
 msgstr "output with {cycles} SCF cycles; showing the first"
 
+#: core/calculations/convergence/data.py
+msgid "saída de uma série anterior, guardada em previous_series_N/; ponto ignorado"
+msgstr "output of an earlier series, kept in previous_series_N/; point ignored"
+
+#: core/calculations/convergence/data.py
+msgid "sem K_POINTS automatic no input de mesmo nome em inputs/; ponto ignorado"
+msgstr "no K_POINTS automatic in the input of the same name in inputs/; point ignored"
+
 #: core/calculations/wannier90/other_folders.py
 msgid "sem a DOS total"
 msgstr "no total DOS"
 
 #: core/calculations/wannier90/other_folders.py
-msgid "sem a pasta do thermo_pw da camada"
-msgstr "no thermo_pw folder of the layer"
+msgid "sem a estrutura do bulk"
+msgstr "without the structure of the bulk"
+
+#: core/calculations/wannier90/other_folders.py
+msgid "sem a pasta do thermo_pw"
+msgstr "without the thermo_pw folder"
 
 #: core/calculations/bands/data.py
 msgid "sem bandas vazias na saída: aumente nbnd para obter o gap"
@@ -2541,6 +4753,10 @@ msgstr "no gap {where}"
 #: core/analysis/level_of_theory.py
 msgid "sem smearing"
 msgstr "no smearing"
+
+#: core/plotting/document/tex.py
+msgid "setembro"
+msgstr "September"
 
 #: core/calculations/pdos/data.py
 #, python-brace-format, python-format
@@ -2585,6 +4801,10 @@ msgstr "t (typed)"
 msgid "thermo_pw ({name}, Voigt-Reuss-Hill): V_P = {vp} m/s, V_G = {vg} m/s, ν = {nu}"
 msgstr "thermo_pw ({name}, Voigt-Reuss-Hill): V_P = {vp} m/s, V_G = {vg} m/s, ν = {nu}"
 
+#: core/calculations/wannier90/kappa_layer.py
+msgid "thermo_pw de camada: só a conta 2D"
+msgstr "thermo_pw of a layer: only the 2D calculation"
+
 #: core/calculations/wannier90/quantities.py
 msgid ""
 "vale para T ≳ θ_a, o regime de Umklapp; abaixo de θ_a é uma extrapolação, que superestima κ_L e "
@@ -2623,6 +4843,13 @@ msgid_plural "{count} iterações"
 msgstr[0] "{count} iteration"
 msgstr[1] "{count} iterations"
 
+#: core/calculations/convergence/render.py
+#, python-brace-format
+msgid "{count} ponto"
+msgid_plural "{count} pontos"
+msgstr[0] "{count} point"
+msgstr[1] "{count} points"
+
 #: core/calculations/pdos/render.py
 #, python-brace-format
 msgid "{count} projeções · {count_2} espécies"
@@ -2632,6 +4859,16 @@ msgstr "{count} projections · {count_2} species"
 #, python-brace-format
 msgid "{count} saídas de relax/vc-relax na pasta; mostrando {name}. As outras: botão direito ▸ Plotar."
 msgstr "{count} relax/vc-relax outputs in the folder; showing {name}. The others: right-click ▸ Plot."
+
+#: core/plotting/document/tex.py
+#, python-brace-format
+msgid "{day} de {month} de {year}"
+msgstr "{month} {day}, {year}"
+
+#: core/calculations/wannier90/t_figures.py
+#, python-brace-format
+msgid "{description}, contra T numa energia fixa"
+msgstr "{description}, against T at a fixed energy"
 
 #: core/calculations/grid/render.py
 #, python-brace-format
@@ -2683,10 +4920,20 @@ msgstr "{n_bands} bands × {n_kpoints} k-points"
 msgid "{name} = {energy} eV · PDOS = {dos} est./eV"
 msgstr "{name} = {energy} eV · PDOS = {dos} states/eV"
 
+#: core/calculations/wannier90/energies.py
+#, python-brace-format
+msgid "{name} = {x} eV não está na grade do BoltzWann: usado {used} eV"
+msgstr "{name} = {x} eV is not on the BoltzWann grid: {used} eV used"
+
 #: core/calculations/wannier90/render_bands.py
 #, python-brace-format
 msgid "{name} [{lo}, {hi}] eV"
 msgstr "{name} [{lo}, {hi}] eV"
+
+#: core/plotting/document/export.py
+#, python-brace-format
+msgid "{name} de {formula} ({path})"
+msgstr "{name} of {formula} ({path})"
 
 #: core/calculations/relax.py
 #, python-brace-format
@@ -2722,6 +4969,11 @@ msgstr "{name} takes one argument"
 #, python-brace-format
 msgid "{name} tem {n} bandas, num_wann = {num_wann}"
 msgstr "{name} has {n} bands, num_wann = {num_wann}"
+
+#: core/calculations/wannier90/t_figures.py
+#, python-brace-format
+msgid "{name} × T"
+msgstr "{name} × T"
 
 #: core/calculations/wannier90/quantities.py
 #, python-brace-format
@@ -2838,6 +5090,15 @@ msgstr ""
 " eV, at every k-point of the DFT path (only at the high-symmetry points when the paths differ or "
 "the bands folder is missing)"
 
+#: core/plotting/document/export.py
+msgid "é um link para fora do projeto"
+msgstr "is a link to outside the project"
+
+#: core/calculations/convergence/render.py
+#, python-brace-format
+msgid "último |ΔE| = {delta:.1e} Ry"
+msgstr "last |ΔE| = {delta:.1e} Ry"
+
 #: core/calculations/wannier90/quantities.py
 msgid "δ = (V/átomo)^(1/3)"
 msgstr "δ = (V/atom)^(1/3)"
@@ -2879,8 +5140,8 @@ msgstr "κ_e = K − T·Sᵀσ S (∝ τ)"
 
 #: core/calculations/wannier90/diagnostics.py
 #, python-brace-format
-msgid "κ_e com cancelamento numérico (κ_e ≤ 1e-6·K, inclui negativos): {n} valores mascarados"
-msgstr "κ_e lost to numerical cancellation (κ_e ≤ 1e-6·K, negatives included): {n} values masked"
+msgid "κ_e com cancelamento numérico (κ_e ≤ 1e-6·K, inclui negativos): {n} valores tomados como zero"
+msgstr "κ_e lost to numerical cancellation (κ_e ≤ 1e-6·K, negatives included): {n} values taken as zero"
 
 #: core/calculations/wannier90/diagnostics.py
 msgid "μ"
@@ -2889,6 +5150,11 @@ msgstr "μ"
 #: core/calculations/wannier90/diagnostics.py
 msgid "μ − E_F"
 msgstr "μ − E_F"
+
+#: core/calculations/wannier90/energies.py
+#, python-brace-format
+msgid "μ − E_F = {x} eV está dentro de um gap DFT: a curva é zero onde o BoltzWann não tem estados"
+msgstr "μ − E_F = {x} eV is inside a DFT gap: the curve is zero where BoltzWann has no states"
 
 #: core/calculations/wannier90/params.py
 msgid "μ − E_F máx"

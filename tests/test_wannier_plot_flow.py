@@ -11,15 +11,16 @@ thermo_pw folder too (spec 123 R1).
 from __future__ import annotations
 
 import pytest
-from PyQt6.QtWidgets import QMessageBox, QPushButton
+from PyQt6.QtWidgets import QCheckBox, QMessageBox, QPushButton
 
+from figure_tab_helpers import figures_open, loaded
 from qe_studio.core.calculations import module_for
 from qe_studio.core.config import LoadedConfig, parse_config
 from qe_studio.core.qe.wannier90.sources import Sources
 from qe_studio.ui.dialogs.wannier_sources import SourcesAnswer
-from qe_studio.ui.widgets.plot.plot_view import PlotView
+from toast_helpers import told
 
-from wannier_helpers import FINGERPRINT, decline_layer, wannier_project, write_fingerprint
+from wannier_helpers import FINGERPRINT, answer_2d, wannier_project, write_fingerprint
 
 FIGURES = module_for("wannier90").figures
 WAIT_MS = 30_000
@@ -39,7 +40,7 @@ def asked(monkeypatch):
 
     calls = Asked()
 
-    def ask(parent, plan):
+    def ask(parent, plan, theme):
         calls.append(plan)
         return calls.answer
 
@@ -48,42 +49,57 @@ def asked(monkeypatch):
     return calls
 
 
-def figures_open(window) -> list[str]:
-    views = (w for __, w in window.workspace.items() if isinstance(w, PlotView))
-    return sorted(view.session.kind for view in views if view.session.kind in FIGURES)
-
-
 def generate(qtbot, window, folder, count: int) -> None:
     window.generate_plot_for(folder, auto_export=False)
-    qtbot.waitUntil(lambda: len(figures_open(window)) == count, timeout=WAIT_MS)
+    qtbot.waitUntil(lambda: len(figures_open(window)) == count and loaded(window), timeout=WAIT_MS)
 
 
-def test_with_a_complete_fingerprint_the_eleven_figures_open_without_a_dialog(
+def test_with_a_complete_fingerprint_the_nineteen_figures_open_without_a_dialog(
     qtbot, main_window, proj, asked
 ):
     write_fingerprint(proj / "7_w90")
-    decline_layer(main_window.memory, proj / "7_w90")
-    generate(qtbot, main_window, proj / "7_w90", 11)
+    answer_2d(main_window.memory, proj / "7_w90")
+    generate(qtbot, main_window, proj / "7_w90", 19)
     assert asked == [] and figures_open(main_window) == sorted(FIGURES)
     session = main_window.current_plot().session
     assert session.result.sources["bands"] == proj / "5_bands"
     assert not (proj / "7_w90" / "plots").exists()  # no export asked
 
 
-def test_on_a_2d_slab_a_complete_fingerprint_asks_only_for_the_layer(
+def test_on_a_slab_a_complete_fingerprint_asks_once_for_the_2d_box(qtbot, main_window, proj, asked):
+    folder = proj / "7_w90"
+    write_fingerprint(folder)
+    found = {"bands": proj / "5_bands", "pdos": proj / "3_pdos", "thermo_pw": proj / "thermo"}
+    asked.answer = SourcesAnswer(Sources.from_mapping(found), {}, frozenset(), True)
+    generate(qtbot, main_window, folder, 19)
+    assert len(asked) == 1 and asked[0].asking == () and asked[0].must_ask_2d
+    assert main_window.memory.use_2d(folder) is True
+    for key, __ in main_window.workspace.items():
+        main_window.workspace.close_key(key)
+    generate(qtbot, main_window, folder, 19)
+    assert len(asked) == 1  # answered: not asked again
+    assert main_window.current_plot().session.params.layer_2d
+
+
+def test_the_2d_box_of_the_panel_is_the_folders_and_reaches_the_other_figures(
     qtbot, main_window, proj, asked
 ):
     folder = proj / "7_w90"
     write_fingerprint(folder)
-    found = {"bands": proj / "5_bands", "pdos": proj / "3_pdos", "thermo_pw": proj / "thermo"}
-    asked.answer = SourcesAnswer(Sources.from_mapping(found), {}, frozenset({"thermo_layer"}))
-    generate(qtbot, main_window, folder, 11)
-    assert len(asked) == 1 and asked[0].asking == ("thermo_layer",)
-    assert main_window.memory.declined_sources(folder) == {"thermo_layer"}
-    for key, __ in main_window.workspace.items():
-        main_window.workspace.close_key(key)
-    generate(qtbot, main_window, folder, 11)
-    assert len(asked) == 1  # left empty: not asked again
+    answer_2d(main_window.memory, folder)
+    generate(qtbot, main_window, folder, 19)
+    view = main_window.current_plot()
+    tabs = main_window.plot_workflow.figure_tabs
+    tabs.go(view, "w90_kappa_l")
+    qtbot.waitUntil(lambda: view.session.kind == "w90_kappa_l", timeout=WAIT_MS)
+    (box,) = [
+        b
+        for b in main_window.params.body.findChildren(QCheckBox)
+        if "aproximação 2D" in b.accessibleName() or "aproximação 2D" in b.text()
+    ]
+    box.click()
+    assert main_window.memory.use_2d(folder) is True
+    assert all(s.params.layer_2d and not s.edited for s in view.sessions)
 
 
 def test_without_a_fingerprint_the_dialog_asks_once_and_the_choice_is_kept(
@@ -91,32 +107,33 @@ def test_without_a_fingerprint_the_dialog_asks_once_and_the_choice_is_kept(
 ):
     folder = proj / "7_w90"
     chosen = {"bands": proj / "5_bands", "pdos": proj / "3_pdos", "thermo_pw": proj / "thermo"}
-    asked.answer = SourcesAnswer(Sources.from_mapping(chosen), chosen, frozenset({"thermo_layer"}))
-    generate(qtbot, main_window, folder, 11)
-    asking = ("bands", "pdos", "thermo_pw", "thermo_layer", "bulk_scf")
+    asked.answer = SourcesAnswer(Sources.from_mapping(chosen), chosen, frozenset(), False)
+    generate(qtbot, main_window, folder, 19)
+    asking = ("bands", "pdos", "thermo_pw", "bulk_scf")
     assert len(asked) == 1 and asked[0].asking == asking
     assert main_window.memory.sources(folder) == chosen
     assert not (folder / "fingerprint.md").exists()  # the user's file is never written
     for key, __ in main_window.workspace.items():
         main_window.workspace.close_key(key)
-    generate(qtbot, main_window, folder, 11)
+    generate(qtbot, main_window, folder, 19)
     assert len(asked) == 1  # the second time nothing is asked
 
 
-def test_thermo_pw_left_empty_opens_nine_figures_and_is_not_asked_again(
+def test_thermo_pw_left_empty_opens_sixteen_figures_and_is_not_asked_again(
     qtbot, main_window, proj, asked
 ):
     folder = proj / "7_w90"
     chosen = {"bands": proj / "5_bands", "pdos": proj / "3_pdos"}
-    declined = frozenset({"thermo_pw", "bulk_scf", "thermo_layer"})
+    declined = frozenset({"thermo_pw", "bulk_scf"})
     asked.answer = SourcesAnswer(Sources.from_mapping(chosen), chosen, declined)
-    generate(qtbot, main_window, folder, 9)
+    generate(qtbot, main_window, folder, 16)
     assert "w90_kappa_l" not in figures_open(main_window)
     assert "w90_zt" not in figures_open(main_window)
-    message = "Sem a pasta do thermo_pw: κ_L (Slack) e ZT total não foram gerados"
-    qtbot.waitUntil(lambda: main_window.status.message.text() == message, timeout=WAIT_MS)
+    assert "w90_zt_t" not in figures_open(main_window)
+    message = "Sem a pasta do thermo_pw: κ_L (Slack), ZT total e ZT total × T não foram gerados"
+    qtbot.waitUntil(lambda: told(main_window) == message, timeout=WAIT_MS)
     assert main_window.memory.declined_sources(folder) == declined
-    generate(qtbot, main_window, folder, 9)
+    generate(qtbot, main_window, folder, 16)
     assert len(asked) == 1
 
 
@@ -132,9 +149,9 @@ def test_the_panel_button_asks_again_and_adds_kappa_l_and_zt(qtbot, main_window,
     write_fingerprint(folder, FINGERPRINT.replace("proj/thermo", "proj/gone"))
     kept = {"bands": proj / "5_bands", "pdos": proj / "3_pdos"}  # the fingerprint's rows
     asked.answer = SourcesAnswer(
-        Sources.from_mapping(kept), {}, frozenset({"thermo_pw", "bulk_scf", "thermo_layer"})
+        Sources.from_mapping(kept), {}, frozenset({"thermo_pw", "bulk_scf"})
     )
-    generate(qtbot, main_window, folder, 9)
+    generate(qtbot, main_window, folder, 16)
     session = main_window.current_plot().session
     assert session.result.sources == {"bands": proj / "5_bands", "pdos": proj / "3_pdos"}
     chosen = {"thermo_pw": proj / "thermo"}
@@ -146,7 +163,9 @@ def test_the_panel_button_asks_again_and_adds_kappa_l_and_zt(qtbot, main_window,
         if b.text() == "Pastas do Wannier90…"
     ]
     button.click()
-    qtbot.waitUntil(lambda: len(figures_open(main_window)) == 11, timeout=WAIT_MS)
+    qtbot.waitUntil(
+        lambda: len(figures_open(main_window)) == 19 and loaded(main_window), timeout=WAIT_MS
+    )
     assert len(asked) == 2 and asked[1].asking == ()  # the dialog even with nothing missing
     assert main_window.memory.sources(folder) == chosen
     session = main_window.current_plot().session
@@ -161,7 +180,7 @@ def test_ask_figures_opens_only_the_checked_ones_and_remembers(
     )
     window = window_factory(loaded=LoadedConfig(config, None))
     write_fingerprint(proj / "7_w90")
-    decline_layer(window.memory, proj / "7_w90")
+    answer_2d(window.memory, proj / "7_w90")
     offered = []
 
     def ask(parent, figures, checked):

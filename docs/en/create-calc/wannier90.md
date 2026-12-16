@@ -66,7 +66,8 @@ on, is in the [Wannier90](../wannier90/index.md) section (start with [Creating t
     `dis_win_min < dis_froz_min ≤ dis_froz_max < dis_win_max` and `boltz_mu_min ≤ boltz_mu_max` are required; a
     tail of μ outside the frozen window is a warning. With only E_F known, check that μ reaches the conduction band. Where the edges come from, the 10 kT rule and the
     `num_wann` count are in [Energy windows and `num_wann`](../wannier90/windows.md).
-- **Initial projections** (`.win` tab, also in the Padrão mode): **Random (random)**, the default, keeps the
+- **Initial projections** (`.win` tab, also in the Padrão mode), three radio buttons, each with its own fields:
+  **Random (random)**, the default, keeps the
   template's `begin projections` / `random` / `end projections`. **SCDM (auto_projections)** writes
   `auto_projections = true` in their place and adds `scdm_proj = .true.`, `scdm_entanglement = 'erfc'`, `scdm_mu`
   and `scdm_sigma` to the `pw2wan.in`: `pw2wannier90.x` then builds the initial projections from the density matrix
@@ -81,7 +82,15 @@ on, is in the [Wannier90](../wannier90/index.md) section (start with [Creating t
       reason, and both values are asked for (type them, or redo the PDOS with more bands). Without a PDOS folder, type
       both. A σ of zero or less keeps **Criar** disabled (`pw2wannier90.x` stops on it).
 
-    The decision diagram and the equations are in [Initial projections: random × SCDM](../wannier90/projections.md).
+    **PDOS orbitals** writes, after `random`, one line per species with the orbitals the PDOS folder shows in the
+    outer window (`O: p`, `Hg: s,d`). A species takes an orbital when any of its atoms has it with 1 % or more of the
+    window's states; a read-only table under the radio button shows species, orbital, "% of the window" and functions
+    (2l+1 times the atoms of the species), and the automatic `num_wann` is their sum. Typed larger, the rest stays
+    random (the window says how many functions); smaller, **Criar** is disabled. It needs the PDOS folder and is
+    turned off with a PDOS with spin-orbit.
+
+    The decision diagram and the equations are in
+    [Initial projections: random, SCDM and PDOS orbitals](../wannier90/projections.md).
 - An SCF with `nspin = 2` or `noncolin` is refused in step 1.
 - **Script**: `pw.x` and `pw2wannier90.x` are [checked](index.md#check-step) as usual; `wannier90.x` and `postw90.x`
   print no `JOB DONE`, so each of their steps is checked by its own last line (`.nnkp written` and `All done:
@@ -89,6 +98,6 @@ on, is in the [Wannier90](../wannier90/index.md) section (start with [Creating t
   `<seed>.werr`.
 
 Code: `core/calc_create/types/wannier90.py` (fields in `types/wannier90_fields.py`, what the folders give in
-`types/wannier90_folders.py`, the projections in `types/wannier90_scdm.py`, the rules and the folder readers in
+`types/wannier90_folders.py`, the projections in `types/wannier90_scdm.py` and `types/wannier90_orbitals.py`, the rules and the folder readers in
 `core/calc_create/wannier/`, the projectabilities in `core/qe/projectability.py`); templates `qsub/wannier90.qsub.j2`, `qe/wannier90/seed.win.j2` and
 `qe/wannier90/pw2wan.in.j2`.

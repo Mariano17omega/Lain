@@ -123,6 +123,16 @@ def test_fields_of_the_standard_mode():
     without_output = from_text(AL_TEXT)  # no al.scf.out next to it: no nbnd to start from
     assert {t.id: shown(t.id, al()) for t in REGISTRY} == {
         "scf": [],
+        "convergence": [  # spec 147; by mode only: "Variar" and "Pseudopotencial" choose among them
+            "vary",
+            "ecut_start",
+            "ecut_stop",
+            "ecut_step",
+            "pseudo",
+            "ecut_factor",
+            "series",
+            "kmeshes",
+        ],
         "relax": ["calculation", "nstep"],
         "thermo_pw": ["more_steps", "nstep"],  # nstep shows with the box checked (spec 109)
         "bandas": ["kpath"],
@@ -144,6 +154,7 @@ def test_fields_of_the_standard_mode():
             "dis_win_min",
             "dis_win_max",
             "projections",  # spec 126; μ and σ by mode only, as bulk_scf (SCDM shows them)
+            "pdos_orbitals",  # spec 142: the table, by mode only too (the PDOS method shows it)
             "scdm_mu",
             "scdm_sigma",
         ],

@@ -1,7 +1,7 @@
 """Inputs derived from a finished run (spec 24 R5): "Gerar SCF convergido" of the context menu.
 
 The SCF is built and written in a worker (``core/qe/scf_from_relax.generate_scf_file``); this
-controller only shows the footer spinner, refreshes the panels and says how it went: a toast with
+controller only shows the busy toast, refreshes the panels and says how it went: a toast with
 the name actually written (it never overwrites), or a warning with the reason and nothing written.
 """
 
@@ -51,7 +51,7 @@ class DeriveController(QObject):
 
     @classmethod
     def for_window(cls, window) -> DeriveController:
-        """The controller of a ``MainWindow``: its context menu, footer spinner and toast."""
+        """The controller of a ``MainWindow``: its context menu, busy toast and toast."""
 
         def refresh(folder: Path) -> None:
             window.service.invalidate(folder)

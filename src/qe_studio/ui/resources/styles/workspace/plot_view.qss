@@ -39,3 +39,38 @@ QToolButton[variant="plotTool"]:checked {
     font-family: "JetBrains Mono";
     font-size: 11px;
 }
+/* A tab with several figures (spec 134): the name in the bar and the panel's line. */
+QPushButton[variant="figureName"] {
+    background: ${card};
+    border: 1px solid ${border_strong};
+    border-radius: 6px;
+    color: ${text};
+    font-weight: 600;
+    font-size: 11px;
+    min-height: ${btn_sm_h};
+    max-height: ${btn_sm_h};
+    padding: 0 20px 0 10px;
+}
+QPushButton[variant="figureName"]:hover {
+    background: ${hover};
+}
+QPushButton[variant="figureName"]::menu-indicator {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    right: 6px;
+}
+#figureLine {
+    background: ${panel_alt};
+    border: 1px solid ${border};
+    border-radius: 7px;
+}
+#figureLineName {
+    font-weight: 600;
+    font-size: 12px;
+}
+#figureGroup {
+    color: ${text_muted};
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px 3px 10px;
+}

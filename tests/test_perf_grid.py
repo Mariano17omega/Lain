@@ -109,7 +109,10 @@ def _redraw(qtbot, session) -> tuple[float, float]:
 @pytest.mark.perf
 @pytest.mark.parametrize("fixture", ["grid_mixed", "grid_pdos"])
 def test_a_6x6_grid_never_stalls_the_gui(qtbot, request, fixture):
-    stall, latency = _redraw(qtbot, request.getfixturevalue(fixture))
+    session = request.getfixturevalue(fixture)
+    runs = [_redraw(qtbot, session) for _ in range(RUNS)]
+    stall = statistics.median(stall for stall, _ in runs)  # one run can meet another process
+    latency = statistics.median(latency for _, latency in runs)
     report(f"{fixture} gui stall", stall)
     report(f"{fixture} until shown", latency)
     assert stall < BUDGET["grid_stall"]

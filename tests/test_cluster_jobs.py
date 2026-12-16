@@ -1,6 +1,8 @@
 """Reading ``qstatus`` (spec 64 R2): the two listings of the spec, names with spaces, empty and
 unknown output, the user's jobs, and why a query failed (from its code and stderr)."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from qe_studio.core.config import parse_config
@@ -170,6 +172,15 @@ def test_ssh_that_cannot_be_run_is_a_local_failure():
     )
     found = fetch_jobs(config)
     assert isinstance(found, RemoteFailure) and found.local and not found.connection
+
+
+def test_fetch_says_when_the_queue_was_asked(monkeypatch):
+    clock = iter([100.0, 130.0])  # before the command, after its answer
+    monkeypatch.setattr(cluster_jobs, "run_command", lambda *_a: CommandResult(0, EMPTY, ""))
+    monkeypatch.setattr(cluster_jobs, "time", SimpleNamespace(time=lambda: next(clock)))
+    result = fetch_jobs(parse_config({"cluster": {"host": "hpc.example", "user": USER}}))
+    assert isinstance(result, JobsSnapshot)
+    assert (result.asked_at, result.fetched_at) == (100.0, 130.0)
 
 
 def test_fetch_runs_the_configured_command_with_the_time_limit(monkeypatch):

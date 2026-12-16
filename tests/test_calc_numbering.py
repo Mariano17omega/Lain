@@ -80,8 +80,8 @@ def test_create_numbers_each_new_folder(tmp_path):
 def test_a_numbered_name_that_is_taken_gets_the_suffix(tmp_path):
     place = numbered_place(tmp_path)
     (place / "2_Bands_Al").write_text("")  # a file: no number for the next folder, but in the way
-    assert target_text(place, BANDAS, "Al", numbered=True) == (
-        "Será criada: 2_Bands_Al_1 — já existe 2_Bands_Al"
+    assert target_text(place, BANDAS, "Al", numbered=True, root=place) == (
+        "Será criada em 2_Bands_Al_1 — já existe 2_Bands_Al"
     )
     created = create_folder(place, BANDAS, "Al", plan_of("bandas"), numbered=True)
     assert (created.folder.name, created.renamed_from) == ("2_Bands_Al_1", "2_Bands_Al")

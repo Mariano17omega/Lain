@@ -1,4 +1,5 @@
-"""The initial projections of the Wannier90 type (spec 126): random, or SCDM with its μ and σ.
+"""The initial projections of the Wannier90 type (spec 126): random, or SCDM with its μ and σ (the
+orbitals of the PDOS, spec 142, are ``wannier90_orbitals.py``'s).
 
 ``projections`` resolves the choice for the plan of ``wannier90.py``. With SCDM, a typed μ or σ is used as
 it is, and an empty one is the rule of Vitale et al. on the PDOS folder (``wannier/scdm.py``), which the
@@ -70,8 +71,8 @@ class Projections:
 def projections(work: Work, pdos: PdosSource | None) -> Projections:
     """The projections of the form; with SCDM, μ and σ typed or by the rule, and the errors and the note
     of the plan."""
-    if work.values[PROJECTIONS] != SCDM:
-        return Projections()
+    if work.values[PROJECTIONS] != SCDM:  # random, or the orbitals of the PDOS (spec 142)
+        return Projections(work.values[PROJECTIONS] or RANDOM)
     fit = pdos.projectability if pdos is not None else None
     rule = vitale(fit) if pdos is not None else VitaleRule(reason=NO_PDOS)
     labels = scdm_labels()

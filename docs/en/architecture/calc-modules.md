@@ -18,6 +18,9 @@ classDiagram
         +param_schema(dataset) list~ParamField~
         +render(figure, dataset, params, style) RenderInfo
         +table(dataset, params) PlotTable
+        +explanation: str
+        +method(dataset, params) tuple~MethodBlock~
+        +formula(dataset) str
         +apply_limits(params, limits)
         +format_coordinates(x, y) str
     }
@@ -57,6 +60,7 @@ classDiagram
     CalculationModule <|-- BandsModule
     CalculationModule <|-- PdosModule
     CalculationModule <|-- RelaxModule
+    CalculationModule <|-- ConvergenceModule
     CalculationModule <|-- ScfModule
     CalculationModule <|-- CalcModule
     CalculationModule <|-- BandsDosModule
@@ -92,5 +96,12 @@ A typical module (`core/calculations/bands/`): `detection.py` (roles), `data.py`
 `ParamField`), `render.py`, `table.py` (CSV) and `module.py` (ties it together). The **style** comes from
 `core/plotting/style.py:figure_style(params.background)`, never from the app theme. A color declares
 `metadata={"kind": "color"}` so a style can set it.
+
+In an [exported project](../features/project-export.md), the texts of each figure come from the module too. `explanation` is
+the description. `method(dataset, params)` returns the blocks of the method **as the figure was drawn**, each with its
+equations: a block shared by several figures is written once, and the others cite it. `formula(dataset)` goes into the
+caption. The texts are in `core/calculations/explanations.py` and `methods.py` (and those of `wannier90/`), and the articles
+they cite in `figure_text.py:REFERENCES`. When a computation in `core/analysis/` changes, change the equation of the method
+as well: `tests/test_figure_texts.py` compares the two.
 
 Test contract: `tests/test_module_contract.py` (`DummyModule`) — extend it when the contract grows.

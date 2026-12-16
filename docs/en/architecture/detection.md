@@ -23,6 +23,8 @@ flowchart TD
 - `Method` says how a role was filled: automatic, neighbour or manual.
 - **Never-detected** modules (`BandsDosModule`, `GridModule`) are born from other results (`pair_result`,
   `grid_result`).
+- `ConvergenceModule` reads the folder's `inputs/` and `outputs/` in its own `match`: those files never join the listing
+  the other modules see.
 - `load` uses the `sniff` it receives (the caller's cache); never import the module-level `sniff`.
 
 Code: `core/sniff.py`, `core/detection.py`, `core/calculations/base.py`, `core/calculations/__init__.py` (`REGISTRY`),

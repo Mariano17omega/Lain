@@ -1,0 +1,130 @@
+/* The "Gráficos" tab and the thumbnails (spec 135 R3, R5). */
+#gallery, #gallery QScrollArea, #galleryContent {
+    background: ${panel};
+}
+QFrame[variant="galleryCard"] {
+    background: ${card};
+    border: 1px solid ${border};
+    border-radius: 10px;
+}
+QFrame[variant="galleryCard"][selected="true"] {
+    border-color: ${accent_border};
+}
+QWidget[variant="galleryHead"] {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+}
+QWidget[variant="galleryHead"]:hover {
+    background: ${card_hover};
+}
+QWidget[variant="galleryHead"]:focus, QWidget[variant="galleryGroup"]:focus {
+    border: 1px solid ${accent};
+}
+QPushButton[variant="link"] {
+    background: transparent;
+    border: 1px solid transparent;
+    color: ${accent_text};
+    font-size: 11px;
+    padding: 0 2px;
+    min-height: 0;
+}
+QLabel[variant="galleryName"] {
+    background: transparent;
+    color: ${text};
+    font-size: 12px;
+    font-weight: 600;
+}
+QWidget[variant="galleryGroup"] {
+    background: transparent;
+    border: 1px solid transparent;
+    border-top: 1px solid ${border};
+}
+QWidget[variant="galleryGroup"]:hover {
+    background: ${hover};
+}
+QLabel[variant="galleryGroupName"] {
+    background: transparent;
+    color: ${text_secondary};
+    font-size: 12px;
+}
+QWidget[variant="thumb"] {
+    font-size: 11px;
+}
+QLabel[variant="galleryParent"] {
+    color: ${text_muted};
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+QFrame[variant="galleryRule"] {
+    background: ${border};
+    border: none;
+}
+QLabel[variant="galleryMuted"] {
+    color: ${text_muted};
+    font-size: 12px;
+}
+QWidget[variant="selectionBar"] {
+    background: ${panel_alt};
+    border-top: 1px solid ${border};
+}
+QPushButton[variant="selectionButton"] {
+    background: ${card};
+    border: 1px solid ${border_strong};
+    border-radius: 6px;
+    color: ${text_secondary};
+    font-size: 12px;
+    min-width: 0;
+    padding: 3px 9px;
+}
+QPushButton[variant="selectionButton"]:hover {
+    background: ${hover};
+    color: ${text};
+}
+/* The strip of thumbnails under a figure of a folder with several (spec 135 R5). */
+QWidget[variant="figureStrip"] {
+    background: ${panel};
+    border-top: 1px solid ${border};
+}
+QWidget[variant="figureStrip"] QScrollArea, QWidget[variant="stripRow"] {
+    background: ${panel};
+}
+QLabel[variant="stripFolder"] {
+    color: ${text_secondary};
+    font-size: 11px;
+    font-weight: 600;
+}
+QLabel[variant="stripGroup"] {
+    color: ${text_muted};
+    font-size: 11px;
+    font-weight: 600;
+}
+QToolButton[variant="stripChip"] {
+    background: transparent;
+    border: 1px solid ${border};
+    border-radius: 11px;
+    color: ${text_muted};
+    font-size: 11px;
+    min-height: 20px;
+    padding: 0 8px;
+}
+QToolButton[variant="stripChip"]:hover {
+    color: ${text};
+}
+QToolButton[variant="stripChip"]:checked {
+    color: ${accent_text};
+    border-color: ${accent_border};
+    background: ${accent_soft};
+}
+QToolButton[variant="stripToggle"] {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: ${text_muted};
+    font-size: 11px;
+    padding: 2px 6px;
+}
+QToolButton[variant="stripToggle"]:hover {
+    background: ${hover};
+}

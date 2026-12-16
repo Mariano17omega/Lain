@@ -59,7 +59,10 @@ def test_with_every_folder_nothing_is_missing(project):
     assert "∫DOS do BoltzWann = 293.97 estados/célula (esperado 2·num_wann = 294" in text
     assert "Pontos de alta simetria concordam" in text
     assert "Correção de superfície: ×3.0181 (76 átomos do bulk" in text
-    assert "0 valores mascarados" in text and "σ singular ou S = 0 (NaN): 0 de 410" in text
+    assert (
+        "0 valores tomados como zero" in text
+        and "σ singular ou S = 0 (gap, desenhados como zero): 0 de 410" in text
+    )
     assert "Slack (média direcional): v_a = 3544.3 m/s, θ_D = 457.5 K, θ_a = 171.4 K, " in text
     assert "κ_L(300 K) = 2.643 W/(m·K)" in text and "κ_L(300 K) = 3.723 W/(m·K)" in text
     assert "Densidade do bulk" not in text  # the bulk is the cell thermo_pw ran

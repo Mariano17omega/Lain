@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from ...i18n import N_
 
-BADGES = ("BANDS", "PDOS", "RELAX", "SCF", "CALC")
+BADGES = ("BANDS", "PDOS", "RELAX", "CONV", "SCF", "CALC")
 # The filter's values are data (what the proxies compare); the widgets show them through ``_()``.
 NO_BADGE = N_("sem tipo")  # a folder detection found nothing in
 STATES = (N_("OK"), N_("INCOMPLETO"), N_("AVISO"), N_("SEM ERROS"), N_("ERRO"))  # status_label

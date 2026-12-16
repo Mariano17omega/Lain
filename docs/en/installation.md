@@ -4,6 +4,7 @@
 
 - **Python ≥ 3.11** and [uv](https://docs.astral.sh/uv/) (the environment manager the project uses).
 - `rsync` (≥ 3.1) and `ssh` on `PATH` — needed only to talk to the cluster.
+- `pdflatex`, optional: it creates the PDF of an exported project ([LaTeX](#latex-optional)).
 - Linux is the main target (the ssh/askpass code also has Windows paths).
 
 ## Install script
@@ -106,6 +107,15 @@ uv sync && uv run lain
 ```
 
 Runs straight from the repository's environment; this is what you use to develop and test.
+
+## LaTeX (optional) { #latex-optional }
+
+Only the PDF of [Export a project](features/project-export.md) needs it. [TinyTeX](https://yihui.org/tinytex/) is small,
+asks for no administrator password and already has every package used. On Debian or Ubuntu this also works:
+
+```bash
+sudo apt install texlive-latex-recommended texlive-fonts-recommended lmodern
+```
 
 ## Desktop integration (optional)
 

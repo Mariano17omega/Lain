@@ -15,6 +15,7 @@ from qe_studio.core.sync.request import SYNC_RUNNING
 from qe_studio.ui.cluster.remote_controller import PICK
 from qe_studio.ui.cluster.sync_coordinator import WAIT_RUNNING
 from qe_studio.ui.widgets.cluster.remote_model import RemotePath
+from toast_helpers import told
 
 from conftest import copy_fixture
 from remote_helpers import REMOTE, FakeListing, entries, menu_spy, remote_window, serve_locally
@@ -137,6 +138,23 @@ def test_gerar_saves_into_plots_remote(qtbot, window, demo_project):
     assert (remote_plots / "bands.plot").is_file()
 
 
+def test_a_convergence_test_is_plotted_with_its_hidden_files(qtbot, window, demo_project, cluster):
+    """Spec 148 R1: ``outputs/`` and ``inputs/`` come with the copy, and a run still going is left out."""
+    copy_fixture("qe71_montmorillonite_conv/kpoints", cluster / "project")
+    folder = cluster / "project" / "qe71_montmorillonite_conv" / "kpoints"
+    folder.rename(cluster / "project" / "01_relax")
+    last = cluster / "project" / "01_relax" / "outputs" / ".kpt8_5_2_0_0_0.out"
+    last.write_text(last.read_text().split("iteration # ")[0])
+    turn_on(qtbot, window)
+    select(window, "01_relax")
+    session, written = plot(qtbot, window, generate=True)
+    copy = demo_project / "01_relax" / "tmp_remote"
+    assert (session.kind, session.folder) == ("convergence", copy)
+    assert session.dataset.labels == ["2 1 1", "3 2 1", "4 2 1", "5 3 2", "6 4 3"]
+    assert session.dataset.warnings[0].startswith(".kpt8_5_2_0_0_0.out: ")
+    assert copy / "plots_remote" / "project-01_relax-tmp_remote-convergence.csv" in written
+
+
 def test_two_folders_make_the_bands_and_dos_figure(qtbot, window, demo_project):
     turn_on(qtbot, window)
     select(window, "03_bands", "04_pdos")
@@ -154,10 +172,10 @@ def test_a_file_or_three_folders_say_what_to_select(qtbot, window, monkeypatch):
     monkeypatch.setattr(window.sync, "start_scratch", lambda *a: started.append(a))
     select(window, "notes.txt")
     window.plot_button()
-    assert window.status.message.text() == PICK
+    assert told(window) == PICK
     select(window, "01_relax", "02_scf", "03_bands")
     window.generate_plot()
-    assert window.status.message.text() == PICK == "Selecione uma ou duas pastas para plotar."
+    assert told(window) == PICK == "Selecione uma ou duas pastas para plotar."
     assert started == []
 
 
@@ -166,7 +184,7 @@ def test_plot_waits_for_a_running_sync(qtbot, window, monkeypatch):
     monkeypatch.setattr(type(window.sync), "running", property(lambda self: True))
     select(window, "03_bands")
     window.plot_button()
-    assert window.status.message.text() == WAIT_RUNNING
+    assert told(window) == WAIT_RUNNING
     assert window.sync.dialog is None
 
 

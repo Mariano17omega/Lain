@@ -9,6 +9,7 @@ from PyQt6.QtGui import QDesktopServices, QImage, QTextDocument, QTextFormat
 from qe_studio.core.calc_create.types import by_id
 from qe_studio.core.calc_create.writer import create_folder
 from qe_studio.core.viewer.text_preview import MARKDOWN_RENDER_LIMIT
+from toast_helpers import told
 
 from calc_helpers import AL_PATH, JOBS, al
 from viewer_helpers import CTRL, key, open_text
@@ -135,7 +136,7 @@ def test_a_real_click_on_a_link_reaches_the_browser(qtbot, opened):
 def test_any_other_link_is_not_opened_and_the_footer_says_so(qtbot, main_window, opened, target):
     opened.markdown.anchorClicked.emit(QUrl(target))
     assert opened.opened_urls == []
-    assert main_window.status.message.text() == f"Link não aberto: {target}"
+    assert told(main_window) == f"Link não aberto: {target}"
 
 
 def test_an_anchor_scrolls_to_its_heading(qtbot, main_window, tmp_path):

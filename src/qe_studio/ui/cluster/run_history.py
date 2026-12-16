@@ -12,7 +12,9 @@ too, one row at a time.
 The panel (``ui/widgets/cluster/history_panel.py``) is read again when the sidebar or the menu shows
 it and after every ``changed``; its reading, "Remover do histórico" and "Limpar histórico" touch only the database,
 in the global pool, so they never wait behind an evaluation over ssh. A click on a row
-opens its folder (``run_folder.py``).
+opens its folder (``run_folder.py``); the link of a failure, its file in the viewer (spec 137 R3). The
+chip of the panel is remembered in QSettings (``history/filter``, spec 137 R2), and the queue popup's
+"Histórico" shows the panel.
 
 The runs still waiting or running stay in memory, read again after every update and every reading
 of the panel, for the queue popup (spec 120): ``run_of`` gives a job's run, whose name opens its
@@ -25,8 +27,7 @@ import logging
 from collections.abc import Callable, Hashable
 from pathlib import Path
 
-from PyQt6.QtCore import QObject, QPoint, QThreadPool, pyqtSignal
-from PyQt6.QtWidgets import QMenu
+from PyQt6.QtCore import QObject, QPoint, QSettings, QThreadPool, pyqtSignal
 
 from ...core.config import AppConfig
 from ...core.remote.cluster_jobs import Job, JobsSnapshot
@@ -39,7 +40,7 @@ from ...core.remote.history.update import (
     Updated,
     active_runs,
     clear_finished,
-    read_runs,
+    read_panel,
     refresh_run,
     remove_runs,
     update_history,
@@ -48,16 +49,20 @@ from ...core.tasks import TaskGroup
 from ...i18n import _, ngettext
 from ..dialogs.run_details import RunDetailsDialog, ask_clear_history
 from ..shell.layout_controller import LayoutController
-from ..widgets.cluster.history_panel import HistoryPanel, status_text
+from ..widgets.cluster.history_filters import ALL
+from ..widgets.cluster.history_panel import HistoryPanel
+from ..widgets.cluster.history_rows import RowView
 from ..widgets.cluster.jobs_popup import JobsPopup
-from ..widgets.shell.workspace_tabs import add_action
+from ..widgets.cluster.run_texts import reason_text, status_text
 from .run_folder import RunFolderOpener
+from .run_history_menu import history_menu
 
 log = logging.getLogger(__name__)
 
 KEY = "run_history"
 REFRESH_KEY = "refresh"
 PAGE = "history"
+FILTER_KEY = "history/filter"
 TIMEOUT_MS = 5000
 NO_QUEUE = _(
     "Atualizar precisa de cluster.jobs_command: é o qstatus que diz se o job ainda está na fila."
@@ -106,7 +111,7 @@ class RunHistoryController(QObject):
         self._dialog: RunDetailsDialog | None = None
         self._active: tuple[Run, ...] = ()  # the runs still in the queue (spec 120 R1)
         self.popup: JobsPopup | None = None  # the queue popup, built again when they change
-        # Set by ``for_window``: the password asked as "Submeter…" does, the status bar, the LED and
+        # Set by ``for_window``: the password asked as "Submeter…" does, the notices, the LED and
         # the opening of a row's folder.
         self.ask_password: Callable[[AppConfig], tuple[bool, str | None]] = lambda config: (
             True,
@@ -115,11 +120,15 @@ class RunHistoryController(QObject):
         self.tell: Callable[[str, str, int], None] = lambda _text, _level, _ms: None
         self.report: Callable[[RemoteFailure | None], None] = lambda _failure: None
         self.opener: RunFolderOpener | None = None
+        self.open_file: Callable[[Path], None] = lambda _path: None
+        self.settings: QSettings | None = None  # where the chosen chip is kept
         layout.add_left_page(PAGE, panel)
         panel.back_requested.connect(layout.show_tree)
         panel.open_requested.connect(self.open_run_folder)
         panel.menu_requested.connect(self.show_menu)
         panel.clear_requested.connect(self.ask_clear)
+        panel.filter_changed.connect(self._remember_filter)
+        panel.file_requested.connect(self.open_log)
         self.changed.connect(self.reload)
         panel.set_clear_state(False, NOTHING_TO_CLEAR)
 
@@ -136,15 +145,17 @@ class RunHistoryController(QObject):
             parent=window,
         )
         controller.ask_password = window.job_actions.password
-        controller.tell = window.status.set_message
+        controller.tell = window.toast.tell
         controller.report = window.sync.report_remote
+        controller.open_file = window.open_file
+        controller.use_settings(window.settings)
         project = window.project
         controller.opener = RunFolderOpener(
             lambda: window.config,
             window.remote,
             window.navigation.go_to,
             lambda: (project.view_root, project.project),
-            window.status.set_message,
+            window.toast.tell,
             controller.local_tasks,
             parent=controller,
         )
@@ -152,6 +163,8 @@ class RunHistoryController(QObject):
         popup.run_of = controller.run_of
         popup.folder_label = controller.folder_label
         popup.open_requested.connect(controller.open_run_folder)
+        popup.history_requested.connect(controller.show_panel)
+        popup.history_button.setVisible(True)
         window.jobs.fetched.connect(controller.on_fetched)
         window.activity.history_requested.connect(controller.toggle_panel)
         window.sync.cluster_changed.connect(controller.on_cluster_changed)
@@ -266,9 +279,27 @@ class RunHistoryController(QObject):
         self.reload()
 
     def on_cluster_changed(self, _label: str, state: str) -> None:
-        """A config without a cluster (reloaded): its page goes with the button."""
+        """A config without a cluster (reloaded): its page goes with the button, the queue popup's
+        "Histórico" included."""
+        if self.popup is not None:
+            self.popup.history_button.setVisible(state != "disabled")
         if state == "disabled" and self.layout.left_shown(PAGE):
             self.layout.show_tree()
+
+    def use_settings(self, settings: QSettings) -> None:
+        """The chip chosen in an earlier session, shown from now on."""
+        self.settings = settings
+        self.panel.set_filter(str(settings.value(FILTER_KEY, ALL)))
+
+    def _remember_filter(self, key: str) -> None:
+        log.debug("action: history filter %s", key)
+        if self.settings is not None:
+            self.settings.setValue(FILTER_KEY, key)
+
+    def open_log(self, path: Path) -> None:
+        """The link of a failure: the local copy of the file that judged it, in the viewer."""
+        log.info("action: history opens %s", path)
+        self.open_file(path)
 
     def reload(self) -> None:
         """Read the history again, when its page is the left panel's (shown or hidden: the top bar
@@ -278,21 +309,31 @@ class RunHistoryController(QObject):
             return
         self.local_tasks.submit(
             "load",
-            read_runs,
+            read_panel,
             self._config(),
             on_done=self._on_loaded,
             on_error=self._on_error_local,
         )
 
-    def _on_loaded(self, _key: Hashable, result: list[Run] | HistoryOff) -> None:
+    def _on_loaded(
+        self, _key: Hashable, result: tuple[list[Run], dict[int, Path]] | HistoryOff
+    ) -> None:
         if isinstance(result, HistoryOff):
             text = OFF
             self.tell(text.format(reason=result.reason), "warning", TIMEOUT_MS)
-            result = []
+            result = ([], {})
+        runs, logs = result
         config = self._config()
-        self._set_active([run for run in result if run.status in ACTIVE])
-        self.panel.set_runs([(run, relative_folder(config, run.remote_dir)) for run in result])
-        finished = sum(run.status in FINISHED for run in result)
+        self._set_active([run for run in runs if run.status in ACTIVE])
+        self.panel.set_runs(
+            [
+                RowView(
+                    run, relative_folder(config, run.remote_dir), reason_text(run), logs.get(run.id)
+                )
+                for run in runs
+            ]
+        )
+        finished = sum(run.status in FINISHED for run in runs)
         self.panel.set_clear_state(finished > 0, CLEAR_TIP if finished else NOTHING_TO_CLEAR)
         self.loaded.emit()
 
@@ -308,20 +349,7 @@ class RunHistoryController(QObject):
     def show_menu(self, runs: list[Run], pos: QPoint) -> None:
         if not runs:
             return
-        ids = [run.id for run in runs]
-        menu = QMenu(self.panel)
-        menu.setToolTipsVisible(True)  # the reason of a disabled item
-        add_action(menu, _("Remover do histórico"), lambda: self.remove(ids))
-        reason = self.refresh_blocked()
-        add_action(
-            menu,
-            _("Atualizar status"),
-            lambda: self.refresh(ids),
-            enabled=not reason,
-            tooltip=reason,
-        )
-        if len(runs) == 1:
-            add_action(menu, _("Detalhes…"), lambda: self.show_details(runs[0]))
+        menu = history_menu(self, runs)
         menu.exec(pos)
         menu.deleteLater()
 

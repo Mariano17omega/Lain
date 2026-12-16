@@ -51,6 +51,8 @@ class FirstRunController(QObject):
         self.window, self._splitter, self._loaded = window, splitter, loaded
         self._open_in_app, self._open_external = open_in_app, open_external
         self._load_config_file, self._use_session_root = load_config_file, use_session_root
+        self.shown_state: str | None = None  # ``state`` as of the last refresh: no disk to read
+        self.session_root: Path | None = None  # the folder chosen for this session only
         host = splitter.parentWidget() or window
         self.overlay = EmptyState(host)
         self.overlay.hide()
@@ -79,11 +81,11 @@ class FirstRunController(QObject):
             return "first_run"
         return None if loaded.config.paths.local_root.is_dir() else "missing_root"
 
-    def refresh(self) -> None:
-        """Show the empty state that fits the loaded config, or hide it."""
-        state = self.state
+    def content(self, state: str) -> tuple[str, str, list[tuple[str, str, Callable[[], None]]]]:
+        """Title, text and buttons (label, variant, slot) of a ``state``: the empty state shows
+        them, and so does the first step of "Primeiros passos" (spec 131)."""
         if state == "first_run":
-            self.overlay.set_content(
+            return (
                 _("Bem-vindo ao Lain"),
                 _(
                     "Nenhum config.yaml encontrado. O Lain usa um arquivo de configuração "
@@ -94,16 +96,21 @@ class FirstRunController(QObject):
                     (_("Escolher pasta…"), "", self.choose_project_folder),
                 ],
             )
-        elif state == "missing_root":
-            root = self._loaded().config.paths.local_root
-            self.overlay.set_content(
-                _("Pasta raiz não encontrada"),
-                _("A pasta raiz não foi encontrada: {root}").format(root=root),
-                [
-                    (_("Abrir config"), "primary", self.open_config),
-                    (_("Escolher pasta…"), "", self.choose_session_folder),
-                ],
-            )
+        root = self._loaded().config.paths.local_root
+        return (
+            _("Pasta raiz não encontrada"),
+            _("A pasta raiz não foi encontrada: {root}").format(root=root),
+            [
+                (_("Abrir config"), "primary", self.open_config),
+                (_("Escolher pasta…"), "", self.choose_session_folder),
+            ],
+        )
+
+    def refresh(self) -> None:
+        """Show the empty state that fits the loaded config, or hide it."""
+        state = self.shown_state = self.state
+        if state is not None:
+            self.overlay.set_content(*self.content(state))
         self.overlay.setVisible(state is not None)
         self._place()
         self.refreshed.emit()
@@ -173,6 +180,7 @@ class FirstRunController(QObject):
         folder = choose_folder(self.window)
         if folder is None:
             return
+        self.session_root = folder  # before: applying it refreshes the views
         self._use_session_root(folder)
         self.message.emit(TEMPORARY, "warning", 0)
 

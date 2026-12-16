@@ -52,10 +52,13 @@ class SearchBar(QWidget):
         self.case = QCheckBox(_("Diferenciar maiúsculas"))
         self.counter = QLabel()
         self.counter.setObjectName("searchCounter")
+        self.summary_button = tool_button(_("Resumo"), _("Abrir o resumo desta saída"))
+        self.summary_button.hide()  # only for a QE output (spec 141)
         self.close_button = tool_button(_("Fechar"), _("Fechar (Esc)"))
         for widget in (self.field, self.previous, self.next, self.case):
             layout.addWidget(widget)
         layout.addWidget(self.counter, 1)
+        layout.addWidget(self.summary_button)
         layout.addWidget(self.close_button)
 
         self._timer = QTimer(self)
@@ -85,6 +88,10 @@ class SearchBar(QWidget):
         self.view.clear_search()
         self.view.setFocus()
         self.closed.emit()
+
+    def set_summary_available(self, available: bool) -> None:
+        """Show "Resumo" (a QE output is open); the viewer owns what it does."""
+        self.summary_button.setVisible(available)
 
     def set_busy(self, busy: bool) -> None:
         """Disabled while the text is loading: there is nothing to search."""

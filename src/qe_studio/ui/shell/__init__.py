@@ -8,9 +8,12 @@ and the parts of the window that no feature owns.
 - ``restart_notice``: the settings "Recarregar config.yaml" applies only after a restart.
 - ``layout_controller``: which panels show, their widths and the window state (QSettings).
 - ``focus_controller``: the tab order and the Ctrl+1..4 jumps (spec 19 R4).
-- ``footer_path``: the path on the right of the status bar.
 - ``first_run``: the first run and a missing project folder (spec 18 R5).
-- ``busy``: the status bar spinner (spec 15 R2).
+- ``busy``: what runs now, in the busy toast (spec 15 R2, spec 130 R3).
 - ``help_controller``: the "Ajuda" menu (spec 18 R1).
+- ``welcome_controller``: the "Primeiros passos" window (spec 131).
+- ``empty_hint``: the line and the cards of the empty workspace (spec 131).
+- ``start_controllers``: builds those three controllers.
 - ``palette_controller``: the command palette's rows and what choosing one does (spec 18 R2).
+- ``palette_figures``: its "# Gráficos" group, the figures of the "Gráficos" tab (spec 140).
 """

@@ -9,10 +9,10 @@
 ## O que ele faz
 
 - **Detecta** o tipo de cada pasta (SCF, relax, bandas, PDOS…) pelo **conteúdo** dos arquivos, nunca pelo nome.
-- **Plota** bandas, PDOS, bandas + DOS, relax/vc-relax e convergência do SCF, com painel de ajustes e exportação
-  PNG/SVG/PDF (+ CSV).
-- **Cria cálculos** ("Criar cálculo"): SCF, Relaxamento (relax ou vc-relax), Constantes elásticas (thermo_pw),
-  Bandas, PDOS, Wannier90 (BoltzWann), Carga, Diferença de carga, Slab, Supercélula, Molécula na superfície e
+- **Plota** bandas, PDOS, bandas + DOS, relax/vc-relax, convergência do SCF e testes de convergência, com painel de ajustes e
+  exportação PNG/SVG/PDF (+ CSV).
+- **Cria cálculos** ("Criar cálculo"): SCF, Teste de convergência (`ecutwfc` ou k-points), Relaxamento (relax ou
+  vc-relax), Constantes elásticas (thermo_pw), Bandas, PDOS, Wannier90 (BoltzWann), Carga, Diferença de carga, Slab, Supercélula, Molécula na superfície e
   Energia de adsorção.
 - **Sincroniza** com o cluster via `rsync` + `ssh` (sempre com prévia) e tem um **modo cluster** que lista,
   plota, submete, cancela e move para a lixeira direto no cluster.

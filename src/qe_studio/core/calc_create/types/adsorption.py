@@ -108,6 +108,8 @@ Facts = list[tuple[str, str]]  # the lines of geracao.md
 class AdsorptionType(RelaxType):
     id: ClassVar[str] = "adsorption"
     label: ClassVar[str] = _("Molécula na superfície")
+    badge: ClassVar[str] = "ADS"
+    summary: ClassVar[str] = _("Molécula sobre a superfície")
     folder_prefix: ClassVar[str] = "Adsorption"
     script_stem: ClassVar[str] = "adsorption"
     script_template: ClassVar[str] = "qsub/relax.qsub.j2"

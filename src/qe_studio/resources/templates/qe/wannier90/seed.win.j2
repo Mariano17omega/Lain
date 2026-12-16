@@ -3,10 +3,12 @@
   protocol sets: boltz_2d_dir, kmesh, boltz_mu_min/max, num_bands (= nbnd of the NSCF), num_wann,
   dis_win_min/max, dis_froz_min/max, unit_cell_cart, atoms_cart, kpoint_path, mp_grid and kpoints.
   core/calc_create/wannier/win.py formats every value; a *_note is "" or the "   ! <rule>" comment of
-  a computed energy (an inline if would lose its line end to trim_blocks).
+  a computed energy (win_min_note and froz_min_note only when the _max of the pair was typed) (an inline if would lose its line end to trim_blocks).
   Spec 126: dis_num_iter = 2000, num_iter = 5000 and conv_window = 3 are fixed (no field), so that
   wannier90.x stops when it converges and says so; with SCDM the projections block gives way to
   auto_projections = true, which pw2wannier90.x's scdm_proj requires alone.
+  Spec 142: projection_lines are the orbitals of the PDOS, one "<species>: <l>,<l>" per species, after
+  random (Wannier90 reads random only as the first line); empty with the random projections.
 #}
 
 !!! -- Begin of BoltzWann input -- !!!
@@ -37,9 +39,9 @@ num_bands         = {{ num_bands }}
 num_wann          = {{ num_wann }}
 
 dis_win_max       = {{ win_max }}{{ win_max_note }}
-dis_win_min       = {{ win_min }}
+dis_win_min       = {{ win_min }}{{ win_min_note }}
 dis_froz_max      = {{ froz_max }}{{ froz_max_note }}
-dis_froz_min      = {{ froz_min }}
+dis_froz_min      = {{ froz_min }}{{ froz_min_note }}
 
 dis_num_iter      = 2000
 dis_mix_ratio     = 0.5
@@ -68,6 +70,9 @@ auto_projections = true
 {% else %}
 begin projections
 random
+{% for line in projection_lines %}
+{{ line }}
+{% endfor %}
 end projections
 {% endif %}
 

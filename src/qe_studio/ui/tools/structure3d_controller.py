@@ -3,7 +3,7 @@ the same file.
 
 The input and its section of ``view3d.plot`` are read in a worker (``core/structure3d/view_file.load_view``:
 the GUI never reads them), queued behind the saves so a file reopened at once shows the view just
-closed, under the footer spinner "Lendo estrutura…"; then a ``StructureWindow`` opens
+closed, under the busy toast "Lendo estrutura…"; then a ``StructureWindow`` opens
 with the saved view (spec 47 R2). A file that cannot be shown gives a warning toast and no window. The open
 windows are kept here and dropped by their own ``closed`` signal, which is also when their view is saved
 (R3): written only when the user changed it, its section removed after "Restaurar padrões", nothing for an
@@ -25,15 +25,19 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QSettings, QThreadPool, pyqtSignal
+from PyQt6.QtGui import QAction
 
+from ...core.sniff import FileKind
 from ...core.structure3d.options import DisplayOptions, background_of_theme
 from ...core.structure3d.source import StructureReadError
 from ...core.structure3d.view_file import LoadedView, load_view, remove_session, write_session
 from ...core.structure3d.view_state import apply_options, camera_from_stored
 from ...core.tasks import TaskGroup
 from ...i18n import _
+from ..files.detection_service import DetectionService
 from ..shell.busy import BusyTracker
 from ..theme.manager import ThemeManager
+from ..widgets.files.file_grid import FilePanel
 from ..widgets.structure3d.window import StructureWindow
 from ..widgets.toast import Toast
 
@@ -41,7 +45,16 @@ log = logging.getLogger(__name__)
 
 KEY_PREFIX = "structure3d:"  # of the busy label and the task: ``structure3d:<path>:<n>``
 BUSY_LABEL = _("Lendo estrutura…")
+NO_INPUT = _("Selecione um input do pw.x na grade")
 SAVE_WAIT_MS = 5000  # ``wait_saves``: a rename waits this long for the views being written
+
+
+def selected_input(files: FilePanel, service: DetectionService) -> Path | None:
+    """The one item selected in the grid when it is a pw.x input, by the cached sniff (the GUI
+    reads no file; a folder has none); None for anything else, or while it is being detected."""
+    paths = files.selected_paths()
+    sniff = service.file_sniff(paths[0]) if len(paths) == 1 else None
+    return paths[0] if sniff is not None and sniff.kind is FileKind.PW_IN else None
 
 
 class Structure3DController(QObject):
@@ -71,10 +84,12 @@ class Structure3DController(QObject):
         self._tasks = TaskGroup(self._save_pool)  # the readings, by window
         self._saves = TaskGroup(self._save_pool)  # by file: a newer save of it wins
         self._count = itertools.count(1)
+        self.selected_input: Callable[[], Path | None] = lambda: None
+        self._action: QAction | None = None
 
     @classmethod
     def for_window(cls, window) -> Structure3DController:
-        """The controller of a ``MainWindow``: its context menu, footer spinner, toast and settings."""
+        """The controller of a ``MainWindow``: its context menu, busy toast, toast and settings."""
         busy = window.plot_workflow.busy
         controller = cls(
             window.theme,
@@ -85,9 +100,30 @@ class Structure3DController(QObject):
             root=lambda: window.config.paths.local_root,
         )
         window.item_actions.structure_requested.connect(controller.open)
+        # The "Ferramentas" menu's item, of the pw.x input selected in the grid (spec 129 R7).
+        controller.selected_input = lambda: selected_input(window.files, window.service)
+        window.files.selection_changed.connect(controller.update_action)
+        window.service.detected.connect(controller.update_action)
         # Read at every menu, so "Recarregar config.yaml" applies without a restart (spec 45).
         window.item_actions.xcrysden_path = lambda: window.config.paths.xcrysden_path
         return controller
+
+    def bind_actions(self, actions: dict[str, QAction]) -> None:
+        """The menu's "Visualização 3D" (``view3d.open``), enabled with a pw.x input selected."""
+        self._action = actions.get("view3d.open")
+        self.update_action()
+
+    def update_action(self, *_args) -> None:
+        if self._action is not None:
+            found = self.selected_input() is not None
+            self._action.setEnabled(found)
+            self._action.setToolTip("" if found else NO_INPUT)
+
+    def open_selected(self) -> None:
+        """The menu's "Visualização 3D": of the pw.x input selected in the grid."""
+        path = self.selected_input()
+        if path is not None:
+            self.open(path)
 
     def open(self, path: Path) -> None:
         """Read ``path`` and open a new window on it (every request opens one)."""

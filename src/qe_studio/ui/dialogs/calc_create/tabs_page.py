@@ -23,8 +23,8 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QTimer, pyqtSignal
-from PyQt6.QtWidgets import QPlainTextEdit, QScrollArea, QSplitter, QTabWidget, QVBoxLayout, QWidget
+from PyQt6.QtCore import QTimer, pyqtSignal
+from PyQt6.QtWidgets import QPlainTextEdit, QTabWidget, QVBoxLayout, QWidget
 
 from ....core.calc_create.fingerprint import Source, fingerprint_text, real_paths, sources
 from ....core.calc_create.overrides import apply_overrides, edit_issues, edits_in_force, is_edit
@@ -46,9 +46,11 @@ from ....core.tasks import TaskGroup
 from ....i18n import _
 from ...theme.manager import ThemeManager
 from .edit_bar import EditBar
+from .file_pane import FieldPane, file_tab
 from .form import FieldForm
 from .labels import READING
 from .preview import FilePreview, FilesView
+from .tab_segments import TabSegments
 
 DEBOUNCE_MS = 250
 NOTES_PLACEHOLDER = _("Anotações sobre este cálculo (opcional)")
@@ -93,10 +95,10 @@ class TabsPage(QWidget):
         self._edited = False
         # step 1's place, the name asked for and the one the folder would get now (``set_target``)
         self.target: tuple[Path, str, str] | None = None
-        # step 1's ask (place, name, "Numerar", inherited suffix, "Sítio no nome") and the tag the
-        # name was made with: the site changes with the fields (spec 77)
+        # step 1's ask (place, name, "Numerar", inherited suffix, "Sítio no nome") and the tag and the
+        # prefix the name was made with: both can change with the fields (specs 77, 147)
         self._naming: tuple[Path, str, bool, str, bool] | None = None
-        self._named_tag = ""
+        self._named_parts = ("", "")
         self._extra_warnings: tuple[str, ...] = ()
         self._fingerprint_root: Path | None = None  # step 1's "Gerar fingerprint.md" (spec 80)
         self._real: dict[Path, Path] = {}  # its paths with the links followed, as the writer's
@@ -115,7 +117,7 @@ class TabsPage(QWidget):
         self.forms: list[FieldForm] = []
         self._form_of: dict[str, FieldForm] = {}  # file key (or group) → its fields
         # file key → the form's side of the splitter; group → its tab
-        self._panes: dict[str, QWidget] = {}
+        self._panes: dict[str, FieldPane] = {}
         self._group_tabs: set[str] = set()  # the groups that are tabs of their own
         self.previews: dict[str, FilePreview] = {}  # by file key
         self.edit_bars: dict[str, EditBar] = {}  # by file key
@@ -129,7 +131,7 @@ class TabsPage(QWidget):
             self.tabs.addTab(tab, planned.tab_label)
             self._tab_of[planned.key] = tab
             self._keys.append(planned.key)
-        self.files_view = FilesView()
+        self.files_view = FilesView(theme)
         self.tabs.addTab(self.files_view, FILES_TAB)
         self.notes = QPlainTextEdit()
         self.notes.setObjectName("calcNotes")
@@ -140,6 +142,8 @@ class TabsPage(QWidget):
             self._ask_real([root, *(each.path for each in scfs if each.path is not None)])
         self.notes.textChanged.connect(self._show_files)
         self.tabs.addTab(self.notes, NOTES_TAB)
+        # The tabs' bar, which the window puts on the line of "Padrão | Avançado" (spec 139 R4)
+        self.segments = TabSegments(theme, self.tabs, list(self._tab_of.values()))
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.tabs)
@@ -167,50 +171,31 @@ class TabsPage(QWidget):
         """Where a field that picks a file opens its dialog: the SCF's folder."""
         return self.scf.path.parent if self.scf.path is not None else Path.home()
 
-    def _group_tab(self, theme: ThemeManager, group: str, fields: list[FormField]) -> QWidget:
-        form = FieldForm(theme, fields, self.scf.crystal, start=self._start())
-        form.changed.connect(self._on_changed)
-        self.forms.append(form)
-        self._form_of[group] = form
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(form)
-        self._panes[group] = scroll
-        self._group_tabs.add(group)
-        return scroll
-
-    def _file_tab(
-        self, theme: ThemeManager, planned: PlannedFile, fields: list[FormField]
-    ) -> QWidget:
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.setChildrenCollapsible(False)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
+    def _pane(self, theme: ThemeManager, key: str, fields: list[FormField]) -> FieldPane:
+        """The column of the fields of ``key`` (a file or a group), with its form when it has any."""
+        form = None
         if fields:
             form = FieldForm(theme, fields, self.scf.crystal, start=self._start())
             form.changed.connect(self._on_changed)
             self.forms.append(form)
-            self._form_of[planned.key] = form
-            scroll.setWidget(form)
+            self._form_of[key] = form
+        self._panes[key] = FieldPane(theme, form)
+        return self._panes[key]
+
+    def _group_tab(self, theme: ThemeManager, group: str, fields: list[FormField]) -> QWidget:
+        self._group_tabs.add(group)
+        return self._pane(theme, group, fields)
+
+    def _file_tab(
+        self, theme: ThemeManager, planned: PlannedFile, fields: list[FormField]
+    ) -> QWidget:
         preview = FilePreview(theme, planned.kind)
         preview.edited.connect(partial(self._on_text_edited, planned.key))
         self.previews[planned.key] = preview
         bar = EditBar()
         bar.restore_requested.connect(partial(self.restore, planned.key))
         self.edit_bars[planned.key] = bar
-        self._panes[planned.key] = scroll
-        side = QWidget()
-        column = QVBoxLayout(side)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(0)
-        column.addWidget(bar)
-        column.addWidget(preview, 1)
-        splitter.addWidget(scroll)
-        splitter.addWidget(side)
-        splitter.setStretchFactor(0, 2)
-        splitter.setStretchFactor(1, 3)
-        splitter.setSizes([400, 560])  # the window's 960 px: the band path table needs room
-        return splitter
+        return file_tab(self._pane(theme, planned.key, fields), preview, bar)
 
     # -- mode ------------------------------------------------------------------------------------
     def set_mode(self, mode: Mode) -> None:
@@ -223,15 +208,25 @@ class TabsPage(QWidget):
         self.flush()
 
     def _show_fields(self) -> None:
-        """Show the rows the mode and the values leave (spec 87 R3); a tab with none is its preview."""
+        """Show the rows the mode and the values leave (spec 87 R3); a tab with none is its preview,
+        plus the warnings."""
         shown = {f.id for f in shown_fields(self.fields, self.mode, self.values())}
         for key, pane in self._panes.items():
             form = self._form_of.get(key)
             visible = form is not None and form.set_visible(shown)
+            pane.show_fields(visible)
             if key in self._group_tabs:  # the whole tab, not a side of it
                 self.tabs.setTabVisible(self.tabs.indexOf(pane), visible)
-            else:
-                pane.setVisible(visible)
+        self._show_warnings()
+        self.segments.sync()
+
+    def _show_warnings(self) -> None:
+        """The warnings beside the fields of every tab (spec 139 R4)."""
+        warnings = self.warnings()
+        for key, pane in self._panes.items():
+            pane.show_warnings(warnings)
+            if key not in self._group_tabs:
+                pane.setVisible(not pane.empty)
 
     def form_shown(self, key: str) -> bool:
         """Whether the tab of file ``key`` shows its fields (not only the preview); for a group
@@ -239,7 +234,7 @@ class TabsPage(QWidget):
         pane = self._panes[key]
         if key in self._group_tabs:
             return self.tabs.isTabVisible(self.tabs.indexOf(pane))
-        return not pane.isHidden()
+        return pane.fields_shown
 
     # -- edits -----------------------------------------------------------------------------------
     def _on_changed(self, user: bool) -> None:
@@ -266,7 +261,7 @@ class TabsPage(QWidget):
         )
         self._edits = edits_in_force(self._base, self._edits)
         self.plan = apply_overrides(self._base, self._edits, self.calc_type)
-        if self._naming is not None and self._tag() != self._named_tag:
+        if self._naming is not None and self._name_parts() != self._named_parts:
             self._name_target()
         for form in self.forms:
             form.show_plan(self.plan)
@@ -318,6 +313,7 @@ class TabsPage(QWidget):
         if planned is not None:
             label = planned.tab_label + (EDITED_MARK if edited else "")
             self.tabs.setTabText(self.tabs.indexOf(self._tab_of[key]), label)
+            self.segments.sync()
         self.edit_bars[key].set_edited(edited)
 
     # -- files edited by hand (spec 39 R2) -------------------------------------------------------
@@ -429,20 +425,23 @@ class TabsPage(QWidget):
         """The site the name ends with now (the plan's, when step 1 asked for it)."""
         return self.plan.folder_tag if self._naming is not None and self._naming[4] else ""
 
+    def _name_parts(self) -> tuple[str, str]:
+        return self._tag(), self.plan.folder_prefix
+
     def _name_target(self) -> None:
         """Name the folder again (it lists the place when "Numerar" is on): at ``set_target`` and
-        when the site changed."""
+        when a part of it changed."""
         assert self._naming is not None
         parent, suffix, numbered, inherited, _use_tag = self._naming
-        tag = self._tag()
-        asked, name = preview_names(parent, self.calc_type, suffix, numbered, inherited, tag)
-        self.target, self._named_tag = (parent, asked, name), tag
+        parts = self._name_parts()
+        asked, name = preview_names(parent, self.calc_type, suffix, numbered, inherited, *parts)
+        self.target, self._named_parts = (parent, asked, name), parts
 
     def fingerprint_sources(self) -> tuple[Source, ...] | None:
         """The SCFs ``fingerprint.md`` lists now; None when step 1 did not ask for the file."""
         if self._fingerprint_root is None:
             return None
-        found = sources(self.calc_type, self.scf, self.fields, self.values(), self.scfs)
+        found = sources(self.calc_type, self.scf, self.fields, self.values(), self.scfs, self.mode)
         return tuple(found)
 
     def _fingerprint_preview(self, name: str) -> str | None:
@@ -470,6 +469,7 @@ class TabsPage(QWidget):
         self._show_files()
 
     def _show_files(self) -> None:
+        self._show_warnings()
         if self.target is None:
             return
         parent, asked, name = self.target

@@ -4,7 +4,7 @@ The local mode goes to the row's local mirror, or to the nearest folder above it
 (``core/remote/history/folders.py:local_target``, in a worker: it touches the disk), like a click in
 the tree. The cluster mode shows the folder of the cluster, going up while the cluster does not have
 it (``RemoteController.open(…, walk_up=True)``). Neither switches the mode nor the project: a folder
-outside the selected project is explained in the status bar and nothing changes.
+outside the selected project is explained in a notice and nothing changes.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ class RunFolderOpener(QObject):
         parent: QObject | None = None,
     ):
         """``view``: the folder the window shows as its top and the selected project (None for
-        "Todos"); ``tell``: the status bar; ``tasks``: the history's local pool."""
+        "Todos"); ``tell``: the window's notices; ``tasks``: the history's local pool."""
         super().__init__(parent)
         self._config, self.remote, self._go_to, self._view = config, remote, go_to, view
         self._tell, self._tasks = tell, tasks
@@ -118,7 +118,7 @@ class RunFolderOpener(QObject):
     def _on_listed(self, folder: str, result: object) -> None:
         """A listing of the cluster mode on the way to the folder asked for. The wait ends when the
         grid shows a listed folder at or above it (listed now, or from the cache, where a walk up
-        lands without a new listing); above it, the folder is gone and the status bar says so."""
+        lands without a new listing); above it, the folder is gone and a notice says so."""
         wanted, browser = self._remote_wanted, self.remote.browser
         if wanted is None or browser is None:
             return

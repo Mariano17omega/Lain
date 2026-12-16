@@ -142,6 +142,9 @@ class MeasuresSection(QObject):
         self.measurer = Measurer(canvas.structure)
         self.measurements: list[Measurement] = []  # every measure, in the order made
 
+        how = set_variant(QLabel(_("Distância e ângulo: Shift+clique")), "meta")
+        how.setWordWrap(True)
+        section.add_full(how)
         modes = QWidget()
         row = QHBoxLayout(modes)
         row.setContentsMargins(0, 0, 0, 0)

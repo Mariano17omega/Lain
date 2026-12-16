@@ -9,9 +9,11 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from ....i18n import _
 from ..base import AxesLimits
+from ..figure_text import MethodBlock
 from ..params import ParamField, RenderInfo, SectionDef
 from .data import WannierDataset
 from .figure_base import WannierFigure
+from .methods import dos_method, w90_bands_method
 from .params import (
     SECTION_DOS,
     SECTION_W90_BANDS,
@@ -62,6 +64,7 @@ class WindowFigure(WannierFigure):
 class BandsFigure(WindowFigure):
     kind: ClassVar[str] = "w90_bands"
     display_name: ClassVar[str] = _("Bandas DFT × Wannier90")
+    short_name: ClassVar[str] = _("Bandas")
     description: ClassVar[str] = _("As bandas do Wannier90 sobre as do DFT (bands.x)")
     sections: ClassVar[tuple[tuple[SectionDef, str | None], ...]] = ((SECTION_W90_BANDS, "x_axis"),)
     notes_from: ClassVar[tuple[str, ...]] = ("fermi", "bands")
@@ -131,6 +134,9 @@ class BandsFigure(WindowFigure):
         self.finish(figure, ax, params, self.title(dataset, params))
         return self.info(figure, dataset, params, notes)
 
+    def method(self, dataset: WannierDataset, params: WannierParams) -> tuple[MethodBlock, ...]:
+        return w90_bands_method(dataset, params)
+
     def table(self, dataset: WannierDataset, params: WannierParams) -> PlotTable | None:
         return bands_table(dataset, params)
 
@@ -144,6 +150,7 @@ class BandsFigure(WindowFigure):
 class DosFigure(WindowFigure):
     kind: ClassVar[str] = "w90_dos"
     display_name: ClassVar[str] = _("DOS do BoltzWann")
+    short_name: ClassVar[str] = "DOS"
     description: ClassVar[str] = _("A DOS do BoltzWann e, com a PDOS, a DOS total do projwfc")
     sections: ClassVar[tuple[tuple[SectionDef, str | None], ...]] = ((SECTION_DOS, "x_axis"),)
     notes_from: ClassVar[tuple[str, ...]] = ("fermi", "dos")
@@ -166,6 +173,9 @@ class DosFigure(WindowFigure):
         ax, notes = draw_dos(figure, dataset, params, style)
         self.finish(figure, ax, params, self.title(dataset, params))
         return self.info(figure, dataset, params, notes)
+
+    def method(self, dataset: WannierDataset, params: WannierParams) -> tuple[MethodBlock, ...]:
+        return dos_method(dataset, params)
 
     def table(self, dataset: WannierDataset, params: WannierParams) -> PlotTable | None:
         return dos_table(dataset, params)

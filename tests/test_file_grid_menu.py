@@ -18,6 +18,7 @@ from qe_studio.ui.dialogs.open_with import OpenWithDialog
 from qe_studio.ui.dialogs.rename import RenameDialog
 from qe_studio.ui.widgets.files import context_menu
 from qe_studio.ui.widgets.files.fs_model import SORT_DATE, SORT_NAME, SORT_SIZE
+from toast_helpers import told
 
 from conftest import FIXTURES
 
@@ -73,11 +74,11 @@ def test_up_entry_is_first_in_any_order(qtbot, main_window, demo_project):
         items = rows(files)
         assert files.proxy.is_up(items[0]) and files.proxy.path(items[0]) == demo_project
         assert not any(files.proxy.is_up(i) for i in items[1:])
-    assert files.header.count.text() == f"({len(rows(files)) - 1})"  # ".." is not counted
+    assert files.entry_count() == len(rows(files)) - 1  # ".." is not counted
 
     show_folder(qtbot, window, demo_project, up=False)  # the project root has no ".."
     assert not any(files.proxy.is_up(i) for i in rows(files))
-    assert files.header.count.text() == f"({len(rows(files))})"
+    assert files.entry_count() == len(rows(files))
 
 
 @pytest.mark.parametrize("column", [SORT_NAME, SORT_SIZE, SORT_DATE])
@@ -115,7 +116,6 @@ def test_up_entry_goes_to_the_parent(qtbot, main_window, demo_project):
     qtbot.waitUntil(lambda: files.proxy.is_up(rows(files)[0]), timeout=5000)
     files.view.activated.emit(rows(files)[0])
     assert files.folder == demo_project and window.current_folder() == demo_project
-    assert window.status.path.full_text() == "."
 
 
 def test_keyboard_goes_up(qtbot, main_window, demo_project):
@@ -306,7 +306,7 @@ def test_open_with(main_window, demo_project, fake_apps, launched, monkeypatch):
     assert launched[-1] == ("my prog", ["--x", str(path)], folder)
     monkeypatch.setattr(context_menu, "ask_command", lambda parent, name: ["broken"])
     submenu.actions()[3].trigger()
-    assert window.status.message.text() == "Não foi possível abrir bands.in com broken."
+    assert told(window) == "Não foi possível abrir bands.in com broken."
 
     _menu, submenu = open_with_menu(window, demo_project / "04_pdos")  # inode/directory
     assert [a.text() for a in submenu.actions()] == ["Other (padrão)", "", "Outro programa…"]
@@ -433,7 +433,7 @@ def test_copy_puts_the_item_on_the_clipboard(main_window, demo_project):
     assert [url.toLocalFile() for url in data.urls()] == [str(path)]
     assert data.text() == str(path)
     assert bytes(data.data("x-special/gnome-copied-files")) == f"copy\n{path.as_uri()}".encode()
-    assert main_window.status.message.text() == "Copiado: bands.in"
+    assert told(main_window) == "Copiado: bands.in"
 
 
 def test_reveal_in_file_manager(main_window, demo_project, monkeypatch):
@@ -512,7 +512,7 @@ def test_rename_file(qtbot, main_window, demo_project, new_names):
     window.rename_path(old)
     assert new.is_file() and not old.exists()
     assert window.workspace.widget_for(str(old)) is None  # its tab is closed
-    assert window.status.message.text() == "Renomeado: bands.in → bands-si.in"
+    assert told(window) == "Renomeado: bands.in → bands-si.in"
     qtbot.waitUntil(lambda: selected_in_grid(window) == new, timeout=5000)
 
 

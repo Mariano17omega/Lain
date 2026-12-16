@@ -62,6 +62,8 @@ class SyncPlan:
     items: list[PlanItem] = field(default_factory=list)
     # Every item is transferred, whatever its action: the scratch copy of a remote plot (spec 66).
     overwrite: bool = False
+    # What the local side did not let compare (a file where the cluster has a folder): left out.
+    not_read: list[str] = field(default_factory=list)
 
     def _with(self, action: Action) -> list[PlanItem]:
         return [item for item in self.items if item.action is action]
@@ -115,6 +117,7 @@ def build_plan(
             plan.items.append(PlanItem(record.path, Action.NEW, record.size, record.mtime))
             continue
         except OSError:
+            plan.not_read.append(record.path)
             continue
         if local.st_mtime > record.mtime + tolerance:
             action = Action.LOCAL_NEWER

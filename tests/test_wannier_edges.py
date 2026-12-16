@@ -6,6 +6,7 @@ import pytest
 
 from qe_studio.core.calc_create.types.wannier90_folders import Filled, edges_of, fermi_of
 from qe_studio.core.calc_create.wannier.edges import (
+    FERMI_IN_BAND,
     NO_GAP_BANDS,
     NO_GAP_PDOS,
     blocks,
@@ -117,3 +118,22 @@ def test_a_folder_whose_fermi_level_differs_is_said(bands):
         )
     ]
     assert fermi_of(scf, Filled(bands, None, True)) == []  # -0.533 against -0.5331
+
+
+# -- review: a metal whose E_F sits inside a wide band ---------------------------------------------
+def test_a_fermi_level_in_a_wide_band_starts_from_the_fermi_level():
+    """The block (-10, 3) holds E_F = 0 but its top is 3 eV up: mu_min = 1.5 would leave E_F out of
+    the range BoltzWann scans."""
+    edges, note = edges_from_bands([(-10.0, 3.0), (4.5, 6.0)], 0.0)
+    assert (edges.low, edges.high, edges.low_name) == (0.0, 0.0, "E_F")
+    assert note == FERMI_IN_BAND
+    near, none = edges_from_bands([(-10.0, 1.4), (4.5, 6.0)], 0.0)
+    assert (near.low, near.high) == (1.4, 4.5) and none is None
+
+
+def test_an_empty_region_far_above_the_fermi_level_is_not_its_gap():
+    far = EmptyRegion(3.0, 3.01, 4.5, 4.51, 0.0)
+    edges, note = edges_from_pdos([far], 0.0)
+    assert (edges.low, edges.high) == (0.0, 0.0) and note == FERMI_IN_BAND
+    near = EmptyRegion(1.0, 1.01, 2.5, 2.51, 0.0)
+    assert edges_from_pdos([near], 0.0)[1] is None

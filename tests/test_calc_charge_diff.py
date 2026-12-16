@@ -261,6 +261,9 @@ def test_the_script_runs_the_inputs_in_order():
         "#" * 41 + " ",
         "# Job finished mail",
         'sendMail "Job done" "$?"',
+        "# Lain: only a job in which every step passed gets here; a failed or interrupted one keeps "
+        "./tmp/.",
+        "rm -rf ./tmp/*",
         "exit 0",
     ]
 

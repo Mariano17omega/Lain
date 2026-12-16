@@ -32,7 +32,7 @@ def test_a_valid_grid_has_no_errors(tmp_path):
         (GridSpec("a/b", 1, 1, [GridCell(0, 0, PlotRef(".", "bands"))]), "não pode conter"),
         (GridSpec("g", MAX_SIZE + 1, 1, [GridCell(0, 0, PlotRef(".", "bands"))]), "de 1 a 6"),
         (GridSpec("g", 0, 1, [GridCell(0, 0, PlotRef(".", "bands"))]), "de 1 a 6"),
-        (GridSpec("g", 1, 1, []), "Adicione ao menos uma célula."),
+        (GridSpec("g", 1, 1, []), "Coloque ao menos uma figura na grade."),
         (GridSpec("g", 1, 1, [GridCell(0, 0, None)]), "Célula 1: escolha um gráfico."),
         (
             GridSpec("g", 1, 2, [GridCell(0, 2, PlotRef(".", "bands"))]),
@@ -192,3 +192,15 @@ def test_an_unreadable_entry_is_skipped(path, root):
     path.write_text(json.dumps({"version": 1, "grids": {"bad": {"rows": 1}, "worse": 3}}))
     store = GridStore(path, root)
     assert store.get("bad") is None and store.get("worse") is None
+
+
+def test_the_letters_are_saved_and_a_grid_without_the_field_has_none(path, root, tmp_path):
+    """Spec 136 R3: grids saved before it open with the letters off; the format version stays."""
+    spec = full_spec(root, tmp_path / "x")
+    spec.letters = True
+    GridStore(path, root).save(spec)
+    assert GridStore(path, root).get("Al") == spec
+    data = json.loads(path.read_text())
+    del data["grids"]["Al"]["letters"]
+    path.write_text(json.dumps(data))
+    assert data["version"] == 1 and not GridStore(path, root).get("Al").letters

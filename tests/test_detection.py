@@ -335,9 +335,9 @@ def test_a_wannier90_folder_is_only_wannier90(tmp_path):
     folder = copy_fixture("qe71_ilite_wannier", tmp_path)
     shutil.copy(AL_SCF, folder / "scf.out")  # the real folder has one: the fallback SCF goes
     (result,) = detect(folder)
-    assert (result.kind, result.badge, result.badge_token) == ("wannier90", "W90", None)
+    assert (result.kind, result.badge, result.badge_token) == ("wannier90", "W90", "w90")
     # Plottable through its figures (spec 114), never one of them nor offered for mapping.
-    assert result.complete and result.plottable and len(result.module.figures) == 11
+    assert result.complete and result.plottable and len(result.module.figures) == 19
     assert not result.module.selectable
     assert names(result, "win") == ["ilite.win"]
     assert names(result, "wout") == ["ilite.wout"]

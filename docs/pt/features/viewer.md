@@ -17,7 +17,8 @@ desbalanceado, lógico/número malformado, namelist ou card com nome errado, op�
 também do **significado**, só com o texto: `ecutrho` que não passa de `ecutwfc` (o pw.x para) ou abaixo de
 4 × `ecutwfc`; pseudopotencial US/PAW (pelo nome) com `ecutrho` ≤ 4 × e abaixo de 300 Ry; `smearing` sem `degauss`;
 `nspin = 2` sem magnetização inicial; `relax`/`md` sem `&IONS` e `vc-relax`/`vc-md` sem `&CELL`; `nat` diferente das
-linhas de `ATOMIC_POSITIONS`; malha `automatic` com 1 ponto num eixo sem vácuo de menos de 15 Å. Erro (vermelho) é o
+linhas de `ATOMIC_POSITIONS`; malha `automatic` com 1 ponto num eixo sem vácuo de menos de 15 Å. Em qualquer input, um `???` por
+preencher (o que um [CIF convertido](convert-input.md#cif-para-input-do-pwx) deixa). Erro (vermelho) é o
 que faz o pw.x parar ou calcular outra coisa; aviso, o que roda mas tende a dar resultado ruim. Problemas são
 sublinhados, marcados na margem e contados num banner (**Ir ao primeiro**, `F8` / `Shift+F8`). Uma faixa de *chips* mostra `calculation`, cutoffs, malha `K_POINTS` etc. (clique vai à linha).
 

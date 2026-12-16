@@ -4,19 +4,70 @@
     background: ${panel};
     border: none;
 }
-QToolButton[variant="sectionHeader"] {
-    background: ${panel_alt};
-    border: 1px solid transparent;
+/* The header's row: the toggle and, at its right, what a panel puts there (spec 128). */
+QWidget[variant="sectionBar"] {
     border-top: 1px solid ${border};
+}
+QWidget[variant="sectionBar"]:hover {
+    background: ${hover};
+}
+QToolButton[variant="sectionHeader"] {
+    background: transparent;
+    border: 1px solid transparent;
     border-radius: 0;
     color: ${text_secondary};
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    padding: 5px 7px;
+    min-height: ${acc_h};
+    padding: 0 8px;
     text-align: left;
 }
 QToolButton[variant="sectionHeader"]:hover {
+    background: transparent;
     color: ${text};
+}
+/* How many fields of the section differ from the default, and its "Restaurar" (spec 132). */
+QLabel[variant="changedCount"] {
+    background: ${accent_soft};
+    border-radius: 7px;
+    color: ${accent_text};
+    font-family: "JetBrains Mono";
+    font-size: 10px;
+    font-weight: 600;
+    padding: 0 6px;
+}
+QPushButton[variant="sectionRestore"],
+QPushButton[variant="sectionRestore"]:pressed {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: ${text_muted};
+    font-size: 11px;
+    min-height: 0;
+    padding: 1px 4px;
+}
+QPushButton[variant="sectionRestore"]:hover {
+    background: transparent;
+    border-color: transparent;
+    color: ${accent_text};
+}
+/* The key inside "Gerar Plot" (spec 132). */
+#generatePlotButton QLabel {
+    background: transparent;
+    color: ${primary_fg};
+    font-weight: 600;
+}
+#generatePlotButton QLabel#kbd {
+    border: 1px solid ${primary_pressed};
+    border-radius: 4px;
+    font-family: "JetBrains Mono";
+    font-size: 10px;
+    font-weight: 400;
+    padding: 1px 5px;
+}
+#paramsFooter {
+    background: ${panel};
+    border-top: 1px solid ${border};
 }
 QWidget[variant="sectionBody"] {
     background: ${panel};
@@ -42,4 +93,39 @@ QToolButton[variant="swatch"] {
     min-height: 12px;
     max-height: 12px;
     padding: 0;
+}
+/* A list of values: a chip each and the field that adds one (spec 133). */
+QWidget[variant="valueChip"] {
+    background: ${accent_soft};
+    border: 1px solid ${accent_border};
+    border-radius: 11px;
+}
+QWidget[variant="valueChip"] QLabel {
+    background: transparent;
+    border: none;
+    color: ${accent_text};
+    font-family: "JetBrains Mono";
+    font-size: 11px;
+}
+QToolButton[variant="valueRemove"] {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0;
+}
+QToolButton[variant="valueRemove"]:hover {
+    background: ${hover};
+}
+QLineEdit[variant="valueAdd"] {
+    border-radius: 11px;
+    font-family: "JetBrains Mono";
+    font-size: 11px;
+    min-height: ${chip_h};
+    max-height: ${chip_h};
+    padding: 0 8px;
+}
+/* Not a number: marked while the field keeps the focus, after Enter. */
+QLineEdit[variant="valueAdd"][invalid="true"] {
+    border-color: ${error};
+    color: ${error};
 }

@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
+    QLabel,
     QSlider,
     QSpinBox,
     QTabWidget,
@@ -50,7 +51,7 @@ def test_sections_in_order_without_tabs_or_sliders(windows):
     panel = windows.open(SI_SCF).panel
     assert list(panel.sections) == ["atom", "measures", "display", "rotation", "species", "cell"]
     headers = [s.header.text() for s in panel.sections.values()]
-    assert headers == ["ÁTOMO", "MEDIDAS", "EXIBIÇÃO", "ROTAÇÃO", "ESPÉCIES", "CÉLULA"]
+    assert headers == ["Átomo", "Medidas", "Exibição", "Rotação", "Espécies", "Célula"]
     opened = {title: s.header.isChecked() for title, s in panel.sections.items()}
     assert opened == {
         "atom": True,
@@ -67,6 +68,29 @@ def test_sections_in_order_without_tabs_or_sliders(windows):
         isinstance(f, NoWheelSpinBox | NoWheelDoubleSpinBox | NoWheelComboBox) for f in fields
     )
     assert panel.minimumWidth() == 260
+
+
+def test_each_section_has_its_icon_and_two_have_a_how_to_line(windows):
+    """Spec 141 R1."""
+    window = windows.open(SI_SCF)
+    panel = window.panel
+    assert {k: s.icon_name for k, s in panel.sections.items()} == {
+        "atom": "info",
+        "measures": "polyline",
+        "display": "image",
+        "rotation": "restart_alt",
+        "species": "bubble_chart",
+        "cell": "dashboard",
+    }
+
+    def texts(section) -> list[str]:
+        return [lab.text() for lab in section.findChildren(QLabel) if not lab.isHidden()]
+
+    atom_line = "Clique num átomo para ver posição e vizinhos"
+    assert atom_line in texts(panel.sections["atom"])
+    assert "Distância e ângulo: Shift+clique" in texts(panel.sections["measures"])
+    window.canvas.select(AtomRef(0))  # the line stays once an atom is picked
+    assert atom_line in texts(panel.sections["atom"])
 
 
 def test_the_wheel_does_not_change_a_field(windows):

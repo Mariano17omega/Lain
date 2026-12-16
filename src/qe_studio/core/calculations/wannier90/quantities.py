@@ -4,8 +4,8 @@ in a Markdown file, to check later without opening the original files.
 ``<seed>_grandezas.md`` goes where the figure's exports go (``plots/``; ``plots_remote/`` in the scratch
 copy of a remote plot), never over a file (``_2``, ``_3``…), in the interface language, like "Salvar
 resumo" (spec 110): the folder, the date and the files read; the inputs; both averages side by side,
-the one in use marked; the 2D layer when it was read (spec 123, ``quantities_layer.py``); the formulas
-with their sources. Numbers with a decimal point.
+the one in use marked; the 2D layer when there is one (specs 123, 149, ``quantities_layer.py``); the
+formulas with their sources. With the thermo_pw of a layer there is no 3D κ_L: only its section. Numbers with a decimal point.
 """
 
 from __future__ import annotations
@@ -161,13 +161,25 @@ def _formulas() -> list[str]:
 
 def quantities_markdown(ds: WannierDataset, params: WannierParams, now: datetime) -> str:
     """The file's text. Raises ``ValueError`` without κ_L."""
-    if ds.slack is None or ds.bulk is None or ds.thermo is None:
-        raise ValueError(no_kappa())
-    used, __ = ds.slack.used(params.slack_average)
     found = figure_kappa(ds, params)
-    if found is not None and found.source == "layer":
-        used = ""  # the figure uses the layer's κ_L (spec 123): no average of the bulk is in use
-    files = (ds.bulk_file, ds.thermo_file, ds.layer_file, ds.layer_input)
+    if ds.slack is None and found is None:
+        raise ValueError(no_kappa())
+    bulk: list[str] = []  # the sections of the bulk's κ_L (none with the thermo_pw of a layer)
+    if ds.slack is not None:
+        used, __ = ds.slack.used(params.slack_average)
+        if found is not None and found.source == "layer":
+            used = ""  # the figure uses the layer's κ_L (spec 123): no average is in use
+        bulk = [
+            "## " + _("Entradas"),
+            "",
+            *_inputs(ds),
+            "",
+            "## " + _("As duas médias das velocidades do som"),
+            "",
+            *_averages(ds, used),
+            "",
+        ]
+    files = (ds.bulk_file, ds.thermo_file, ds.layer_input)
     read = [path for path in files if path is not None]
     lines = [
         "# " + _("Grandezas do κ_L de Slack: {seed}").format(seed=ds.seed),
@@ -176,14 +188,7 @@ def quantities_markdown(ds: WannierDataset, params: WannierParams, now: datetime
         "- " + _("Data: {date}").format(date=f"{now:%Y-%m-%d %H:%M}"),
         "- " + _("Arquivos lidos: {files}").format(files=", ".join(f"`{p}`" for p in read)),
         "",
-        "## " + _("Entradas"),
-        "",
-        *_inputs(ds),
-        "",
-        "## " + _("As duas médias das velocidades do som"),
-        "",
-        *_averages(ds, used),
-        "",
+        *bulk,
         *layer_section(ds, params),
         "## " + _("Fórmulas"),
         "",

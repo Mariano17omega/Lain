@@ -80,4 +80,7 @@ check_step() {  # check_step <status> <output>
 # Job finished mail
 sendMail "Job done" "$?"
 
+# Lain: only a job in which every step passed gets here; a failed or interrupted one keeps ./tmp/.
+rm -rf ./tmp/*
+
 exit 0

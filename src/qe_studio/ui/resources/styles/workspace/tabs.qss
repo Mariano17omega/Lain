@@ -23,6 +23,10 @@ QTabBar::tab {
     min-height: 18px;
     font-size: 12px;
 }
+/* The workspace's row is as tall as the panel headers beside it (spec 128). */
+#workspaceTabs > QTabBar::tab {
+    min-height: ${tab_h};
+}
 QTabBar::tab:hover {
     color: ${text};
     background: ${hover};
@@ -31,13 +35,6 @@ QTabBar::tab:selected {
     background: ${tab_active};
     color: ${accent_text};
     border-top: 2px solid ${accent};
-}
-#emptyWorkspace {
-    background: ${workspace};
-}
-#emptyWorkspace QLabel {
-    color: ${text_meta};
-    font-size: 13px;
 }
 QTabBar::close-button {
     image: url(${icon_close});

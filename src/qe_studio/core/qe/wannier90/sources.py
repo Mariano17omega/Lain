@@ -1,9 +1,9 @@
 """The other folders a Wannier90 plot reads (spec 113 R3.1): the bands run, the PDOS run, the bulk's
-thermo_pw run, the bulk's SCF input and, on a surface, the thermo_pw run of the 2D layer (spec 123).
+thermo_pw run (or, on a surface, the 2D layer's, spec 149) and the bulk's SCF input.
 
 "Criar cálculo" writes their paths into the ``fingerprint.md`` of the new folder under fixed keys
 (spec 112, ``core/calc_create/fingerprint.py:read_sources``): ``bands``, ``pdos``, ``thermo_pw`` and
-``bulk_scf`` (a file); ``thermo_layer`` is only chosen in the dialog of spec 114. A path inside the
+``bulk_scf`` (a file). ``thermo_pw`` is the bulk's run or the 2D layer's (spec 149). A path inside the
 project's ``local_root`` is written relative to it, so it is looked for walking up from the folder
 (the first ancestor ``A`` where ``A / path`` exists), which needs no knowledge of the root and
 survives moving the project. A path that no longer exists is left out with a warning.
@@ -22,15 +22,14 @@ from ....i18n import _
 
 __all__ = ["FILE_KEYS", "SOURCE_KEYS", "SOURCE_LABELS", "Sources", "sources_from_fingerprint"]
 
-SOURCE_KEYS = ("bands", "pdos", "thermo_pw", "bulk_scf", "thermo_layer")
+SOURCE_KEYS = ("bands", "pdos", "thermo_pw", "bulk_scf")
 FILE_KEYS = frozenset({"bulk_scf"})  # the others are folders
 # What the plot panel and the dialog of spec 114 call each one.
 SOURCE_LABELS = {
     "bands": _("Pasta de bandas"),
     "pdos": _("Pasta de PDOS"),
-    "thermo_pw": _("Pasta do thermo_pw (bulk)"),
+    "thermo_pw": _("Pasta do thermo_pw"),
     "bulk_scf": _("SCF do bulk"),
-    "thermo_layer": _("Pasta do thermo_pw (camada 2D)"),
 }
 
 
@@ -38,9 +37,8 @@ SOURCE_LABELS = {
 class Sources:
     bands: Path | None = None  # folder of the bands run (pw.x bands + bands.x)
     pdos: Path | None = None  # folder of the PDOS run (projwfc.x)
-    thermo_pw: Path | None = None  # folder of the bulk's thermo_pw run
+    thermo_pw: Path | None = None  # folder of the thermo_pw run: the bulk's or the layer's
     bulk_scf: Path | None = None  # the bulk's SCF input (a file)
-    thermo_layer: Path | None = None  # folder of the 2D layer's thermo_pw run (spec 123)
     warnings: tuple[str, ...] = ()
 
     @classmethod

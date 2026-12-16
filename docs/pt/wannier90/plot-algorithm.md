@@ -1,6 +1,6 @@
 # Do disco à figura: o algoritmo dos gráficos
 
-Uma pasta do Wannier90 não tem um gráfico só, e sim onze, que partem dos mesmos dados. Esta página segue o caminho de
+Uma pasta do Wannier90 não tem um gráfico só, e sim dezenove, que partem dos mesmos dados. Esta página segue o caminho de
 **Gerar gráfico** até a figura. As páginas seguintes detalham o que cada figura calcula; os botões do painel estão em
 [Gráficos ▸ Wannier90](../plots/wannier90.md).
 
@@ -22,14 +22,14 @@ sequenceDiagram
     end
     G->>T: carregar o dataset
     T->>C: lê os arquivos e calcula os derivados
-    C-->>G: um dataset, para as onze figuras
+    C-->>G: um dataset, para as dezenove figuras
     G->>T: carregar cada figura que pode abrir (o .plot dela)
     T-->>G: parâmetros e dados prontos
-    G-->>U: uma aba por figura, com avisos e tabela do CSV
+    G-->>U: uma aba com todas as figuras, com avisos e tabela do CSV
 ```
 
 A interface nunca lê nem interpreta arquivos: a leitura e as contas rodam em segundo plano, e o dataset é lido
-**uma vez** para as onze figuras (um arquivo ilegível vira uma mensagem, não onze). Ele fica em cache, ligado ao tempo de
+**uma vez** para as dezenove figuras (um arquivo ilegível vira uma mensagem, não dezenove). Ele fica em cache, ligado ao tempo de
 modificação e ao tamanho de cada arquivo lido, inclusive os das pastas de apoio: um refresh ou um pull de qualquer um
 deles o descarta.
 
@@ -37,7 +37,7 @@ deles o descarta.
 
 ```mermaid
 flowchart TD
-    A["pasta de apoio:<br/>bandas, PDOS, thermo_pw,<br/>thermo_pw da camada, SCF do bulk"] --> B{"escolhida no diálogo<br/>e guardada em .lain/?"}
+    A["pasta de apoio:<br/>bandas, PDOS,<br/>thermo_pw, SCF do bulk"] --> B{"escolhida no diálogo<br/>e guardada em .lain/?"}
     B -- sim --> U["usa a escolhida"]
     B -- não --> C{"está no fingerprint.md<br/>da pasta do Wannier90?"}
     C -- sim --> V["usa a do fingerprint.md"]
@@ -47,9 +47,9 @@ flowchart TD
 ```
 
 Uma escolha explícita é mais nova que o arquivo, por isso vence o `fingerprint.md` (que o Lain nunca altera). Cada pasta
-escolhida é conferida pelo **conteúdo**, e uma errada diz por quê. A pasta do thermo_pw da camada 2D só é perguntada sozinha
-quando o `.win` tem `boltz_2d_dir` = `x`, `y` ou `z`, e o SCF do bulk só numa superfície sem a pasta do thermo_pw (o input
-do `pw.x` dela já é o bulk).
+escolhida é conferida pelo **conteúdo**, e uma errada diz por quê. O SCF do bulk só é perguntado numa superfície sem um thermo_pw
+do bulk (o input do `pw.x` dele já é o bulk). Numa superfície o diálogo abre também uma vez para a caixa
+[**Usar aproximação 2D**](layer-2d.md#layer).
 
 ## O que é lido e o que é derivado {#dataset}
 
@@ -67,7 +67,6 @@ flowchart TD
         PD["PDOS do projwfc.x"]
         BK["SCF do bulk"]
         TP["saída do thermo_pw"]
-        LY["thermo_pw da camada"]
     end
     GR --> TS["tensores no bloco do plano<br/>com sinal e máscaras"]
     WIN --> JA["janelas, célula,<br/>boltz_2d_dir"]
@@ -76,14 +75,14 @@ flowchart TD
     JA --> SF
     BK --> SL["κ_L de Slack<br/>(duas médias)"]
     TP --> SL
-    LY --> L2["módulos 2D e κ_L da camada"]
+    TP --> L2["módulos 2D e κ_L da camada"]
     BA --> CP["comparação com o DFT:<br/>× e ■"]
     DB --> CP
     DB --> GP["gaps do DFT"]
     BA --> GP
     PD --> DS["DOS comparada"]
     BD --> DS
-    TS --> F["as onze figuras"]
+    TS --> F["as dezenove figuras"]
     SF --> F
     SL --> F
     L2 --> F
@@ -129,21 +128,26 @@ flowchart LR
 ```
 
 Uma temperatura fora da grade do BoltzWann usa a mais próxima, com um aviso. O CSV exportado leva só o que está
-desenhado. Cada figura tem o seu próprio `<tipo>.plot` em `plots/`, a sua exportação e o seu painel.
+desenhado.
+
+As irmãs **× T** fazem o mesmo caminho com os eixos trocados: a energia μ − E_F fica fixa (a mais próxima na grade de
+μ, com um aviso quando não está nela) e o eixo X é a grade de temperaturas do BoltzWann. Sem eixo de μ não há gaps
+sombreados: uma energia dentro de um gap DFT vira um aviso. O **ZT total × T** usa o κ_L de Slack de cada temperatura
+da grade e sombreia T < θ_a. Cada figura tem o seu próprio `<tipo>.plot` em `plots/`, a sua exportação e o seu painel.
 
 ## Quais figuras abrem {#availability}
 
 ```mermaid
 flowchart TD
-    A["dataset carregado"] --> B["Bandas, DOS, S, σ, σS, K, κ_e, PF e ZT_e<br/>abrem sempre"]
+    A["dataset carregado"] --> B["Bandas, DOS, S, σ, σS, K, κ_e, PF e ZT_e<br/>e as suas irmãs × T abrem sempre"]
     A --> C{"pasta do thermo_pw<br/>conhecida?"}
-    C -- sim --> D["κ_L (Slack) e ZT total abrem"]
-    C -- não --> E["desabilitadas, com o motivo na dica"]
+    C -- sim --> D["κ_L (Slack), ZT total<br/>e ZT total × T abrem"]
+    C -- não --> E["apagadas na lista, com o motivo"]
     B --> F["sem a pasta de bandas ou de PDOS:<br/>sai sem a comparação correspondente"]
 ```
 
-Com **Todos os gráficos** (o padrão) as onze abrem juntas; com `plot.ask_figures: true` no `config.yaml`, o Lain pergunta
-quais abrir. A escolha do painel (**Tipo de gráfico**) fica guardada por pasta.
+As dezenove são geradas juntas numa só aba; com `plot.ask_figures: true` no `config.yaml`, o Lain pergunta quais gerar,
+e as outras são geradas quando você vai até elas. A figura vista por último fica guardada por pasta.
 
 ## Convenções comuns
 
@@ -154,4 +158,4 @@ quais abrir. A escolha do painel (**Tipo de gráfico**) fica guardada por pasta.
 
 Código: `core/calculations/wannier90/` (`data.py` monta o dataset; `own_files.py` e `other_folders.py` leem as pastas;
 `figure_sources.py` resolve as pastas de apoio; `figure_base.py`, `transport_figures.py`, `window_figures.py`,
-`render_mu.py`, `render_bands.py` e `render_kappa.py` desenham), `ui/plot/figure_set.py` (a sequência acima).
+`render_mu.py`, `render_bands.py` e `render_kappa.py` desenham), `ui/plot/figure_set.py` (a sequência acima) e `ui/plot/figure_tabs.py` (a aba).

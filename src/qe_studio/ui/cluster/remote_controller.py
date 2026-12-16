@@ -1,5 +1,6 @@
 """The cluster mode (spec 65): the cluster's folders in the tree and its files in the grid, on a red
-background, until the sidebar's "Cluster" is clicked again.
+background, with "MODO CLUSTER · host" on the top bar (spec 129 R4), until the sidebar's "Cluster",
+"Sair do modo cluster" or Esc (``remote_escape.py``).
 
 What is shown is listed over ssh (``core/remote/listing.py``) in a pool of two threads of its own,
 one listing per folder at a time (a ``TaskGroup`` keyed by the folder): a click elsewhere in the grid
@@ -36,14 +37,15 @@ from ...core.sync.request import SYNC_OFF, SYNC_RUNNING
 from ...core.tasks import TaskGroup
 from ...i18n import _
 from ..shell.busy import BusyTracker
-from ..shell.footer_path import FooterPath
 from ..shell.layout_controller import LayoutController
 from ..widgets.cluster.remote_model import RemotePath
 from ..widgets.cluster.remote_panels import RemoteFilePanel, RemoteTreePanel
 from ..widgets.files.file_grid import FilePanel
-from ..widgets.shell.bars import REMOTE_TIP, ActivityButton, TopBar
+from ..widgets.shell.bars import REMOTE_TIP, ActivityButton
+from ..widgets.shell.top_bar import TopBar
 from ..widgets.shell.workspace_tabs import add_action
 from ..widgets.toast import Toast
+from .remote_escape import RemoteEscape
 from .remote_plot import RemotePlot
 from .sync_coordinator import SyncCoordinator
 
@@ -63,7 +65,8 @@ def _subfolders(entries: list[RemoteEntry]) -> list[str]:
 
 class RemoteController(QObject):
     listed = pyqtSignal(str, object)  # folder, list[RemoteEntry] | RemoteFailure (tests wait on it)
-    message = pyqtSignal(str, str, int)  # footer text, level, timeout (ms)
+    message = pyqtSignal(str, str, int)  # a notice (spec 130): text, level, timeout (ms)
+    mode_changed = pyqtSignal()  # the cluster mode went on or off
 
     def __init__(
         self,
@@ -73,7 +76,6 @@ class RemoteController(QObject):
         layout: LayoutController,
         files: FilePanel,
         top_bar: TopBar,
-        footer: FooterPath,
         sync: SyncCoordinator,
         busy: BusyTracker,
         toast: Toast,
@@ -85,7 +87,7 @@ class RemoteController(QObject):
         super().__init__(parent)
         self.tree_panel, self.file_panel, self.button = tree_panel, file_panel, button
         self.plotter = plotter
-        self.layout, self.files, self.top_bar, self.footer = layout, files, top_bar, footer
+        self.layout, self.files, self.top_bar = layout, files, top_bar
         self.sync, self.busy, self.toast, self.config = sync, busy, toast, config
         self._view_root = view_root
         self.active = False
@@ -125,7 +127,6 @@ class RemoteController(QObject):
             window.panel_layout,
             window.files,
             window.top_bar,
-            window.footer,
             window.sync,
             window.plot_workflow.busy,
             window.toast,
@@ -135,10 +136,12 @@ class RemoteController(QObject):
             parent=window,
         )
         window.activity.remote_toggled.connect(controller.set_active)
+        window.top_bar.remote_exit_requested.connect(controller.leave)  # spec 129 R4
+        window.installEventFilter(RemoteEscape(controller, window))
         window.project.project_changed.connect(controller.on_project_changed)
         # Before the window's own slot (connected later): the local tree is the one to reveal in.
         window.workspace.reveal_requested.connect(controller.leave)
-        controller.message.connect(window.status.set_message)
+        controller.message.connect(window.toast.tell)
         return controller
 
     def _share_view(self) -> None:
@@ -159,7 +162,7 @@ class RemoteController(QObject):
 
     # -- on and off ------------------------------------------------------------------------------
     def toggle(self) -> None:
-        """ "Ver arquivos do cluster" of the "Cluster" menu."""
+        """ "Modo cluster" of the "Cluster" menu."""
         self.set_active(not self.active)
 
     def set_active(self, on: bool) -> None:
@@ -170,6 +173,7 @@ class RemoteController(QObject):
             self._turn_off()
         if self.active != was:  # turning on can be refused (no password, a folder outside the root)
             log.info("cluster: mode %s", "on" if self.active else "off")
+            self.mode_changed.emit()
         self._update_button()
 
     def leave(self, *_args) -> None:
@@ -203,7 +207,7 @@ class RemoteController(QObject):
         self.layout.set_left_mode("tree")
         self.files.show_alternate(self.file_panel)
         self.layout.set_panel_visible("grid", True)
-        self.top_bar.set_remote(True)
+        self.top_bar.set_remote(True, self.config.cluster.host)
         self._reset_tree()
         self.open(start if browser.inside(start) else browser.top, walk_up=True)
 
@@ -216,7 +220,6 @@ class RemoteController(QObject):
             self.layout.set_tree_page(self._local_tree)
         self.files.show_alternate(None)
         self.top_bar.set_remote(False)
-        self.footer.set_remote(None)
 
     def _reset_tree(self) -> None:
         browser = self.browser
@@ -229,7 +232,7 @@ class RemoteController(QObject):
         """ "Recarregar config.yaml": the mode turns off and the cache goes (another cluster)."""
         if self.active:
             self.set_active(False)
-            # A toast: the footer gets "config.yaml recarregado." right after this.
+            # Its own notice: "config.yaml recarregado." follows it.
             self.toast.show_message(CONFIG_CHANGED)
         self._tasks.cancel_all()
         self.config, self.browser = config, None
@@ -259,7 +262,6 @@ class RemoteController(QObject):
             self._tasks.cancel(left)  # the click elsewhere replaces it
         self.file_panel.set_folder(remote_dir, browser.parent(remote_dir))
         self.tree_panel.reveal(remote_dir)
-        self.footer.set_remote(browser.label(remote_dir))
         cached = browser.get(remote_dir)
         if cached is None:
             self.file_panel.set_loading(True)

@@ -232,6 +232,9 @@ def _report(
 class ThermoPwType(CalcType):
     id: ClassVar[str] = "thermo_pw"
     label: ClassVar[str] = _("Constantes elásticas (thermo_pw)")
+    badge: ClassVar[str] = "TPW"
+    badge_style: ClassVar[str] = "other"
+    summary: ClassVar[str] = _("Propriedades da rede (κ_L)")
     folder_prefix: ClassVar[str] = "Thermo"
     script_stem: ClassVar[str] = "thermo_pw"
     script_template: ClassVar[str] = "qsub/thermo_pw.qsub.j2"

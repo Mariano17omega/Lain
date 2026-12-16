@@ -72,6 +72,7 @@ class ScfInfo:
     scf_fermi: float | None = None
     scf_lumo: float | None = None
     scf_fermi_kind: str | None = None
+    scf_electrons: float | None = None  # ``number of electrons`` of that output
 
     @property
     def name(self) -> str:
@@ -198,6 +199,7 @@ def read_scf(path: Path) -> ScfInfo:
         scf_fermi=output.fermi,
         scf_lumo=output.lumo,
         scf_fermi_kind=output.fermi_kind,
+        scf_electrons=output.n_electrons,
     )
 
 

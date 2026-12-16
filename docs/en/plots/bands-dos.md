@@ -2,7 +2,7 @@
 
 One figure with a **shared energy axis**: bands on the left, PDOS on the right. It is never detected; it is born from
 **two folders** selected in the grid (one `BANDS`, one `PDOS`), through **Bandas com DOS** in the context menu or
-**Plot**/**Gerar Plot** with both selected. It is saved in the bands folder's `plots/`.
+**Plotar**/**Gerar Plot** with both selected. It is saved in the bands folder's `plots/`.
 
 - Bands parameters (reference, window, lines, colors, spin channels) and PDOS parameters (grouping, atoms, series,
   total, fill) together, plus `dos_width_ratio` (width of the DOS panel, default 0.35 of the bands panel).

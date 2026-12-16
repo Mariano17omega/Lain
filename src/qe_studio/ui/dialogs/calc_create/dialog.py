@@ -1,5 +1,6 @@
 """The "Criar cálculo" window (spec 26 R2): step 1 (configuração) and step 2 (arquivos) in one
-non-modal dialog, like the sync window's pages.
+non-modal dialog, like the sync window's pages, with a stepper saying which one (spec 139). The
+files' tabs of step 2 are a segmented control on the line of "Padrão | Avançado".
 
 Nothing is written here: "Criar" asks the controller (``create_requested``), which writes in a
 worker and closes the window on success. Esc, the close button and "Cancelar" never create
@@ -46,6 +47,7 @@ from ...shell.busy import BusyTracker
 from ...theme.manager import ThemeManager
 from ...theme.scale import scaled
 from ...widgets.common import set_variant, show_only_page
+from ...widgets.stepper import Stepper
 from .labels import message_label, show_message
 from .mode_switch import ModeSwitch
 from .setup_page import CHOOSE_SCF, SetupPage
@@ -55,8 +57,9 @@ from .tabs_page import DEBOUNCE_MS, TabsPage
 log = logging.getLogger(__name__)
 
 TITLE = _("Criar cálculo")
-STEP_SETUP = _("1 · Configuração")
-STEP_FILES = _("2 · Arquivos")
+SUBTITLE = _("Gera a pasta com as entradas e o .qsub; nada é enviado ao cluster.")
+STEPS = (_("Configuração"), _("Arquivos"))
+SIZE = (1100, 760)  # at font scale 1, never more than the screen holds
 MODE_KEY = "calc_create/mode"
 NUMBERED_KEY = "calc_create/numbered"
 SITE_TAG_KEY = "calc_create/site_tag"
@@ -124,7 +127,7 @@ class CalcCreateDialog(QDialog):
         self.setObjectName("calcCreateDialog")
         self.setWindowTitle(TITLE)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.resize(scaled(960), scaled(640))
+        self._resize_to_screen()
         self.theme, self.jobs, self.busy = theme, jobs, busy
         self.debounce_ms = DEBOUNCE_MS  # of the step 2 built next (tests set 0)
         self.tabs: TabsPage | None = None
@@ -136,10 +139,13 @@ class CalcCreateDialog(QDialog):
         self._close_confirmed = False
         self.settings = settings
 
-        self.step = set_variant(QLabel(STEP_SETUP), "dialogTitle")
+        self.title = set_variant(QLabel(TITLE), "dialogTitle")
+        self.subtitle = set_variant(QLabel(SUBTITLE), "dialogText")
+        self.subtitle.setWordWrap(True)
+        self.stepper = Stepper(theme, STEPS)
         self.mode_switch = ModeSwitch(self._stored_mode())
         self.mode_switch.mode_changed.connect(self.set_mode)
-        self.setup = SetupPage(root, start, busy)
+        self.setup = SetupPage(theme, root, start, busy)
         self.setup.number_check.setChecked(self._stored_numbered())  # before ``_update`` can run
         self.setup.number_check.toggled.connect(self._remember_numbered)
         for key, box in (
@@ -152,7 +158,7 @@ class CalcCreateDialog(QDialog):
         self.setup.changed.connect(self._update)
         self.pages = QStackedWidget()
         self.pages.addWidget(self.setup)
-        self.cancel_button = QPushButton(_("Cancelar"))
+        self.cancel_button = set_variant(QPushButton(_("Cancelar")), "ghost")
         self.cancel_button.clicked.connect(self.reject)
         self.back_button = QPushButton(_("Voltar"))
         self.back_button.clicked.connect(self.back)
@@ -160,6 +166,8 @@ class CalcCreateDialog(QDialog):
         self.continue_button.clicked.connect(self.continue_)
         self.create_button = set_variant(QPushButton(_("Criar")), "primary")
         self.create_button.clicked.connect(self.request_create)
+        self._refresh_icons()
+        theme.theme_changed.connect(self._refresh_icons)
         self.create_reason = message_label("error")  # why "Criar" is disabled, on step 2
         self.view_button = QPushButton(_("Visualizar 3D"))
         self.view_button.clicked.connect(self.show_structure)
@@ -178,14 +186,31 @@ class CalcCreateDialog(QDialog):
             self.create_button,
         ):
             buttons.addWidget(button)
-        header = QHBoxLayout()
-        header.addWidget(self.step, 1)
-        header.addWidget(self.mode_switch)
+        # Step 2's line: the files' segments (put there when it is built) and the mode
+        self.files_bar = QWidget()
+        self.files_row = QHBoxLayout(self.files_bar)
+        self.files_row.setContentsMargins(0, 0, 0, 0)
+        self.files_row.addStretch(1)
+        self.files_row.addWidget(self.mode_switch, 0, Qt.AlignmentFlag.AlignTop)
         layout = QVBoxLayout(self)
-        layout.addLayout(header)
+        layout.addWidget(self.title)
+        layout.addWidget(self.subtitle)
+        layout.addWidget(self.stepper)
+        layout.addWidget(self.files_bar)
         layout.addWidget(self.pages, 1)
         layout.addLayout(buttons)
         self._show_page(self.setup)
+
+    def _resize_to_screen(self) -> None:
+        width, height = (scaled(side) for side in SIZE)
+        screen = self.screen()
+        if screen is not None:
+            free = screen.availableGeometry()
+            width, height = min(width, free.width() - 40), min(height, free.height() - 60)
+        self.resize(width, height)
+
+    def _refresh_icons(self, *_args) -> None:
+        self.create_button.setIcon(self.theme.icon("add", "primary_fg", None, 14))
 
     # -- mode ----------------------------------------------------------------------------------
     @property
@@ -271,6 +296,9 @@ class CalcCreateDialog(QDialog):
         if self.tabs is not None:
             self.tabs.shutdown()
             self.pages.removeWidget(self.tabs)
+            self.files_row.removeWidget(self.tabs.segments)
+            self.tabs.segments.hide()
+            self.tabs.segments.deleteLater()
             self.tabs.deleteLater()
             self.tabs, self._built = None, None
         try:
@@ -295,18 +323,22 @@ class CalcCreateDialog(QDialog):
         for form in self.tabs.forms:  # "Criar" waits for a file a field has begun to read
             form.reading_started.connect(self._update)
         self.pages.addWidget(self.tabs)
+        self.files_row.insertWidget(0, self.tabs.segments)
         self._built = (calc_type, scfs, suffix)
         self.setup.show_rebuild_note(False)
         return True
 
     def back(self) -> None:
+        if self.tabs is not None:
+            self.setup.set_prefix(self.tabs.calc_type, self.tabs.plan.folder_prefix)
         self._show_page(self.setup)
 
     def _show_page(self, page: QWidget) -> None:
         """Only the current page counts for the window's size (``show_only_page``)."""
         show_only_page(self.pages, page)
         on_setup = page is self.setup
-        self.step.setText(STEP_SETUP if on_setup else STEP_FILES)
+        self.stepper.set_current(0 if on_setup else 1)
+        self.files_bar.setVisible(not on_setup)
         self.mode_switch.setVisible(not on_setup)
         self.back_button.setVisible(not on_setup)
         self.continue_button.setVisible(on_setup)
@@ -389,7 +421,7 @@ class CalcCreateDialog(QDialog):
         """While the folder is written: nothing can be edited and the window does not close."""
         self._busy = busy
         self.pages.setEnabled(not busy)
-        self.mode_switch.setEnabled(not busy)
+        self.files_bar.setEnabled(not busy)
         for button in (self.cancel_button, self.back_button):
             button.setEnabled(not busy)
         self._update()

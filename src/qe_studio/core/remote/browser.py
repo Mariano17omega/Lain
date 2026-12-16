@@ -65,10 +65,6 @@ class RemoteBrowser:
     def child(remote_dir: str, name: str) -> str:
         return str(PurePosixPath(remote_dir) / name)
 
-    def label(self, remote_dir: str) -> str:
-        """``usuario@host:/caminho``: what the footer shows."""
-        return f"{self.account}:{remote_dir}"
-
     # -- the cache of the session -----------------------------------------------------------------
     def put(self, remote_dir: str, entries: Iterable[RemoteEntry], now: float) -> None:
         self._cache[remote_dir] = _Listing(tuple(entries), now)

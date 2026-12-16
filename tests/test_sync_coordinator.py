@@ -84,13 +84,8 @@ def report(status: SyncStatus, local: Path, **fields) -> SyncReport:
 @pytest.mark.parametrize(
     ("status", "box", "message", "notice"),
     [
-        (SyncStatus.DONE, None, ("0 arquivos baixados.", "info"), "success"),
-        (
-            SyncStatus.UP_TO_DATE,
-            None,
-            ("Pasta já sincronizada: nada a transferir.", "info"),
-            "info",
-        ),
+        (SyncStatus.DONE, None, None, "success"),  # the toast alone (spec 130)
+        (SyncStatus.UP_TO_DATE, None, None, "info"),
         (SyncStatus.LOCAL_NEWER, "warning", None, None),
         (SyncStatus.CANCELLED, None, ("Sincronização cancelada.", "warning"), None),
         (SyncStatus.FAILED, "critical", None, None),
@@ -99,7 +94,7 @@ def report(status: SyncStatus, local: Path, **fields) -> SyncReport:
 def test_the_report_is_shown_after_the_folder_is_refreshed(
     qtbot, tmp_path, boxes, status, box, message, notice
 ):
-    """A pull that went well ends with a toast and the footer, never a message box (spec 17 R3)."""
+    """A pull that went well ends with one toast, never a message box (spec 17 R3, spec 130)."""
     coordinator = make(qtbot, tmp_path, auth="key")
     events, notices = [], []
     coordinator.synced.connect(lambda folder: events.append(("synced", folder, len(boxes))))
@@ -114,7 +109,11 @@ def test_the_report_is_shown_after_the_folder_is_refreshed(
     assert [n[1] for n in notices] == ([notice] if notice else [])
     if notices:
         text, _level, details = notices[0]
-        assert text == message[0] and details.startswith(text) and "hpc.example" in details
+        assert (
+            text == blocker.args[0].headline
+            and details.startswith(text)
+            and "hpc.example" in details
+        )
 
 
 def test_an_authentication_failure_forgets_the_password(qtbot, tmp_path, boxes):
@@ -124,6 +123,26 @@ def test_an_authentication_failure_forgets_the_password(qtbot, tmp_path, boxes):
         report(SyncStatus.FAILED, tmp_path, error="Autenticação recusada", auth_failed=True)
     )
     assert coordinator._session_password is None
+
+
+@pytest.mark.parametrize(
+    ("change", "kept"),
+    [
+        ({}, "pw"),
+        ({"connect_timeout": 20}, "pw"),
+        ({"host": "other.example"}, None),
+        ({"port": 2222}, None),
+        ({"user": "other"}, None),
+    ],
+)
+def test_the_password_stays_only_with_its_own_account(qtbot, tmp_path, boxes, change, kept):
+    coordinator = make(qtbot, tmp_path, auth="password", password_env="LAIN_NO_PW")
+    coordinator.start_monitor = lambda: None  # no probe
+    coordinator._session_password = "pw"
+    cluster = {"host": "hpc.example", "user": "me", "auth": "password", **change}
+    paths = {"local_root": str(tmp_path), "remote_root": "/scratch/me"}
+    coordinator.set_config(parse_config({"paths": paths, "cluster": cluster}))
+    assert coordinator.session_password(ask=False) == kept
 
 
 def test_a_new_config_replaces_the_monitor(qtbot, tmp_path, boxes):

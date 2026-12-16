@@ -225,3 +225,81 @@ def test_geracao_md_names_the_random_projections(bands):
     assert "- **Projeções iniciais**: Aleatórias (random)" in report and "scdm" not in report
     scdm = text_of(plan(**SCDM_EXAMPLE, bands_dir=bands, scdm_mu=-9.0, scdm_sigma=4.0), REPORT_KEY)
     assert "- **Regra de Vitale**: sem a pasta de PDOS" in scdm
+
+
+# -- review: what the plan says about the structure, the energies and the SCF --------------------
+def test_a_boltz_2d_dir_other_than_the_slabs_is_said():
+    slab = ilite()  # vacuum along z
+    advice = {d: TYPE.plan(slab, {**EXAMPLE, "boltz_2d_dir": d}, JOBS).advice for d in "xyz"}
+    assert "boltz_2d_dir" not in advice["z"]
+    assert "vácuo ao longo de z, mas boltz_2d_dir = x" in advice["x"]["boltz_2d_dir"]
+    assert "vácuo ao longo de z, mas boltz_2d_dir = y" in advice["y"]["boltz_2d_dir"]
+    as_bulk = TYPE.plan(slab, {**EXAMPLE, "boltz_2d_dir": "no"}, JOBS)
+    assert "vácuo ao longo de z, mas boltz_2d_dir = no" in as_bulk.advice["boltz_2d_dir"]
+    assert as_bulk.ok
+
+
+def test_a_bulk_with_no_direction_says_nothing_of_it():
+    bulk = read_scf(FIXTURES / "qe71_ilite_thermo" / "scf-base.in")
+    result = TYPE.plan(bulk, {"num_wann": 10, "kpath": PATH, "boltz_2d_dir": "no"}, JOBS)
+    assert "boltz_2d_dir" not in result.advice
+
+
+def test_a_hidden_bulk_scf_is_not_in_the_fingerprint():
+    """The bulk SCF field shows only with a direction x, y or z: with ``no`` the plan ignores it, and
+    so does ``fingerprint.md``."""
+    bulk = read_scf(FIXTURES / "qe71_ilite_thermo" / "scf-base.in")
+    scf = ilite()
+    fields = TYPE.fields(scf, JOBS)
+    shown = sources(TYPE, scf, fields, {"bulk_scf": bulk, "boltz_2d_dir": "z"})
+    hidden = sources(TYPE, scf, fields, {"bulk_scf": bulk, "boltz_2d_dir": "no"})
+    assert [s.key for s in shown] == ["", "bulk_scf"]
+    assert [s.key for s in hidden] == [""]
+
+
+def test_the_energy_comment_stays_on_the_line_of_the_computed_value():
+    """Only the ``_min`` ends computed: their rule is on their own lines, none on the typed ``_max``."""
+    typed = {key: EXAMPLE[key] for key in ("dis_win_max", "dis_froz_max")}
+    win = text_of(plan(**typed), "win").splitlines()
+    by_key = {line.split("=")[0].strip(): line for line in win if "=" in line}
+    assert "!" not in by_key["dis_win_max"] and "!" not in by_key["dis_froz_max"]
+    assert "! froz_min - 5.000 eV" in by_key["dis_win_min"]
+    assert "! mu_min - 10 kT(900 K)" in by_key["dis_froz_min"]
+    both = text_of(plan(), "win").splitlines()  # every energy computed: the user's layout
+    by_key = {line.split("=")[0].strip(): line for line in both if "=" in line}
+    assert "! froz_min - 5.000 eV" not in by_key["dis_win_min"]
+    assert "!" in by_key["dis_win_max"] and " / " in by_key["dis_win_max"]
+
+
+def test_the_ask_for_windows_note_needs_a_missing_energy():
+    scf = dataclasses.replace(ilite(), scf_fermi=None, scf_fermi_kind=None)
+    values = {**TYPED, **{key: EXAMPLE[key] for key in ENERGY_KEYS}, "num_wann": 147, "kpath": PATH}
+    assert NO_FERMI not in TYPE.plan(scf, values, JOBS).notes
+    assert NO_FERMI in TYPE.plan(scf, {**values, "dis_win_min": None}, JOBS).notes
+
+
+def test_an_odd_electron_count_with_nspin_one_is_said():
+    odd = ilite()  # 439 electrons
+    assert any("439 elétrons" in note for note in plan(odd).notes)
+    even = dataclasses.replace(odd, scf_electrons=440.0)
+    assert not any("elétrons com nspin = 1" in note for note in plan(even).notes)
+    unknown = dataclasses.replace(odd, scf_electrons=None)
+    assert not any("elétrons com nspin = 1" in note for note in plan(unknown).notes)
+
+
+def test_scdm_alone_writes_geracao_md(bands):
+    typed = {**EXAMPLE, "projections": SCDM, "scdm_mu": -9.0, "scdm_sigma": 4.183}
+    result = TYPE.plan(ilite(), typed, JOBS)
+    assert REPORT_KEY in [f.key for f in result.files]
+    assert "auto_projections" in text_of(result, REPORT_KEY) or "SCDM" in text_of(
+        result, REPORT_KEY
+    )
+    assert REPORT_KEY not in [f.key for f in plan(**EXAMPLE).files]
+
+
+def test_a_bands_folder_with_a_top_band_under_the_outer_window_is_said(bands):
+    """The ilite bands folder has 41 bands, the last one from 4.0015 eV up: with nbnd = 41 an outer
+    window up to 4.2 eV is cut by it, one up to 3.9 eV is not."""
+    cut = plan(bands_dir=bands, nbnd=41, dis_win_max=4.2)
+    assert "a banda 41 (a mais alta do NSCF)" in cut.advice["dis_win_max"]
+    assert "dis_win_max" not in plan(bands_dir=bands, nbnd=41, dis_win_max=3.9).advice

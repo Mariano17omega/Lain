@@ -7,7 +7,7 @@ its quantity along the vector n instead of the diagonals (spec 124 R2–R3, ``di
 
 κ_L and the ZT total take the average of the sound velocities of their section "κ_L (Slack)" (spec
 122, ``kappa_slack.py``), which also has "Salvar grandezas" (``WannierFigure.run_action``) and, on a
-surface, the 2D correction with the layer's thickness (spec 123, ``kappa_layer.py``).
+surface, the 2D approximation with the layer's thickness (specs 123, 149, ``kappa_layer.py``).
 """
 
 from __future__ import annotations
@@ -17,12 +17,15 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from ....i18n import _
 from ...analysis.transport_direction import along
 from ..base import AxesLimits
+from ..figure_text import MethodBlock
 from ..params import ParamField, RenderInfo, SectionDef
 from .data import WannierDataset
 from .direction import chosen_direction, direction_fields, start_direction
 from .figure_base import WannierFigure
-from .kappa_layer import layer_automatic
+from .kappa_layer import layer_automatic, layer_locked
 from .kappa_slack import below_theta_notes, figure_kappa_on_grid, no_kappa, slack_notes
+from .methods import transport_method
+from .methods_kappa import kappa_l_method
 from .params import (
     COMPONENT_COLORS,
     SECTION_SLACK,
@@ -73,6 +76,7 @@ class TransportFigure(WannierFigure):
     view_fields: ClassVar[tuple[str, ...]] = ("mu_min", "mu_max")
     quantity: ClassVar[Quantity]
     per_volume: ClassVar[bool] = False  # σ, σS, K, κ_e, PF, ZT: the "Correção de superfície"
+    against_t: ClassVar[bool] = False  # the X axis is T, at a fixed μ (``t_figures``)
     default_panels: ClassVar[str] = "both"
     default_log: ClassVar[bool] = False
     log_floor: ClassVar[float | None] = None
@@ -100,7 +104,11 @@ class TransportFigure(WannierFigure):
         axes = dataset.transport.axes
         __, off = components(axes, self.quantity)
         return [
-            *transport_fields(off_diagonal=bool(off), direction=direction_fields(axes)),
+            *transport_fields(
+                off_diagonal=bool(off),
+                direction=direction_fields(axes),
+                temperature_grid=dataset.transport.temperature,
+            ),
             *([SURFACE_FIELD] if self.per_volume else []),
             *color_fields([("gap_color", _("Cor dos gaps"))]),
             *common_fields(),
@@ -135,8 +143,13 @@ class TransportFigure(WannierFigure):
     def automatic_values(
         self, dataset: WannierDataset, params: WannierParams, style: PlotStyle
     ) -> dict[str, Any]:
-        """The title and, when left to the grid, the ends of the μ window."""
+        """The title and, when left to the grid, the ends of the X window."""
         found = super().automatic_values(dataset, params, style)
+        return found | self.window_values(dataset, params)
+
+    def window_values(self, dataset: WannierDataset, params: WannierParams) -> dict[str, Any]:
+        """The ends of the μ window left to the grid (the figures against T: of T, spec 127)."""
+        found: dict[str, Any] = {}
         mu, __, __ = mu_axis(dataset)
         if params.mu_min is None:
             found["mu_min"] = round(float(mu[0]), 3)
@@ -167,6 +180,9 @@ class TransportFigure(WannierFigure):
     def extra_notes(self, dataset: WannierDataset, params: WannierParams) -> list[str]:
         """The figure's own notes, after the common ones."""
         return []
+
+    def method(self, dataset: WannierDataset, params: WannierParams) -> tuple[MethodBlock, ...]:
+        return transport_method(self.quantity, self.per_volume, self.against_t, dataset, params)
 
     def table(self, dataset: WannierDataset, params: WannierParams) -> PlotTable | None:
         diagonal, off = components(dataset.transport.axes, self.quantity)
@@ -201,6 +217,7 @@ class TransportFigure(WannierFigure):
 class SeebeckFigure(TransportFigure):
     kind: ClassVar[str] = "w90_seebeck"
     display_name: ClassVar[str] = _("Seebeck (S)")
+    short_name: ClassVar[str] = "S"
     description: ClassVar[str] = _("Coeficiente Seebeck do BoltzWann (não depende de τ)")
     quantity: ClassVar[Quantity] = Quantity(
         "seebeck", "S", "μV/K", "S", scale=1e6, symmetric=False, tau=False
@@ -212,6 +229,7 @@ class SeebeckFigure(TransportFigure):
 class SigmaFigure(TransportFigure):
     kind: ClassVar[str] = "w90_sigma"
     display_name: ClassVar[str] = _("Condutividade elétrica (σ)")
+    short_name: ClassVar[str] = "σ"
     description: ClassVar[str] = _("Condutividade elétrica do BoltzWann (∝ τ)")
     quantity: ClassVar[Quantity] = Quantity("sigma", r"\sigma", "S/m", "sigma")
     per_volume: ClassVar[bool] = True
@@ -221,6 +239,7 @@ class SigmaFigure(TransportFigure):
 class SigmaSFigure(TransportFigure):
     kind: ClassVar[str] = "w90_sigma_s"
     display_name: ClassVar[str] = _("σS")
+    short_name: ClassVar[str] = "σS"
     description: ClassVar[str] = _("σS do BoltzWann, com o sinal coerente com S (∝ τ)")
     quantity: ClassVar[Quantity] = Quantity("sigma_s", r"(\sigma S)", "A/(m·K)", "sigmaS")
     per_volume: ClassVar[bool] = True
@@ -230,6 +249,7 @@ class SigmaSFigure(TransportFigure):
 class KFigure(TransportFigure):
     kind: ClassVar[str] = "w90_k"
     display_name: ClassVar[str] = _("Coeficiente K")
+    short_name: ClassVar[str] = "K"
     description: ClassVar[str] = _("O coeficiente K do BoltzWann, que não é κ_e (∝ τ)")
     quantity: ClassVar[Quantity] = Quantity("k", "K", "W/(m·K)", "K")
     per_volume: ClassVar[bool] = True
@@ -239,6 +259,7 @@ class KFigure(TransportFigure):
 class KappaEFigure(TransportFigure):
     kind: ClassVar[str] = "w90_kappa_e"
     display_name: ClassVar[str] = _("Condutividade térmica eletrônica (κ_e)")
+    short_name: ClassVar[str] = "κ_e"
     description: ClassVar[str] = _("κ_e = K − T·Sᵀσ S (∝ τ)")
     quantity: ClassVar[Quantity] = Quantity("kappa_e", r"\kappa", "W/(m·K)", "kappa_e", sub="e,")
     per_volume: ClassVar[bool] = True
@@ -248,6 +269,7 @@ class KappaEFigure(TransportFigure):
 class PfFigure(TransportFigure):
     kind: ClassVar[str] = "w90_pf"
     display_name: ClassVar[str] = _("Fator de potência (PF)")
+    short_name: ClassVar[str] = "PF"
     description: ClassVar[str] = _("Fator de potência Sᵀσ S (∝ τ)")
     quantity: ClassVar[Quantity] = Quantity("pf", "PF", "W/(m·K²)", "PF", tensor=False)
     per_volume: ClassVar[bool] = True
@@ -258,6 +280,7 @@ class PfFigure(TransportFigure):
 class ZteFigure(TransportFigure):
     kind: ClassVar[str] = "w90_zte"
     display_name: ClassVar[str] = _("ZT eletrônico (ZT_e)")
+    short_name: ClassVar[str] = "ZT_e"
     description: ClassVar[str] = _("T·Sᵀσ S/κ_e, sem κ_L: não depende de τ nem do vácuo")
     quantity: ClassVar[Quantity] = Quantity(
         "zte", "ZT", "", "ZT_e", tensor=False, tau=False, sub="e,"
@@ -272,6 +295,7 @@ class ZteFigure(TransportFigure):
 class ZtFigure(TransportFigure):
     kind: ClassVar[str] = "w90_zt"
     display_name: ClassVar[str] = _("ZT total")
+    short_name: ClassVar[str] = "ZT"
     description: ClassVar[str] = _("T·Sᵀσ S/(κ_e + κ_L), com o κ_L de Slack do bulk")
     quantity: ClassVar[Quantity] = Quantity("zt", "ZT", "", "ZT", tensor=False)
     per_volume: ClassVar[bool] = True
@@ -282,8 +306,10 @@ class ZtFigure(TransportFigure):
     own_sections: ClassVar[tuple[tuple[SectionDef, str | None], ...]] = SLACK_SECTIONS
 
     def param_schema(self, dataset: WannierDataset) -> list[ParamField]:
-        unavailable = "" if dataset.slack is not None else no_kappa()
-        slack = slack_fields(unavailable, mark=False, layer=dataset.is_surface)
+        unavailable = "" if dataset.has_kappa else no_kappa()
+        slack = slack_fields(
+            unavailable, mark=False, layer=dataset.is_surface, locked=layer_locked(dataset)
+        )
         return [*super().param_schema(dataset), *slack]
 
     def automatic_values(
@@ -302,6 +328,7 @@ class ZtFigure(TransportFigure):
 class KappaLFigure(WannierFigure):
     kind: ClassVar[str] = "w90_kappa_l"
     display_name: ClassVar[str] = _("κ_L (Slack)")
+    short_name: ClassVar[str] = "κ_L"
     description: ClassVar[str] = _("Condutividade térmica de rede do bulk pelo modelo de Slack")
     needs: ClassVar[tuple[str, ...]] = ("thermo_pw",)
     notes_from: ClassVar[tuple[str, ...]] = ("bulk", "thermo")
@@ -309,9 +336,11 @@ class KappaLFigure(WannierFigure):
     sections: ClassVar[tuple[tuple[SectionDef, str | None], ...]] = SLACK_SECTIONS
 
     def param_schema(self, dataset: WannierDataset) -> list[ParamField]:
-        unavailable = "" if dataset.slack is not None else no_kappa()
+        unavailable = "" if dataset.has_kappa else no_kappa()
         return [
-            *slack_fields(unavailable, mark=True, layer=dataset.is_surface),
+            *slack_fields(
+                unavailable, mark=True, layer=dataset.is_surface, locked=layer_locked(dataset)
+            ),
             *color_fields(
                 [("kappa_l_color", _("Cor de κ_L")), ("theta_a_color", _("Cor da faixa T < θ_a"))]
             ),
@@ -333,6 +362,9 @@ class KappaLFigure(WannierFigure):
     ) -> RenderInfo:
         draw_kappa_l(figure, dataset, params, style, self.title(dataset, params))
         return self.info(figure, dataset, params, slack_notes(dataset, params))
+
+    def method(self, dataset: WannierDataset, params: WannierParams) -> tuple[MethodBlock, ...]:
+        return kappa_l_method(dataset, params)
 
     def table(self, dataset: WannierDataset, params: WannierParams) -> PlotTable | None:
         return kappa_l_table(dataset, params)

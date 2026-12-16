@@ -30,6 +30,7 @@ from ...core.remote.submit import (
     SubmitBlocked,
     SubmitPlan,
     Submitted,
+    SubmitUnsure,
     plan_submit,
     submit,
     submit_steps,
@@ -61,7 +62,6 @@ NO_QUEUE = _(
 
 class JobActionsController(QObject):
     done = pyqtSignal(object)  # the end of an action: its answer, or None (declined); tests wait
-    message = pyqtSignal(str, str, int)  # footer text, level, timeout (ms)
 
     def __init__(
         self,
@@ -98,7 +98,6 @@ class JobActionsController(QObject):
             parent=window,
         )
         window.remote.menu_hooks.append(controller.add_to_menu)
-        controller.message.connect(window.status.set_message)
         return controller
 
     @property
@@ -127,7 +126,7 @@ class JobActionsController(QObject):
         return password is not None, password
 
     def run(self, label: str, fn: Callable, *args: Any, on_done: Callable[[Any], None]) -> None:
-        """``fn(*args)`` in the pool of the cluster actions, with ``label`` in the footer;
+        """``fn(*args)`` in the pool of the cluster actions, with ``label`` in the busy toast;
         ``on_done(answer)`` on the GUI thread, an exception as an ``RemoteFailure``. Never after
         ``cancel()``, which also refuses new actions. One action at a time: callers check
         ``busy_now`` first."""
@@ -228,27 +227,33 @@ class JobActionsController(QObject):
         self._plan = result
         self.run(SUBMITTING, submit, config, result, password, on_done=self._on_submitted)
 
-    def _on_submitted(self, result: Submitted | str | SubmitBlocked | RemoteFailure) -> None:
+    def _on_submitted(
+        self, result: Submitted | str | SubmitBlocked | SubmitUnsure | RemoteFailure
+    ) -> None:
         plan, self._pending, self._plan = self._plan, None, None
         self._tell(result)
-        if plan is not None and isinstance(result, Submitted | str):  # qsub ended with code 0
+        # qsub took the job, or may have
+        if plan is not None and isinstance(result, Submitted | str | SubmitUnsure):
             self.jobs.refresh()  # the new job shows in the queue
             self.list_again(plan.remote_dir)  # its .o file comes when the job starts
         self.done.emit(result)
 
-    def _tell(self, result: Submitted | str | SubmitBlocked | RemoteFailure) -> None:
-        """The toast (and the footer, for a job), and what the answer tells the LED."""
+    def _tell(self, result: Submitted | str | SubmitBlocked | SubmitUnsure | RemoteFailure) -> None:
+        """The toast, and what the answer tells the LED."""
         if isinstance(result, RemoteFailure):
             text = _("A submissão falhou: {message}").format(message=result.message)
             self.toast.show_message(text, "error")
             self.report(result)
+            return
+        if isinstance(result, SubmitUnsure):
+            self.toast.show_message(result.message, "warning")
+            self.report(result.failure)
             return
         self.report(None)
         if isinstance(result, Submitted):
             text = _("Job {job_id} ({name}) submetido.").format(
                 job_id=result.job_id, name=result.name
             )
-            self.message.emit(text, "info", 10000)
             more = []
             if result.log_error:
                 more.append(

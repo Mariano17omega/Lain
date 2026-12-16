@@ -37,7 +37,15 @@ if TYPE_CHECKING:
     from ...plotting.style import PlotStyle
     from .data import WannierDataset
 
-__all__ = ["DosCurves", "PathAxis", "dos_curves", "draw_bands", "draw_dos", "path_axis"]
+__all__ = [
+    "DosCurves",
+    "PathAxis",
+    "dft_reference",
+    "dos_curves",
+    "draw_bands",
+    "draw_dos",
+    "path_axis",
+]
 
 
 @dataclass(frozen=True)
@@ -153,6 +161,14 @@ def _marks(ds: WannierDataset, params: WannierParams) -> list[tuple[list, dict[s
     return found
 
 
+def dft_reference(ds: WannierDataset) -> float:
+    """The E_F (eV) subtracted from the bands.x energies: its own, else the Wannier90 run's. Zero
+    without the Wannier90 run's E_F, where every set stays absolute (and the axis says so)."""
+    if ds.fermi is None:
+        return 0.0
+    return ds.dft.fermi if ds.dft is not None and ds.dft.fermi is not None else ds.fermi
+
+
 def draw_bands(
     figure: FigureBase, ds: WannierDataset, params: WannierParams, style: PlotStyle
 ) -> tuple[Axes, list[str]]:
@@ -176,7 +192,7 @@ def draw_bands(
             label = "Wannier90" if n == 0 else None
             ax.plot(path.w90, energies, zorder=2, label=label, **w90_style)  # type: ignore[arg-type]
     if params.show_dft and ds.dft is not None and path.dft is not None:
-        dft_ref = ds.dft.fermi if ds.dft.fermi is not None else ref
+        dft_ref = dft_reference(ds)
         color = params.dft_color or style.text
         for n, energies in enumerate(ds.dft.energies - dft_ref):
             label = _("DFT (bands.x)") if n == 0 else None
@@ -227,19 +243,23 @@ def dos_curves(ds: WannierDataset, params: WannierParams) -> DosCurves:
         return DosCurves(None, None, None)
     ref = ds.fermi or 0.0
     energy = dos.energy - ref
+    adaptive = dos.smearing is None
     width = dos.smearing or 0.0
-    raw = (energy, dos.dos, _("BoltzWann (gauss {width} eV)").format(width=f"{width:g}"))
+    name = _("BoltzWann (adaptativa)") if adaptive else _("BoltzWann (gauss {width} eV)")
+    raw = (energy, dos.dos, name.format(width=f"{width:g}"))
     projwfc = ds.projwfc
     if not params.show_projwfc or projwfc is None:
         return DosCurves(raw, None, None)
+    qe_ref = 0.0 if ds.fermi is None else projwfc.fermi if projwfc.fermi is not None else ref
+    total = (projwfc.energy - qe_ref, projwfc.dos, _("projwfc (DOS total)"))
+    if adaptive:  # no fixed width to bring to the projwfc one
+        return DosCurves(raw, None, total)
     s_qe, __, s_extra = gaussian_sigmas(projwfc.degauss or DEFAULT_DEGAUSS, width)
     broadened = (
         energy,
         broaden(dos.dos, dos.step, s_extra),
         _("BoltzWann alargada (σ = {sigma} eV)").format(sigma=f"{s_qe:.3f}"),
     )
-    qe_ref = projwfc.fermi if projwfc.fermi is not None else ref
-    total = (projwfc.energy - qe_ref, projwfc.dos, _("projwfc (DOS total)"))
     return DosCurves(raw, broadened, total)
 
 

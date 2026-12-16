@@ -1,4 +1,4 @@
-/* Temporary notice in the window's bottom right corner (spec 17 R3). */
+/* Temporary notice in the window's bottom right corner (spec 17 R3, spec 130). */
 #toast {
     background: ${popover};
     border: 1px solid ${border_strong};
@@ -18,5 +18,16 @@
     background: transparent;
 }
 #toast QPushButton#toastAction {
-    padding: 2px 10px;
+    padding: 0 10px;
+    min-height: ${btn_sm_h};
+}
+/* What runs now, above the notices (spec 130 R3). */
+#busyToast {
+    background: ${popover};
+    border: 1px solid ${border_strong};
+    border-radius: 6px;
+}
+#busyToast QLabel#busyToastText {
+    color: ${text};
+    background: transparent;
 }

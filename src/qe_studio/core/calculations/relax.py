@@ -33,7 +33,7 @@ from ..plotting.draw import (
 from ..plotting.style import PlotStyle
 from ..qe.input_edit import InputEditor, read_input_text
 from ..qe.lattice import Flags, position_flags
-from ..qe.pairing import same_name_input
+from ..qe.pairing import same_name_input, without_unrun_copies
 from ..qe.pw_input import read_input
 from ..qe.relax import DAMPED_DYNAMICS, RelaxData, read_relax
 from ..sniff import FileKind, FileSniff
@@ -47,7 +47,10 @@ from .base import (
     SniffFn,
     output_of,
 )
+from .explanations import RELAX
+from .figure_text import MethodBlock
 from .listing import FolderListing
+from .methods import relax_method
 from .params import (
     COMMON_FIELDS,
     CommonParams,
@@ -142,7 +145,9 @@ class RelaxModule(CalculationModule[RelaxDataset, RelaxParams]):
         (SectionDef("relaxation", N_("Relaxamento")), "x_axis"),
     )
     display_name: ClassVar[str] = _("Otimização estrutural")
+    short_name: ClassVar[str] = "Relax"
     description: ClassVar[str] = _("Saída de relax/vc-relax do pw.x (BFGS ou dinâmica amortecida)")
+    explanation: ClassVar[str] = RELAX
     plottable: ClassVar[bool] = True
     # thermo_pw reads a ``relax`` input of its own, which never gets a pw.x output.
     excluded_by: ClassVar[frozenset[FileKind]] = frozenset({FileKind.THERMO_IN})
@@ -196,7 +201,7 @@ class RelaxModule(CalculationModule[RelaxDataset, RelaxParams]):
         if result.methods.get("relax_in") is Method.MANUAL:
             return  # the user's own choice
         in_role = self.role("relax_in")
-        inputs = [p for p in listing.files if in_role.accepts(sniffs[p])]
+        inputs = [p for p in without_unrun_copies(listing.files) if in_role.accepts(sniffs[p])]
         same = same_name_input(output)
         if same is not None and in_role.accepts(sniffs.get(same) or sniff(same)):
             chosen = same
@@ -312,8 +317,14 @@ class RelaxModule(CalculationModule[RelaxDataset, RelaxParams]):
             return cell_readout(data, step, panel)
         return ""
 
+    def method(self, dataset: RelaxDataset, params: RelaxParams) -> tuple[MethodBlock, ...]:
+        return relax_method(dataset, params, self.panels_shown(params, dataset.data))
+
     def export_stem(self, params: RelaxParams) -> str:
         return EXPORT_STEMS.get(params.panels, self.kind)
+
+    def export_stems(self) -> tuple[str, ...]:
+        return (self.kind, *EXPORT_STEMS.values())
 
     def render(
         self, figure: FigureBase, dataset: RelaxDataset, params: RelaxParams, style: PlotStyle

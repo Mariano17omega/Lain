@@ -19,7 +19,7 @@ from collections.abc import Iterator
 
 from ...i18n import _, ngettext
 from .input_edit import InputEditor, unquote
-from .input_lexer import Entry, LintIssue, Severity
+from .input_lexer import Entry, Kind, LexState, LintIssue, Severity, scan_line
 from .input_lint import Card, InputDoc, lint
 from .lattice import MIN_SURFACE_GAP, StructureError, crystal_from_editor, interplanar, vacuum_gaps
 from .pw_input import fortran_float, fortran_int
@@ -40,6 +40,9 @@ US_PAW_NAME = re.compile(r"(?<!gi)paw|rrkjus|uspp|(?:^|[-_.])(?:us|van)(?:[-_.]|
 US_PAW_FLOOR = 300.0
 SHORT_AXIS = 15.0  # Å: one k point along a longer periodic axis can be a deliberate choice
 _EPS = 1e-8  # pw.x's ``eps8`` in ``set_cutoff``
+_PLACEHOLDER = re.compile(
+    r"\?{3}"
+)  # what an input converted from a CIF leaves to fill (spec 145 R4)
 
 
 def _number(entry: Entry | None) -> float | None:
@@ -239,13 +242,25 @@ def semantic_issues(doc: InputDoc, text: str) -> list[LintIssue]:
     ]
 
 
+def _placeholders(text: str) -> Iterator[LintIssue]:
+    """Every ``???`` outside a comment, in any input: a value still to be written."""
+    state = LexState()
+    for number, raw in enumerate(text.split("\n"), 1):
+        line = raw.removesuffix("\r")
+        scan = scan_line(line, state, number)
+        state = scan.state
+        end = next((t.start for t in scan.tokens if t.kind is Kind.COMMENT), len(line))
+        for found in _PLACEHOLDER.finditer(line, 0, end):
+            yield LintIssue(number, found.start(), found.end(), "error", _("Valor a preencher"))
+
+
 def _order(issue: LintIssue) -> tuple[int, int, int]:
     return issue.line, issue.col_start, issue.col_end  # as ``input_lint._lint`` sorts
 
 
 def _check_input(text: str) -> InputDoc:
     doc = lint(text)
-    extra = semantic_issues(doc, text)
+    extra = [*semantic_issues(doc, text), *_placeholders(text)]
     if extra:
         doc.issues = sorted([*doc.issues, *extra], key=_order)
     return doc

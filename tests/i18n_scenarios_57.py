@@ -1,4 +1,4 @@
-"""Probe scenarios of spec 57: the ten calculation types of "Criar cálculo" (``tests/i18n_probe.py``
+"""Probe scenarios of spec 57: the calculation types of "Criar cálculo" (``tests/i18n_probe.py``
 adds ``SCENARIOS`` to its own).
 
 - ``calc_create_<type>``: step 1 in the ``avancado`` mode and step 2 of the type, every tab built.
@@ -28,7 +28,17 @@ MOLECULE = KAO / "scf-H3CHg.in"
 MOLECULE_FIELD = "molecule"  # surface_fields.MOLECULE: the field of the second SCF
 # The ids of ``calc_create.types.REGISTRY``, in its order (a test keeps them equal).
 TYPE_IDS = (
-    *("scf", "relax", "thermo_pw", "bandas", "pdos", "wannier90", "charge", "charge_diff"),
+    *(
+        "scf",
+        "convergence",
+        "relax",
+        "thermo_pw",
+        "bandas",
+        "pdos",
+        "wannier90",
+        "charge",
+        "charge_diff",
+    ),
     *("slab", "supercell", "adsorption", "ads_energy"),
 )
 
@@ -38,6 +48,12 @@ TYPE_IDS = (
 # the molecule (read, for the second state, only where ``with_molecule`` says).
 TYPED: dict[str, dict[str, object]] = {
     "scf": {"job_name": "job de teste", "name:scf": "scf al.in", "np": "0"},
+    # One line of each kind the list of meshes refuses (spec 147).
+    "convergence": {
+        "vary": "Malha de k-points",
+        "kmeshes": "4 4\n0 2 2\n2 2 2 0 2 0\n3 3 3\n3 3 3",
+        "name:scf": "scf al.in",
+    },
     # The vc-relax first (spec 95): its &CELL fields are checked only then.
     "relax": {"calculation": "vc-relax", "nstep": "abc", "press": "x", "np": "64", "nk": "7"},
     # The box first: nstep is read only with it. A tolerance spglib never sees (spec 109).
@@ -108,7 +124,9 @@ def pick_molecule(tabs, path: Path) -> None:
 
 def type_values(tabs, values: dict[str, object]) -> None:
     """``values`` typed into their widgets, then the plan made again (what an edit does)."""
-    from PyQt6.QtWidgets import QCheckBox, QComboBox, QLineEdit
+    from PyQt6.QtWidgets import QCheckBox, QComboBox, QLineEdit, QPlainTextEdit
+
+    from qe_studio.ui.dialogs.calc_create.radio_choice import RadioChoice
 
     for field_id, value in values.items():
         widget = tabs.widget_of(field_id)
@@ -119,6 +137,10 @@ def type_values(tabs, values: dict[str, object]) -> None:
             widget.setCurrentIndex(index)
         elif isinstance(widget, QCheckBox):
             widget.setChecked(bool(value))
+        elif isinstance(widget, RadioChoice):
+            widget.buttons[str(value)].click()
+        elif isinstance(widget, QPlainTextEdit):
+            widget.setPlainText(str(value))
         elif isinstance(widget, QLineEdit):
             widget.setText(str(value))
         else:
@@ -132,7 +154,9 @@ def marked_tip(widget) -> str:
     from qe_studio.ui.dialogs.calc_create.scf_field import ScfFileField
     from qe_studio.ui.widgets.plot.atom_table import AtomTable
 
-    if isinstance(widget, KPathEditor | AtomTable):
+    if isinstance(widget, KPathEditor):
+        return widget.text_box.toolTip()
+    if isinstance(widget, AtomTable):
         return widget.table.toolTip()
     if isinstance(widget, ScfFileField):
         return widget.edit.toolTip()
@@ -145,9 +169,9 @@ def type_scenario(type_id: str) -> Callable[..., list[str]]:
         from PyQt6.QtWidgets import QLabel
 
         dialog, tabs = files_step(window, type_id, project)
-        combo = dialog.setup.type_combo
+        cards = dialog.setup.type_cards.cards.values()
         facts = [
-            f"types: {' | '.join(combo.itemText(row) for row in range(combo.count()))}",
+            f"types: {' | '.join(card.name.text() for card in cards)}",
             f"scf: {dialog.setup.scf_label.text()}",
             *(f"tab: {label}" for label in tabs.tab_labels()),
         ]

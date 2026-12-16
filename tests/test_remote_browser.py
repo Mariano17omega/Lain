@@ -30,7 +30,6 @@ def test_the_root_and_its_cluster_side():
     assert b.remote_of(ROOT / "ilita" / "Bandas") == "/scratch/u/sims/ilita/Bandas"
     assert b.mirror_of("/scratch/u/sims/ilita/Bandas") == ROOT / "ilita" / "Bandas"
     assert b.mirror_of(b.top) == ROOT
-    assert b.label("/scratch/u/sims/x") == "u@hpc:/scratch/u/sims/x"
     with pytest.raises(ValueError):
         b.remote_of(Path("/elsewhere"))
 

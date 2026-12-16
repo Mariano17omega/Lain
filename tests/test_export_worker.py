@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QMessageBox
 
 from qe_studio.core.plotting import export as export_module
 from qe_studio.core.plotting.mpl_lock import MPL_LOCK
+from toast_helpers import busy_shown, busy_text, told
 
 
 @pytest.fixture
@@ -51,15 +52,15 @@ def test_exporting_does_not_block_the_event_loop(
     timer.start()
     with qtbot.waitSignal(window.export_finished, timeout=10_000) as blocker:
         assert window.export_plot()
-        assert window.status.busy.text() == "Exportando…" and not window.status.spinner.isHidden()
+        assert busy_text(window) == "Exportando…" and busy_shown(window)
     timer.stop()
     assert len(ticks) >= 10  # the loop ran during the half-second render
     names = ["03_bands-bands.png", "03_bands-bands.svg", "03_bands-bands.pdf", "03_bands-bands.csv"]
     assert [p.name for p in blocker.args[0]] == names
     assert all(p.stat().st_size > 0 for p in blocker.args[0])
     assert not list((folder / "plots").glob(".*.tmp"))
-    assert window.status.spinner.isHidden()
-    assert window.status.message.text() == "Salvo em plots/: " + ", ".join(names)
+    assert not busy_shown(window)
+    assert told(window) == "Salvo em plots/: " + ", ".join(names)
 
 
 def test_a_screen_render_during_an_export_waits_and_then_happens(
@@ -140,3 +141,36 @@ def test_a_second_export_of_the_same_plot_is_refused_while_one_runs(
     assert told[1].startswith("Salvo em plots/")  # the one export that ran
     assert len(blocker.args[0]) == 4
     assert not window.plot_workflow.exporting
+
+
+def test_a_batch_where_every_export_failed_says_no_figure_was_exported(
+    qtbot, main_window, monkeypatch
+):
+    from qe_studio.ui.plot.plot_export import _Batch
+
+    exporter = main_window.plot_workflow.exporter
+    boxes, messages = [], []
+    monkeypatch.setattr(
+        QMessageBox, "warning", staticmethod(lambda _p, title, text: boxes.append((title, text)))
+    )
+    exporter.message.connect(lambda text, level, _ms: messages.append((text, level)))
+    batch = _Batch("03_bands/plots", missing=2, note="a warning", keys={"a", "b"})
+    batch.errors = ["Permission denied", "Permission denied"]
+    exporter._end_of(batch, "a")
+    assert not boxes and not messages  # one export is still being written
+    exporter._end_of(batch, "b")
+    assert boxes == [("Falha ao exportar", "Permission denied")]
+    assert messages == [("a warning", "warning")]  # no "Exportadas 0 figuras"
+
+
+def test_a_batch_with_one_failure_still_says_what_was_written(qtbot, main_window, monkeypatch):
+    from qe_studio.ui.plot.plot_export import _Batch
+
+    exporter = main_window.plot_workflow.exporter
+    messages = []
+    monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *_a: None))
+    exporter.message.connect(lambda text, level, _ms: messages.append((text, level)))
+    batch = _Batch("03_bands/plots", missing=0, note="", keys={"a"}, written=1)
+    batch.errors = ["Permission denied"]
+    exporter._end_of(batch, "a")
+    assert messages == [("Exportada 1 figura em 03_bands/plots/.", "info")]

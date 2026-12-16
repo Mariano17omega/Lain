@@ -57,6 +57,9 @@ badge_other_border: "rgba(245, 158, 11, 0.40)"
 badge_error_bg: "rgba(244, 63, 94, 0.20)"
 badge_error_fg: "#fda4af"
 badge_error_border: "rgba(244, 63, 94, 0.45)"
+badge_w90_bg: "rgba(20, 184, 166, 0.18)"
+badge_w90_fg: "#5eead4"
+badge_w90_border: "rgba(20, 184, 166, 0.45)"
 icon_input: "#6d9bff"
 icon_output: "#bbc9cf"
 icon_data: "#c084fc"
@@ -92,3 +95,8 @@ job_running_bg: "rgba(105, 246, 185, 0.30)"  # cluster jobs popup (spec 68): the
 job_running_fg: "#69f6b9"
 job_queued_bg: "rgba(245, 158, 11, 0.32)"   # the "Queued" bar
 job_queued_fg: "#fcd34d"
+stale: "#f59e0b"          # a figure older than the files it reads (spec 135)
+thumb_paper: "#ffffff"    # under a thumbnail: a figure is light in both themes
+figure_tag_bg: "#1e293b"  # the letter badge on a cell of "Grids" (spec 136), over the paper
+figure_tag_fg: "#ffffff"
+overlay: "rgba(3, 6, 10, 0.62)"  # behind a modal the app draws: decorative

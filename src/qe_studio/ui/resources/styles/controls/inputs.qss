@@ -40,29 +40,63 @@ QCheckBox {
     spacing: 6px;
     color: ${text_secondary};
 }
-QCheckBox::indicator {
+QCheckBox::indicator, QTreeView::indicator {
     width: 13px;
     height: 13px;
     border: 1px solid ${border_strong};
     border-radius: 3px;
     background: ${input};
 }
-QCheckBox::indicator:checked {
+QCheckBox::indicator:checked, QTreeView::indicator:checked {
     background: ${accent};
     border-color: ${accent};
 }
-QCheckBox::indicator:hover {
+/* Some of what is under it is checked, not all. */
+QCheckBox::indicator:indeterminate, QTreeView::indicator:indeterminate {
+    border-color: ${accent};
+    image: url(${icon_check_partial});
+}
+QCheckBox::indicator:hover, QTreeView::indicator:hover {
     border-color: ${accent};
 }
 QCheckBox:disabled {
     color: ${text_dim};
 }
-QCheckBox::indicator:disabled {
+QCheckBox::indicator:disabled, QTreeView::indicator:disabled {
     border-color: ${border};
     background: ${input};
 }
 QCheckBox::indicator:checked:disabled {
     background: ${border_strong};
+    border-color: ${border_strong};
+}
+QRadioButton {
+    spacing: 6px;
+    color: ${text_secondary};
+}
+QRadioButton::indicator {
+    width: 11px;
+    height: 11px;
+    border: 1px solid ${border_strong};
+    border-radius: 6px;
+    background: ${input};
+}
+QRadioButton::indicator:checked {
+    border: 4px solid ${accent};
+    width: 5px;
+    height: 5px;
+    background: ${input};
+}
+QRadioButton::indicator:hover {
+    border-color: ${accent};
+}
+QRadioButton:disabled {
+    color: ${text_dim};
+}
+QRadioButton::indicator:disabled {
+    border-color: ${border};
+}
+QRadioButton::indicator:checked:disabled {
     border-color: ${border_strong};
 }
 QProgressBar {

@@ -15,6 +15,10 @@ A job of the user with the script's name (``#$ -N``), running or waiting anywher
 the plan carries it and the user is asked first (spec 71 R3); one that shows up after that question
 blocks. A forgotten ``<prefix>.EXIT`` (spec 70) is only reported: pw.x would stop at its first check.
 
+An answer that never came (the time limit, or a connection lost after the line was sent) says nothing
+about the job: ``qsub`` may have taken it. The queue is asked once more, and the one new job of the
+script's name is the one just sent; without it the answer is ``SubmitUnsure``, never a plain failure.
+
 Everything here blocks: it runs in a worker.
 """
 
@@ -27,6 +31,8 @@ from dataclasses import dataclass, replace
 
 from ...i18n import _
 from ..config import AppConfig
+from ..sync.command import CommandResult
+from ..sync.rsync_errors import SSH_FAILED
 from .actions import checked_dir, checked_name, run_action
 from .cluster_jobs import Job, JobsSnapshot, fetch_jobs, running_in, same_job_name
 from .failure import RemoteFailure, classify_failure, explained
@@ -41,6 +47,8 @@ SETTING = "cluster.submit_command"
 _SUBMITTED = re.compile(
     r'^Your job(?:-array)? (\d+)(?:\.\S+)? \("(.*)"\) has been submitted', re.MULTILINE
 )
+# ssh's own words when it never connected: the line was not sent.
+_NEVER_SENT = ("ssh: connect to host", "Could not resolve hostname")
 
 
 @dataclass(frozen=True)
@@ -54,6 +62,14 @@ class Submitted:
 @dataclass(frozen=True)
 class SubmitBlocked:
     message: str
+
+
+@dataclass(frozen=True)
+class SubmitUnsure:
+    """The line was sent and its answer never came: the job may be in the queue."""
+
+    message: str
+    failure: RemoteFailure | None = None  # why the queue could not be asked; None: it answered
 
 
 @dataclass(frozen=True)
@@ -187,12 +203,52 @@ def _logged(config: AppConfig, plan: SubmitPlan, submitted: Submitted) -> Submit
     return replace(submitted, history_error=error) if error else submitted
 
 
+def _may_have_run(result: CommandResult, failure: RemoteFailure) -> bool:
+    """Whether the cluster may have run a line whose answer is ``failure``: the time limit, or ssh
+    itself failing after it connected. An error of ``qsub`` has a code of its own."""
+    if result.timed_out:
+        return True
+    lost = failure.connection and result.code == SSH_FAILED
+    return lost and not any(words in result.stderr for words in _NEVER_SENT)
+
+
+def _without_answer(
+    config: AppConfig,
+    plan: SubmitPlan,
+    before: JobsSnapshot,
+    failure: RemoteFailure,
+    password: str | None,
+) -> Submitted | SubmitUnsure:
+    """Look in the queue for the job of a line that got no answer: the one job of the user with the
+    script's name that was not there ``before``."""
+    jobs = fetch_jobs(config, password)
+    if isinstance(jobs, JobsSnapshot):
+        user = config.cluster.user
+        known = {job.job_id for job in (*before.mine(user), *before.queued(user))}
+        new = [
+            job
+            for job in (*jobs.mine(user), *jobs.queued(user))
+            if job.job_id not in known and same_job_name(job.name, plan.job_name)
+        ]
+        if len(new) == 1:
+            log.info(
+                "cluster: no answer from the submission, job %s is in the queue", new[0].job_id
+            )
+            return _logged(config, plan, Submitted(new[0].job_id, plan.job_name))
+    log.warning("cluster: no answer from the submission in %s: it may have run", plan.remote_dir)
+    message = _(
+        "O cluster não confirmou a submissão ({cause}): o job pode ter sido submetido. Confira a "
+        "fila antes de submeter de novo."
+    ).format(cause=failure.message.rstrip("."))
+    return SubmitUnsure(message, jobs if isinstance(jobs, RemoteFailure) else None)
+
+
 def submit(
     config: AppConfig, plan: SubmitPlan, password: str | None = None
-) -> Submitted | str | SubmitBlocked | RemoteFailure:
+) -> Submitted | str | SubmitBlocked | SubmitUnsure | RemoteFailure:
     """Check the folder again, then run ``plan.line``: the job (written in the log of submitted
-    jobs), the first line of an answer that was not recognized (``qsub`` ended with code 0), or why
-    nothing was submitted."""
+    jobs), the first line of an answer that was not recognized (``qsub`` ended with code 0), why
+    nothing was submitted, or ``SubmitUnsure`` when the cluster did not say."""
     checked = folder_check(config, plan.remote_dir, password)
     if isinstance(checked, SubmitBlocked | RemoteFailure):
         return checked
@@ -207,9 +263,13 @@ def submit(
     result = run_action(config, plan.line, password)
     if isinstance(result, RemoteFailure):
         return result
-    if result.code != 0:
-        return classify_failure(result, config.cluster.submit_command, SETTING, ("cd", "chmod"))
     submitted = parse_submitted(result.stdout)
-    if submitted is not None:
+    if submitted is not None:  # whatever the code: a connection may drop after qsub answered
         return _logged(config, plan, submitted)
+    if result.code != 0:
+        command = config.cluster.submit_command
+        failure = classify_failure(result, command, SETTING, ("cd", "chmod"))
+        if _may_have_run(result, failure):
+            return _without_answer(config, plan, checked.snapshot, failure, password)
+        return failure
     return next((ln.strip() for ln in result.stdout.splitlines() if ln.strip()), "")

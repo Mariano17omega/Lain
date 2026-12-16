@@ -78,6 +78,7 @@ def changed(before: str, after: str) -> tuple[list[str], list[str]]:
 def test_registry():
     assert [t.id for t in REGISTRY] == [
         "scf",
+        "convergence",
         "relax",
         "thermo_pw",
         "bandas",
@@ -92,6 +93,7 @@ def test_registry():
     ]
     assert [t.label for t in REGISTRY] == [
         "SCF",
+        "Teste de convergência",
         "Relaxamento",
         "Constantes elásticas (thermo_pw)",
         "Bandas",
@@ -106,6 +108,7 @@ def test_registry():
     ]
     assert [t.folder_prefix for t in REGISTRY] == [
         "SCF",
+        "Conv_ecutwfc",
         "Relax",
         "Thermo",
         "Bands",
@@ -120,6 +123,7 @@ def test_registry():
     ]
     assert [t.script_name for t in REGISTRY] == [
         "scf.qsub",
+        "convergence.qsub",
         "relax.qsub",
         "thermo_pw.qsub",
         "bands.qsub",

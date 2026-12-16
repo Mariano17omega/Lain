@@ -80,7 +80,7 @@ e do lado da condução depois disso.
 | Bulk e superfície | a falta do bulk, o fator de superfície | [correção de superfície](layer-2d.md#surface-correction) |
 | Bandas | número de bandas, gaps do DFT, pontos de alta simetria, ×, ■ | [comparação](fig-bands.md#comparison) |
 | DOS | ∫DOS esperada (2·`num_wann`), alargamentos, ∫DOS em cada gap | [DOS](fig-dos.md) |
-| Transporte | a grade, os pontos mascarados, o sinal de σS, as componentes fora do plano, o ZT_e máximo | [S, σ, σS e K](fig-transport.md#masks) |
+| Transporte | a grade, os pontos sem portadores, o sinal de σS, as componentes fora do plano, o ZT_e máximo | [S, σ, σS e K](fig-transport.md#masks) |
 | thermo_pw e κ_L | se terminou (`JOB DONE`), os átomos, as densidades, as duas médias, T < θ_a, o ZT máximo | [κ_L](fig-kappa-l.md) |
 | Faltando | as pastas que não foram dadas e o que deixa de existir | dê a pasta em **Pastas do Wannier90…** |
 

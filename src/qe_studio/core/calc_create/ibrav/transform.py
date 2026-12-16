@@ -41,12 +41,16 @@ from .symmetry import IbravConversionError, Structure
 
 __all__ = [
     "DENSITY_KEPT",
+    "TURN_TOLERANCE",
+    "TWO_PI",
     "MeshChange",
+    "allowed_deviation",
     "convert_kpoints",
     "integer_matrix",
     "map_atoms",
     "mesh_change",
     "polar",
+    "reciprocal",
     "rotation",
     "split_comment",
     "transfer_flags",
@@ -55,6 +59,7 @@ __all__ = [
 
 TWO_PI = 2.0 * math.pi
 DENSITY_KEPT = 0.95  # the share of the k density a converted mesh must keep (R3.1)
+TURN_TOLERANCE = 1e-6  # above this the lattice was turned (entries of the rotation matrix)
 _MAX_RAISES = 1000  # points the 95 % rule may add: a guard, never reached by a real cell
 _NEIGHBOURS = np.array(list(product((-1, 0, 1), repeat=3)))
 _COMMENT = re.compile(r"[!#]")
@@ -167,7 +172,7 @@ def transfer_flags(
     if not any(flag is not None for flag in flags):
         return (None,) * count
     partial = any(flag is not None and len(set(flag)) > 1 for flag in flags)
-    if partial and np.abs(turn - np.eye(3)).max() > 1e-6:
+    if partial and np.abs(turn - np.eye(3)).max() > TURN_TOLERANCE:
         raise IbravConversionError(
             _(
                 "há if_pos parciais (ex.: 0 0 1) e a rede foi girada: as restrições cartesianas "
@@ -183,6 +188,11 @@ def transfer_flags(
     return tuple(out)
 
 
+def allowed_deviation(symprec: float) -> float:
+    """The largest distance (Å) an atom may be from where it was."""
+    return max(2 * symprec, 1e-4)
+
+
 def verify(
     text: str,
     structure: Structure,
@@ -195,7 +205,7 @@ def verify(
     """Read the written input back and check it is the original structure (R2.6): the lattice rebuilt
     from its ``ibrav`` and ``celldm`` by ``cell_vectors``, every original atom on a new one (a rotation
     and a translation apart), ``lattice_points`` atoms on each new site and the same volume per atom.
-    Returns the largest distance (Å); raises when it passes ``max(2·symprec, 1e-4)``."""
+    Returns the largest distance (Å); raises when it passes ``allowed_deviation``."""
     editor = InputEditor.from_text(text)
     try:
         crystal = crystal_from_editor(editor)
@@ -222,7 +232,11 @@ def verify(
     counts = np.bincount(mapping, minlength=rows)
     per_atom = abs(np.linalg.det(structure.cell)) / len(structure.labels)
     volume = per_atom - abs(np.linalg.det(cell)) / max(rows, 1)
-    if np.any(counts != lattice_points) or deviation > max(2 * symprec, 1e-4) or abs(volume) > 1e-3:
+    if (
+        np.any(counts != lattice_points)
+        or deviation > allowed_deviation(symprec)
+        or abs(volume) > 1e-3
+    ):
         raise IbravConversionError(
             _(
                 "A verificação falhou: desvio máximo {deviation} Å, átomos por sítio {counts}, "
@@ -237,7 +251,7 @@ def verify(
 
 
 # -- k-points -----------------------------------------------------------------------------------
-def _reciprocal(cell: np.ndarray) -> np.ndarray:
+def reciprocal(cell: np.ndarray) -> np.ndarray:
     return TWO_PI * np.linalg.inv(cell).T  # rows b1 b2 b3 in Å⁻¹
 
 
@@ -277,7 +291,7 @@ def _proportional(
 ) -> tuple[list[int], set[int]]:
     """The script's ``malha_k``: the same density, spread so the spacing is even on the three axes;
     an axis whose reciprocal vector lies along an old axis with 1 point keeps 1 (and is locked)."""
-    old, new = _reciprocal(cell), _reciprocal(qe)
+    old, new = reciprocal(cell), reciprocal(qe)
     lengths = np.linalg.norm(new, axis=1)
     target = np.prod(n_old) * abs(np.linalg.det(cell)) / abs(np.linalg.det(qe))
     step = (np.prod(lengths) / target) ** (1 / 3)
@@ -303,8 +317,8 @@ def mesh_change(
 ) -> MeshChange:
     """The new automatic mesh: ``forced`` as it is (R3.5), else the proportional one raised, one
     point at a time on the free axis with the largest spacing, until 95 % of the density is kept."""
-    lengths = np.linalg.norm(_reciprocal(qe), axis=1)
-    old_lengths = np.linalg.norm(_reciprocal(cell), axis=1)
+    lengths = np.linalg.norm(reciprocal(qe), axis=1)
+    old_lengths = np.linalg.norm(reciprocal(cell), axis=1)
     density_before = _density(before.n, cell) if before is not None else None
     spacing_before = (
         tuple(float(v) for v in old_lengths / np.array(before.n)) if before is not None else None
@@ -350,7 +364,7 @@ def convert_kpoints(
     of 2π/alat. Called with the cells swapped and ``turn.T`` it is its own inverse."""
     k = np.asarray(points, float).reshape(-1, 3)
     crystal = option.startswith("crystal")
-    cartesian = k @ _reciprocal(cell) if crystal else k * TWO_PI / alat
+    cartesian = k @ reciprocal(cell) if crystal else k * TWO_PI / alat
     cartesian = cartesian @ turn.T
     return cartesian @ qe.T / TWO_PI if crystal else cartesian * new_alat / TWO_PI
 

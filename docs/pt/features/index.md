@@ -11,6 +11,8 @@ Uma página por recurso da interface:
 | [Paleta de comandos](palette.md) | `Ctrl+K` |
 | [Projetos](projects.md) | primeiro nível de `local_root`, `.lain/` |
 | [Visualização 3D](view3d.md) | estrutura, medidas, `view3d.plot` |
+| [Converter um input](convert-input.md) | unidades da célula e das posições, `ibrav = 0`, CIF para input |
+| [Exportar um projeto](project-export.md) | os gráficos e as notas num documento LaTeX e PDF |
 | [Energia de adsorção](adsorption-energy.md) | janela de cálculo com equação editável |
 | [Sincronização](sync.md) | pull/push com prévia |
 | [Aparência e idioma](appearance.md) | temas, fonte, acessibilidade, idioma |

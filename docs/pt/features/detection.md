@@ -9,6 +9,7 @@ Cada arquivo é classificado pelo que **contém** (`core/sniff.py`), nunca pelo 
 | `BANDS` | bandas | pw.x `bands`, saída do bands.x, energia de Fermi (SCF) |
 | `PDOS` | PDOS | arquivos `pdos_atm#*` (na pasta ou em `orbitals/`), SCF/NSCF |
 | `RELAX` | relax / vc-relax | saída do pw.x com `calculation` relax/vc-relax |
+| `CONV` | teste de convergência | SCFs em `outputs/` em que só os cortes ou só a malha mudam (a malha vem de `inputs/`) |
 | `SCF` | convergência do SCF | saída do pw.x |
 | `TPW` | thermo_pw (sem gráfico) | `thermo_control` (`&INPUT_THERMO`) ou uma saída do thermo_pw |
 | `W90` | Wannier90 e BoltzWann (sem gráfico) | um `.win` ou arquivos de dados do BoltzWann |

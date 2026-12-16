@@ -1,26 +1,15 @@
-"""Spec 23 R3.3, R4: the "Grids" window."""
+"""Spec 23 R3–R4 and spec 136: the "Grids" window."""
+
+import shutil
 
 import pytest
-from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QColor, QWheelEvent
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QMessageBox
 
+from figure_tab_helpers import WAIT_MS
+from plot_grid_helpers import settled as drawn
 from qe_studio.core.plotting.grid import GridCell, GridSpec, PlotRef
-from qe_studio.ui.dialogs.grid_dialog import GRID_FULL
-
-
-def plot(qtbot, window, folder):
-    with qtbot.waitSignal(window.plot_ready, timeout=10_000):
-        window.generate_plot_for(folder, auto_export=False)
-    return window.current_plot()
-
-
-@pytest.fixture
-def two_plots(qtbot, main_window, demo_project):
-    bands = plot(qtbot, main_window, demo_project / "03_bands")
-    relax = plot(qtbot, main_window, demo_project / "01_relax")
-    main_window.open_file(demo_project / "03_bands" / "bands.in")  # a text tab: never a choice
-    return main_window, bands.session, relax.session
+from test_gallery_ui import card_of, generate, seed_demo, show_gallery
 
 
 def open_dialog(qtbot, window):
@@ -31,161 +20,155 @@ def open_dialog(qtbot, window):
     return dialog
 
 
-def test_the_choices_are_the_open_plot_tabs(qtbot, two_plots):
-    window, bands, relax = two_plots
-    dialog = open_dialog(qtbot, window)
-    assert [c.ref for c in window.grids.choices()] == [bands.ref, relax.ref]
-    combo = dialog.table.combo(0)
-    assert [combo.itemData(i) for i in range(combo.count())] == [bands.ref, relax.ref]
-    assert combo.itemText(0).startswith(bands.title) and "03_bands" in combo.itemText(0)
-    # a new grid starts with one row of the open plots, one cell each
-    assert (dialog.rows.value(), dialog.cols.value()) == (1, 2)
-    assert dialog.spec().validate() == []
-    assert [c.ref for c in dialog.spec().cells] == [bands.ref, relax.ref]
+def wait_for_figure(qtbot, dialog, folder, kind):
+    qtbot.waitUntil(lambda: (folder, kind) in dialog.picker.thumbs, timeout=WAIT_MS)
+    return dialog.picker.thumbs[(folder, kind)]
 
 
-def test_one_window_at_a_time(qtbot, two_plots):
-    window = two_plots[0]
-    dialog = open_dialog(qtbot, window)
-    window.grids.open()
-    assert window.grids.dialog is dialog
-    dialog.close()
-    qtbot.waitUntil(lambda: window.grids.dialog is None, timeout=2000)
+def click(qtbot, widget):
+    qtbot.mouseClick(widget, Qt.MouseButton.LeftButton)
 
 
-def test_positions_are_limited_to_the_grid(qtbot, two_plots):
-    dialog = open_dialog(qtbot, two_plots[0])
-    assert dialog.table.spin(0, 1).maximum() == 1 and dialog.table.spin(0, 2).maximum() == 2
-    dialog.rows.setValue(3)
-    assert dialog.table.spin(1, 1).maximum() == 3
-    dialog.table.spin(1, 1).setValue(9)
-    assert dialog.table.spin(1, 1).value() == 3
+def content(dialog, row, col):
+    return dialog.board.buttons[(row, col)].content
 
 
-def test_errors_disable_generate(qtbot, two_plots):
-    dialog = open_dialog(qtbot, two_plots[0])
-    assert dialog.generate_button.isEnabled() and dialog.problem.isHidden()
-    dialog.table.spin(1, 2).setValue(1)  # both cells at (1, 1)
-    assert not dialog.generate_button.isEnabled() and not dialog.save_button.isEnabled()
-    assert "mesma posição" in dialog.problem.text()
-    dialog.table.spin(1, 2).setValue(2)
-    dialog.name.setText("")
-    assert not dialog.generate_button.isEnabled()
-    assert dialog.problem.text() == "Dê um nome à grade."
+@pytest.fixture
+def answers(monkeypatch):
+    """The Grids' own questions: what each one answers, and what was asked."""
+
+    class Answers:
+        reply = False
+        asked: list[str] = []
+
+    Answers.asked = []
+
+    def ask(_parent, title, _text, _accept):
+        Answers.asked.append(title)
+        return Answers.reply
+
+    monkeypatch.setattr("qe_studio.ui.dialogs.grid_dialog.ask_confirm", ask)
+    return Answers
 
 
-def test_add_and_remove_cells(qtbot, two_plots):
-    dialog = open_dialog(qtbot, two_plots[0])
-    dialog.rows.setValue(2)
-    dialog.add_button.click()
-    cells = dialog.spec().cells
-    assert len(cells) == 3 and (cells[2].row, cells[2].col) == (1, 0)  # the first free position
-    dialog.table.selectRow(0)
-    dialog.remove_button.click()
-    assert len(dialog.spec().cells) == 2
-
-
-def test_a_full_grid_has_no_room_for_a_new_cell(qtbot, two_plots):
-    """1 x 2 with two cells: no free position, so no cell is made on top of another."""
-    dialog = open_dialog(qtbot, two_plots[0])
-    assert not dialog.add_button.isEnabled() and dialog.add_button.toolTip() == GRID_FULL
-    dialog.table.add_cell()  # what the button would do: nothing
-    assert len(dialog.spec().cells) == 2 and dialog.spec().validate() == []
-    dialog.rows.setValue(2)
-    assert dialog.add_button.isEnabled() and dialog.add_button.toolTip() == ""
-    dialog.add_button.click()
-    cells = dialog.spec().cells
-    assert len(cells) == 3 and (cells[2].row, cells[2].col) == (1, 0)
-    dialog.rows.setValue(2)
-    dialog.cols.setValue(2)
-    dialog.add_button.click()  # the last free position, (2, 2) in the table's numbering
-    assert len(dialog.spec().cells) == 4 and not dialog.add_button.isEnabled()
-    dialog.table.spin(3, 2).setValue(1)  # a cell moved away (it now overlaps another)
-    assert dialog.table.has_free_position() and dialog.add_button.isEnabled()
-
-
-def test_the_wheel_never_changes_a_cell(qtbot, two_plots):
-    """The wheel over the table scrolls it: the spin boxes and the plot combo ignore it."""
-    dialog = open_dialog(qtbot, two_plots[0])
-    dialog.rows.setValue(3)
-    spin, combo = dialog.table.spin(1, 1), dialog.table.combo(1)
-    before = (spin.value(), combo.currentIndex())
-    assert before == (1, 1) and spin.maximum() == 3 and combo.count() == 2
-    for widget in (spin, combo):
-        wheel = QWheelEvent(
-            QPointF(4, 4),
-            QPointF(4, 4),
-            QPoint(0, 0),
-            QPoint(0, 120),  # up: a spin box would take it to 2, the combo to its first plot
-            Qt.MouseButton.NoButton,
-            Qt.KeyboardModifier.NoModifier,
-            Qt.ScrollPhase.NoScrollPhase,
-            False,
-        )
-        QApplication.sendEvent(widget, wheel)
-        assert not wheel.isAccepted()
-    assert (spin.value(), combo.currentIndex()) == before
-
-
-def test_loading_cells_validates_once(qtbot, two_plots):
-    window, bands, _relax = two_plots
-    dialog = open_dialog(qtbot, window)
-    dialog.rows.setValue(3)
-    changes = []
-    dialog.table.changed.connect(lambda: changes.append(1))
-    cells = [GridCell(r, c, bands.ref) for r, c in ((0, 0), (0, 1), (1, 0), (1, 1), (2, 0))]
-    dialog.table.set_cells(cells)
-    assert len(changes) == 1 and len(dialog.spec().cells) == 5
-
-
-def test_a_plot_opened_meanwhile_clears_the_stale_error(qtbot, main_window, demo_project):
-    """No plot is open: a new cell has none to show, and the window says so. Opening one and
-    coming back to the window fills the cell, and the message, Gerar and Salvar follow."""
+def test_a_new_grid_is_empty_and_two_by_two(qtbot, main_window, demo_project):
     dialog = open_dialog(qtbot, main_window)
-    dialog.add_button.click()
-    assert "escolha um gráfico" in dialog.problem.text()
+    assert (dialog.rows.value, dialog.cols.value) == (2, 2)
+    assert dialog.letters.isChecked() and dialog.draft.selected == (0, 0)
+    assert len(dialog.board.buttons) == 4
+    assert all(button.content is None for button in dialog.board.buttons.values())
+    assert dialog.board.buttons[(1, 0)].label == "Célula 2,1"
     assert not dialog.generate_button.isEnabled() and not dialog.save_button.isEnabled()
-    plot(qtbot, main_window, demo_project / "03_bands")
-    QApplication.sendEvent(dialog, QEvent(QEvent.Type.WindowActivate))
-    assert dialog.table.combo(0).count() == 1 and dialog.table.cells()[0].ref is not None
-    assert dialog.problem.isHidden() and dialog.problem.text() == ""
+    assert dialog.problem.isHidden() and dialog.cell_row.isHidden()
+    assert dialog.saved.names() == []
+
+
+def test_one_window_at_a_time(qtbot, main_window):
+    dialog = open_dialog(qtbot, main_window)
+    main_window.grids.open()
+    assert main_window.grids.dialog is dialog
+    dialog.close()
+    qtbot.waitUntil(lambda: main_window.grids.dialog is None, timeout=2000)
+
+
+def test_a_cell_then_a_thumbnail(qtbot, main_window, demo_project):
+    bands = demo_project / "03_bands"
+    generate(qtbot, main_window, bands)
+    dialog = open_dialog(qtbot, main_window)
+    thumb = wait_for_figure(qtbot, dialog, bands, "bands")
+    click(qtbot, dialog.board.buttons[(0, 0)])
+    click(qtbot, thumb)
+    cell = content(dialog, 0, 0)
+    assert cell.letter == "a" and cell.png and "03_bands" in cell.name
+    assert dialog.draft.cells[(0, 0)].ref == PlotRef(bands, "bands")
+    assert dialog.draft.selected == (0, 1)
+    assert dialog.hint.text().startswith("Célula selecionada: 1,2 ·")
     assert dialog.generate_button.isEnabled() and dialog.save_button.isEnabled()
+    dialog.letters.setChecked(False)
+    assert content(dialog, 0, 0).letter == ""
 
 
-def test_save_and_open_round_trip(qtbot, two_plots, demo_project):
-    window, bands, relax = two_plots
-    dialog = open_dialog(qtbot, window)
+def test_a_filled_cell_has_a_title_and_can_be_emptied(qtbot, main_window, demo_project):
+    dialog = open_dialog(qtbot, main_window)
+    ref = PlotRef(demo_project / "03_bands", "bands")
+    dialog.put(ref)
+    dialog.select(0, 0)
+    assert not dialog.cell_row.isHidden() and dialog.title.text() == ""
+    dialog.title.setText("Bandas do Al")
+    assert dialog.spec().cells == [GridCell(0, 0, ref, "Bandas do Al")]
+    dialog.select(0, 1)
+    assert dialog.cell_row.isHidden()
+    dialog.select(0, 0)
+    assert dialog.title.text() == "Bandas do Al"
+    dialog.remove_button.click()
+    assert dialog.spec().cells == [] and content(dialog, 0, 0) is None
+
+
+def test_shrinking_over_a_figure_asks_first(qtbot, main_window, demo_project, answers):
+    dialog = open_dialog(qtbot, main_window)
+    ref = PlotRef(demo_project / "03_bands", "bands")
+    dialog.select(1, 0)
+    dialog.put(ref)
+    dialog.rows.less.click()
+    assert answers.asked == ["Diminuir a grade"]
+    assert (dialog.rows.value, len(dialog.board.buttons)) == (2, 4)  # "Cancelar" keeps it all
+    assert dialog.spec().cells == [GridCell(1, 0, ref)]
+    answers.reply = True
+    dialog.rows.less.click()
+    assert (dialog.rows.value, len(dialog.board.buttons)) == (1, 2)
+    assert dialog.spec().cells == [] and not dialog.rows.less.isEnabled()
+    dialog.rows.more.click()  # nothing to lose: no question
+    assert dialog.rows.value == 2 and len(answers.asked) == 2
+
+
+def test_a_saved_grid_opens_with_a_click(qtbot, main_window, demo_project, answers):
+    ref = PlotRef(demo_project / "03_bands", "bands")
+    store = main_window.plot_workflow.stores.grids
+    store.set_root(demo_project)
+    store.save(GridSpec("Al", 1, 2, [GridCell(0, 1, ref, "Direita")]))
+    dialog = open_dialog(qtbot, main_window)
+    assert dialog.saved.names() == ["Al"]
+
+    def click_saved() -> None:
+        item = dialog.saved.item(0)
+        qtbot.mouseClick(
+            dialog.saved.viewport(),
+            Qt.MouseButton.LeftButton,
+            pos=dialog.saved.visualItemRect(item).center(),
+        )
+
+    click_saved()  # the empty new grid has nothing to lose
+    assert not answers.asked
+    assert dialog.name.text() == "Al" and (dialog.rows.value, dialog.cols.value) == (1, 2)
+    assert not dialog.letters.isChecked() and content(dialog, 0, 1).letter == ""
+    dialog.select(0, 1)
+    dialog.title.setText("Outra")
+    click_saved()
+    assert answers.asked == ["Mudanças não salvas"] and dialog.title.text() == "Outra"
+    answers.reply = True
+    click_saved()
+    assert dialog.spec().cells == [GridCell(0, 1, ref, "Direita")]
+
+
+def test_the_letters_are_saved_with_the_grid(qtbot, main_window, demo_project):
+    dialog = open_dialog(qtbot, main_window)
     dialog.name.setText("Al")
-    dialog.table.title_edit(1).setText("Relaxação")
-    assert dialog.save()
-    saved = dialog.spec()
-    dialog.close()
-
-    window.workspace.close_all()  # reopened with no plot open: the saved plots are offered
-    dialog = open_dialog(qtbot, window)
-    assert dialog.open_grid("Al")
-    assert dialog.spec() == saved
-    assert dialog.table.combo(0).currentText().startswith("Estrutura de bandas · 03_bands")
+    dialog.put(PlotRef(demo_project / "03_bands", "bands"))
+    assert dialog.save() and not dialog.draft.dirty
+    store = main_window.plot_workflow.stores.grids
+    assert store.get("Al").letters
+    dialog.letters.setChecked(False)
+    assert dialog.draft.dirty and dialog.save()  # its own name: no question
+    assert not store.get("Al").letters
 
 
-def test_a_gone_folder_is_marked_in_the_table(qtbot, two_plots, demo_project):
-    window = two_plots[0]
-    store = window.plot_workflow.stores.grids
-    gone = PlotRef(demo_project / "99_gone", "bands")
-    store.save(GridSpec("x", 1, 1, [GridCell(0, 0, gone)]))
-    dialog = open_dialog(qtbot, window)
-    dialog.open_grid("x")
-    assert dialog.table.combo(0).currentText().endswith("(pasta não encontrada)")
-
-
-def test_saving_over_another_grid_asks(qtbot, two_plots, monkeypatch):
-    window = two_plots[0]
-    dialog = open_dialog(qtbot, window)
+def test_saving_over_another_grid_asks(qtbot, main_window, demo_project, monkeypatch):
+    store = main_window.plot_workflow.stores.grids
+    store.set_root(demo_project)
+    store.save(GridSpec("Al", 1, 1, [GridCell(0, 0, PlotRef(demo_project / "01_relax", "relax"))]))
+    dialog = open_dialog(qtbot, main_window)
     dialog.name.setText("Al")
-    assert dialog.save()
-    dialog.close()
-    dialog = open_dialog(qtbot, window)
-    dialog.name.setText("Al")
+    dialog.put(PlotRef(demo_project / "03_bands", "bands"))
     asked = []
     monkeypatch.setattr(
         QMessageBox, "question", lambda *a: asked.append(a[2]) or QMessageBox.StandardButton.No
@@ -194,11 +177,11 @@ def test_saving_over_another_grid_asks(qtbot, two_plots, monkeypatch):
     assert asked and "Substituir" in asked[0]
 
 
-def test_delete_asks_first(qtbot, two_plots, monkeypatch):
-    window = two_plots[0]
-    store = window.plot_workflow.stores.grids
-    dialog = open_dialog(qtbot, window)
+def test_delete_asks_first(qtbot, main_window, demo_project, monkeypatch):
+    dialog = open_dialog(qtbot, main_window)
+    store = main_window.plot_workflow.stores.grids
     dialog.name.setText("Al")
+    dialog.put(PlotRef(demo_project / "03_bands", "bands"))
     dialog.save()
     answers = [QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]
     monkeypatch.setattr(QMessageBox, "question", lambda *a: answers.pop(0))
@@ -206,26 +189,89 @@ def test_delete_asks_first(qtbot, two_plots, monkeypatch):
     assert store.names() == ["Al"]
     dialog.delete_button.click()
     assert store.names() == [] and not answers
+    assert dialog.saved.names() == [] and not dialog.draft.dirty
 
 
-def test_preview_shows_the_layout(qtbot, two_plots):
-    dialog = open_dialog(qtbot, two_plots[0])
-    assert dialog.preview.isHidden()
-    dialog.preview_button.click()
-    assert dialog.preview.isVisible()
-    dialog.table.title_edit(0).setText("Primeira")
-    assert dialog.preview.labels[0] == (0, 0, "Primeira")
-    assert (dialog.preview.rows, dialog.preview.cols) == (1, 2)
-    left, right = dialog.preview.cell_rect(0, 0), dialog.preview.cell_rect(0, 1)
-    assert left.right() < right.left() and left.top() == right.top()
-    dialog.preview.grab()  # paints without error
+def test_a_gone_folder_is_marked_in_its_cell(qtbot, main_window, demo_project):
+    store = main_window.plot_workflow.stores.grids
+    store.set_root(demo_project)
+    gone = PlotRef(demo_project / "99_gone", "bands")
+    store.save(GridSpec("x", 1, 1, [GridCell(0, 0, gone)]))
+    dialog = open_dialog(qtbot, main_window)
+    dialog.open_grid("x")
+    qtbot.waitUntil(
+        lambda: content(dialog, 0, 0).name.endswith("(pasta não encontrada)"), timeout=WAIT_MS
+    )
 
 
-def test_the_table_header_is_not_a_black_bar(qtbot, two_plots):
-    window = two_plots[0]
-    dialog = open_dialog(qtbot, window)
-    header = dialog.table.horizontalHeader()
-    assert header is not None
-    pixel = header.grab().toImage().pixelColor(2, 2)  # the padding of the first section
-    assert pixel.rgb() == window.theme.color("chrome").rgb()
-    assert pixel.rgb() != QColor("black").rgb()
+def test_a_selection_in_the_plots_tab_makes_a_grid(qtbot, main_window, demo_project):
+    seed_demo(demo_project)
+    gallery = show_gallery(qtbot, main_window)
+    picks = [("04_pdos", "pdos"), ("01_relax", "relax"), ("03_bands", "bands")]
+    for folder, kind in picks:
+        card = card_of(main_window, demo_project / folder)
+        gallery.open_container(demo_project / folder)
+        card.pick_toggled.emit(demo_project / folder, kind)
+    gallery.panel.selection.compose.click()
+    dialog = main_window.grids.dialog
+    assert dialog is not None
+    assert (dialog.rows.value, dialog.cols.value) == (2, 2)
+    # in the order the tab shows them, not the order they were picked in
+    assert [c.ref for c in dialog.spec().cells] == [
+        PlotRef(demo_project / "01_relax", "relax"),
+        PlotRef(demo_project / "03_bands", "bands"),
+        PlotRef(demo_project / "04_pdos", "pdos"),
+    ]
+    assert [content(dialog, r, c).letter for r, c in ((0, 0), (0, 1), (1, 0))] == ["a", "b", "c"]
+    assert dialog.letters.isChecked() and dialog.draft.dirty
+
+
+def test_a_figure_of_a_closed_folder_goes_into_a_grid(qtbot, main_window, demo_project):
+    bands = demo_project / "03_bands"
+    generate(qtbot, main_window, bands)
+    main_window.workspace.close_all()
+    dialog = open_dialog(qtbot, main_window)
+    click(qtbot, wait_for_figure(qtbot, dialog, bands, "bands"))
+    with qtbot.waitSignal(main_window.plot_ready, timeout=WAIT_MS) as ready:
+        dialog.generate_button.click()
+    grid = ready.args[0]
+    assert grid.dataset.cells[0].session.ref == PlotRef(bands, "bands")
+    drawn(qtbot, main_window.workspace.widget_for(grid.key))
+
+
+def test_a_figure_of_a_folder_uses_its_open_tab(qtbot, main_window, demo_project):
+    """A relax tab is of its output file; its thumbnail, of the folder: the unsaved edits hold."""
+    folder = demo_project / "01_relax"
+    generate(qtbot, main_window, folder)
+    session = main_window.current_plot().session
+    session.params.font_size = 17
+    dialog = open_dialog(qtbot, main_window)
+    click(qtbot, wait_for_figure(qtbot, dialog, folder, "relax"))
+    with qtbot.waitSignal(main_window.plot_ready, timeout=WAIT_MS) as ready:
+        dialog.generate_button.click()
+    cell = ready.args[0].dataset.cells[0].session
+    assert cell is not session and cell.params.font_size == 17
+
+
+def test_open_plots_without_a_thumbnail_are_listed_by_name(qtbot, main_window, demo_project):
+    bands, pdos = demo_project / "03_bands", demo_project / "04_pdos"
+    with qtbot.waitSignal(main_window.plot_ready, timeout=WAIT_MS):
+        main_window.plot_workflow.plot_pair(bands, pdos)
+    pair = main_window.current_plot().session
+    dialog = open_dialog(qtbot, main_window)
+    [button] = dialog.picker.open_buttons
+    assert button.text().startswith(pair.title)
+    button.click()
+    assert dialog.spec().cells == [GridCell(0, 0, pair.ref)]
+
+
+def test_a_renamed_or_removed_folder_leaves_the_figures_list(qtbot, main_window, demo_project):
+    bands = demo_project / "03_bands"
+    generate(qtbot, main_window, bands)
+    main_window.workspace.close_all()
+    dialog = open_dialog(qtbot, main_window)
+    wait_for_figure(qtbot, dialog, bands, "bands")
+    shutil.rmtree(bands)
+    dialog.activated.emit()  # the window gets the focus back
+    qtbot.waitUntil(lambda: (bands, "bands") not in dialog.picker.thumbs, timeout=WAIT_MS)
+    assert "Nenhuma figura gerada" in dialog.picker.notice.text()

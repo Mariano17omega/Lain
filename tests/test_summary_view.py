@@ -63,6 +63,26 @@ def test_resumo_item_opens_the_tab_once_and_shows_the_workspace(
     assert sorted(p.name for p in folder.iterdir()) == before  # nothing written (R3.5)
 
 
+def test_the_viewer_of_an_output_has_a_resumo_button_that_opens_the_tab(
+    qtbot, main_window, demo_project
+):
+    """Spec 141 R3: the search bar's "Resumo" for a QE output; not for an input."""
+    window = main_window
+    path = demo_project / "02_scf" / "scf.out"
+    viewer = open_text(qtbot, window, path)
+    button = viewer.search.summary_button
+    viewer.open_search()
+    assert button.isVisible() and button.text() == "Resumo"
+    button.click()
+    view = window.workspace.widget_for(summary_key(path))
+    assert isinstance(view, SummaryView) and window.workspace.tabs.currentWidget() is view
+    plain = demo_project / "02_scf" / "scf.in"
+    plain.write_text("&CONTROL\n calculation='scf'\n/\n")
+    viewer = open_text(qtbot, window, plain)
+    viewer.open_search()
+    assert viewer.search.isVisible() and not viewer.search.summary_button.isVisible()
+
+
 def test_view_shows_loading_then_the_sections(qtbot, main_window, demo_project):
     path = demo_project / "02_scf" / "scf.out"
     view = main_window.workspace.open_summary(path)

@@ -42,7 +42,7 @@ def test_the_section_comes_after_exibicao_and_is_open(windows):
     titles = list(panel.sections)
     assert titles.index("rotation") == titles.index("display") + 1
     section = panel.sections["rotation"]
-    assert section.header.text() == "ROTAÇÃO" and section.header.isChecked()
+    assert section.header.text() == "Rotação" and section.header.isChecked()
     assert section.body.isVisibleTo(panel)
 
 

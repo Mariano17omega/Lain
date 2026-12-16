@@ -24,6 +24,7 @@ from ...widgets.viewer.highlighters import (
     ThemedHighlighter,
 )
 from .labels import message_label, show_message
+from .warning_list import WarningList
 
 CHANGED_ROW = "diff_change_bg"  # lines that differ from the SCF: the input diff's color
 
@@ -109,7 +110,7 @@ class FilePreview(CodeView):
 class FilesView(QWidget):
     """The "Arquivos" tab: where the folder goes, what it will hold, the warnings and errors."""
 
-    def __init__(self, parent: QWidget | None = None):
+    def __init__(self, theme: ThemeManager, parent: QWidget | None = None):
         super().__init__(parent)
         self.target = set_variant(message_label(), "mono")
         self.target.setWordWrap(True)
@@ -123,7 +124,7 @@ class FilesView(QWidget):
             header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
             header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
             header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-        self.warnings = message_label("warning")
+        self.warnings = WarningList(theme)
         self.errors = message_label("error")
         layout = QVBoxLayout(self)
         layout.addWidget(self.target)
@@ -156,7 +157,7 @@ class FilesView(QWidget):
         for row in file_rows(files, edited):
             self.tree.addTopLevelItem(QTreeWidgetItem([row.name, row.kind, row.size]))
         show_message(self.errors, "\n".join(f"• {e}" for e in errors))
-        show_message(self.warnings, "\n".join(f"• {w}" for w in warnings))
+        self.warnings.show_warnings(warnings)
 
     def names(self) -> list[str]:
         return [

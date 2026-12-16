@@ -93,6 +93,8 @@ def _xsf(folder: str, stem: str) -> str:
 class ChargeDiffType(CalcType):
     id: ClassVar[str] = "charge_diff"
     label: ClassVar[str] = _("Diferença de carga")
+    badge: ClassVar[str] = "Δρ"
+    summary: ClassVar[str] = _("pp.x, a diferença entre as cargas")
     folder_prefix: ClassVar[str] = "Diff_Charge"
     script_stem: ClassVar[str] = "charge_diff"
     script_template: ClassVar[str] = "qsub/charge_diff.qsub.j2"

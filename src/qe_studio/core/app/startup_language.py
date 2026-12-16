@@ -44,7 +44,7 @@ def configured_language(path: Path | None) -> str:
         return "auto"
     try:
         data = read_config_data(path)
-    except (ConfigError, UnicodeDecodeError):
+    except ConfigError:
         return "auto"
     ui = data.get("ui") if isinstance(data, dict) else None
     value = ui.get("language") if isinstance(ui, dict) else None

@@ -1,6 +1,6 @@
 """Render the main window off-screen to PNG (both themes) for visual checks against the mockups.
 
-    uv run python scripts/screenshot.py [--out DIR] [--plot] [--text] [--input] [--diff] [--summary] [--spin] [--nav] [--scale N] [--language en]
+    uv run python scripts/screenshot.py [--out DIR] [--plot] [--text] [--input] [--diff] [--summary] [--spin] [--nav] [--gallery] [--grids] [--scale N] [--language en]
 
 Builds a demo project from the test fixtures (01_relax, 02_scf, 03_bands, 04_pdos).
 """
@@ -192,6 +192,81 @@ def show_navigation(window, project: Path, app) -> None:
             selection.select(index, QItemSelectionModel.SelectionFlag.Select)
 
 
+def show_gallery(window, project: Path, app) -> None:
+    """The "Gráficos" tab and a Wannier90 tab with its strip (spec 135): the figures exported (the
+    tab lists those only), the containers open."""
+    from PyQt6.QtCore import QDeadlineTimer
+
+    sys.path.insert(0, str(ROOT / "tests"))
+    from wannier_helpers import answer_2d
+
+    folder = next(project.rglob("7_w90"))
+    answer_2d(window.memory, folder)
+    workflow, gallery = window.plot_workflow, window.gallery
+
+    def settle() -> None:
+        deadline = QDeadlineTimer(60_000)
+        calm = 0
+        while calm < 20 and not deadline.hasExpired():
+            app.processEvents()
+            gallery.thumbnails.flush_now()
+            busy = gallery.thumbnails.busy or gallery.scanning or workflow._loading
+            busy = busy or workflow.exporting
+            calm = 0 if busy or workflow.figure_set._pending else calm + 1
+            QThread.msleep(10)
+
+    from PyQt6.QtCore import QThread
+
+    generate_plot(window, project / "03_bands")
+    settle()
+    exported = (folder / "plots").is_dir()  # by the first theme: again would ask to overwrite
+    if not exported:
+        window.export_plot()
+        settle()
+    window.generate_plot_for(folder, auto_export=not exported)
+    settle()
+    window.explorer.select_path(folder)
+    gallery.show_folder()
+    settle()
+    gallery.open_container(project / "03_bands")
+    window.splitter.setSizes([48, 380, 1000])
+    settle()
+
+
+def show_grids(window, project: Path, app):
+    """The "Grids" window (spec 136) with three figures in a 2 × 2 grid, the fourth cell selected."""
+    from PyQt6.QtCore import QDeadlineTimer, QThread
+
+    from qe_studio.core.plotting.grid import PlotRef
+
+    gallery = window.gallery
+
+    def settle(done) -> None:
+        deadline = QDeadlineTimer(60_000)
+        while not done() and not deadline.hasExpired():
+            app.processEvents()
+            gallery.thumbnails.flush_now()
+            QThread.msleep(10)
+
+    picks = [("03_bands", "bands"), ("04_pdos_orbitals", "pdos"), ("01_relax", "relax")]
+    for folder, _kind in picks:
+        generate_plot(window, project / folder)
+        settle(lambda: not gallery.thumbnails.busy)
+    window.grids.open()
+    dialog = window.grids.dialog
+    dialog.resize(1100, 680)  # its size on a screen that fits it (the off-screen one is small)
+    keys = [(project / folder, kind) for folder, kind in picks]
+    settle(lambda: all(key in dialog.picker.thumbs for key in keys))
+    for folder, kind in keys:
+        dialog.put(PlotRef(folder, kind), dialog.picker.thumbs[(folder, kind)].entry.thumb.png)
+    dialog.name.setText("fig3")
+    dialog.store.delete("fig3")  # the first theme's: saving over it would ask
+    dialog.save()
+    for _ in range(30):
+        app.processEvents()
+    return dialog
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(ROOT / "screenshots"))
@@ -218,6 +293,12 @@ def main() -> int:
         help="breadcrumb, favorites, recents, grid filter and multi-selection (spec 16)",
     )  # fmt: skip
     parser.add_argument(
+        "--gallery", action="store_true", help='the "Gráficos" tab and a thumbnail strip (spec 135)'
+    )
+    parser.add_argument(
+        "--grids", action="store_true", help='also the "Grids" window with three figures (spec 136)'
+    )
+    parser.add_argument(
         "--language", choices=i18n.LANGUAGES, default=i18n.SOURCE_LANGUAGE,
         help="the program's language; not pt_BR goes into the file names (main_dark_en.png)",
     )  # fmt: skip
@@ -234,6 +315,11 @@ def main() -> int:
     project = build_project(tmp)
     if args.spin:
         shutil.copytree(FIXTURES / "qe731_ni_spin_bands", project / "05_spin_bands")
+    if args.gallery:
+        sys.path.insert(0, str(ROOT / "tests"))
+        from wannier_helpers import wannier_project, write_fingerprint
+
+        write_fingerprint(wannier_project(project) / "7_w90")
 
     from PyQt6.QtWidgets import QApplication
 
@@ -277,6 +363,8 @@ def main() -> int:
                 window.set_panel_visible("workspace", True)
         if args.nav:
             show_navigation(window, project, app)
+        if args.gallery:
+            show_gallery(window, project, app)
         if args.summary:
             summary = project / "01_relax" / "si.rel.out"
             window.open_summary(summary)
@@ -290,6 +378,10 @@ def main() -> int:
         path = out / f"main_{theme_name}{suffix}.png"
         window.grab().save(str(path))
         print(path)
+        if args.grids:
+            path = out / f"grids_{theme_name}{suffix}.png"
+            show_grids(window, project, app).grab().save(str(path))
+            print(path)
         window.close()
         window.deleteLater()
         app.processEvents()

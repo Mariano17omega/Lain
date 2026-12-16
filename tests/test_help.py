@@ -19,8 +19,10 @@ from qe_studio.ui.widgets.files.file_grid import FilePanel
 from qe_studio.ui.widgets.shell.workspace import Workspace
 from qe_studio.ui.widgets.structure3d.canvas import StructureCanvas
 from qe_studio.ui.widgets.viewer.text_viewer import TextViewer
+from toast_helpers import told
 
 HELP_ITEMS = [
+    "Primeiros passos",
     "Atalhos de teclado",
     "Paleta de comandos",
     "Documentação do pw.x (INPUT_PW)",
@@ -55,6 +57,7 @@ def test_help_is_the_last_menu_with_its_items(main_window):
     # The documentation group sits between two separators (spec 73 R1.2).
     layout = ["-" if a.isSeparator() else a.objectName() for a in menu.actions()]
     assert layout == [
+        "help.welcome",
         "help.shortcuts",
         "help.palette",
         "-",
@@ -219,7 +222,7 @@ def test_open_log_opens_the_log_in_a_text_tab(qtbot, main_window):
 def test_open_log_without_a_log_says_so(main_window):
     assert not log_path().exists()
     main_window._actions["help.log"].trigger()
-    assert str(log_path()) in main_window.status.message.text()
+    assert str(log_path()) in told(main_window)
     assert main_window.workspace.widget_for(str(log_path())) is None
 
 
@@ -236,7 +239,7 @@ def test_about_says_the_log_is_off(main_window, log_session):
 def test_open_log_with_the_log_off_says_so(main_window, log_session):
     _log_off(log_session)
     main_window._actions["help.log"].trigger()
-    assert "O log está desligado" in main_window.status.message.text()
+    assert "O log está desligado" in told(main_window)
     assert main_window.workspace.widget_for(str(log_path())) is None
 
 
@@ -292,12 +295,12 @@ def test_doc_items_open_the_qe_pages(main_window, monkeypatch, doc):
     )
     main_window._actions[f"help.doc_{doc.id}"].trigger()
     assert opened == [QUrl(doc.url)]
-    assert doc.url not in main_window.status.message.text()  # nothing to warn about
+    assert doc.url not in told(main_window)  # nothing to warn about
 
 
 @pytest.mark.parametrize("doc", QE_DOCS, ids=[d.id for d in QE_DOCS])
 def test_doc_without_a_browser_says_so(main_window, monkeypatch, doc):
     monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(lambda url: False))
     main_window._actions[f"help.doc_{doc.id}"].trigger()
-    text = main_window.status.message.text()
+    text = told(main_window)
     assert doc.url in text and "nenhum navegador" in text

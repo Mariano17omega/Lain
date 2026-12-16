@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.2.0\n"
+"Project-Id-Version: Lain: QE Studio 1.3.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-12-02 03:58-0400\n"
-"PO-Revision-Date: 2026-12-02 03:58-0400\n"
+"POT-Creation-Date: 2026-12-16 11:58-0400\n"
+"PO-Revision-Date: 2026-12-16 11:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -103,9 +103,18 @@ msgstr "Open on the cluster"
 msgid "Abrir terminal aqui"
 msgstr "Open terminal here"
 
+#: ui/widgets/cluster/history_rows.py
+#, python-brace-format
+msgid "Abrir {file}"
+msgstr "Open {file}"
+
 #: core/sync/_process.py
 msgid "Aguardando confirmação…"
 msgstr "Waiting for confirmation…"
+
+#: core/sync/controller.py
+msgid "Aguardando sua decisão…"
+msgstr "Waiting for your decision…"
 
 #: ui/cluster/sync_coordinator.py
 msgid "Aguarde a sincronização em andamento."
@@ -154,6 +163,11 @@ msgid "Atualizado às {time}"
 msgstr "Updated at {time}"
 
 #: ui/widgets/cluster/jobs_popup.py
+#, python-brace-format
+msgid "Atualizado às {time} · a cada {n} s"
+msgstr "Updated at {time} · every {n} s"
+
+#: ui/widgets/cluster/jobs_popup.py
 msgid "Atualizando…"
 msgstr "Updating…"
 
@@ -161,7 +175,7 @@ msgstr "Updating…"
 msgid "Atualizar precisa de cluster.jobs_command: é o qstatus que diz se o job ainda está na fila."
 msgstr "Refreshing needs cluster.jobs_command: qstatus tells whether the job is still in the queue."
 
-#: ui/cluster/run_history.py
+#: ui/cluster/run_history_menu.py
 msgid "Atualizar status"
 msgstr "Refresh status"
 
@@ -256,8 +270,12 @@ msgstr "Comparing modification dates…"
 msgid "Comparando o conteúdo dos arquivos…"
 msgstr "Comparing file contents…"
 
-#: ui/widgets/cluster/history_panel.py
+#: ui/widgets/cluster/run_texts.py
 msgid "Concluída"
+msgstr "Done"
+
+#: ui/widgets/cluster/history_filters.py
+msgid "Concluídas"
 msgstr "Done"
 
 #: core/sync/rsync_errors.py
@@ -317,7 +335,7 @@ msgstr "Copies of remote plots (tmp_remote) stay on this computer and are not up
 msgid "Data local"
 msgstr "Local date"
 
-#: ui/cluster/run_history.py
+#: ui/cluster/run_history_menu.py
 msgid "Detalhes…"
 msgstr "Details…"
 
@@ -352,10 +370,6 @@ msgid "Enviando {count} arquivo…"
 msgid_plural "Enviando {count} arquivos…"
 msgstr[0] "Uploading {count} file…"
 msgstr[1] "Uploading {count} files…"
-
-#: core/sync/request.py
-msgid "Enviar"
-msgstr "Upload"
 
 #: core/sync/request.py
 #, python-brace-format
@@ -407,7 +421,7 @@ msgstr "Choose a calculation folder; the whole root folder is not uploaded."
 msgid "Escolha uma pasta de cálculo; o projeto inteiro não é enviado."
 msgstr "Choose a calculation folder; the whole project is not uploaded."
 
-#: ui/widgets/cluster/history_panel.py
+#: ui/widgets/cluster/run_texts.py
 msgid "Esperando na fila"
 msgstr "Waiting in the queue"
 
@@ -416,7 +430,7 @@ msgstr "Waiting in the queue"
 msgid "Estado de {job}: {state}."
 msgstr "State of {job}: {state}."
 
-#: ui/widgets/cluster/history_panel.py
+#: ui/widgets/cluster/history_filters.py ui/widgets/cluster/run_texts.py
 msgid "Executando"
 msgstr "Running"
 
@@ -424,6 +438,11 @@ msgstr "Running"
 #, python-brace-format
 msgid "Executando: {name}"
 msgstr "Running: {name}"
+
+#: ui/cluster/jobs_controller.py
+#, python-brace-format
+msgid "Executando: {name} · {n} na fila"
+msgstr "Running: {name} · {n} in the queue"
 
 #: ui/cluster/jobs_controller.py
 #, python-brace-format
@@ -450,9 +469,13 @@ msgstr "Sync failed: {error}"
 msgid "Falha no envio: {error}"
 msgstr "Upload failed: {error}"
 
-#: ui/widgets/cluster/jobs_popup.py
-msgid "Fila do cluster"
-msgstr "Cluster queue"
+#: ui/widgets/cluster/history_filters.py
+msgid "Falhas"
+msgstr "Failed"
+
+#: ui/cluster/jobs_controller.py
+msgid "Fila indisponível: configure cluster.jobs_command no config.yaml"
+msgstr "Queue unavailable: set cluster.jobs_command in config.yaml"
 
 #: ui/widgets/cluster/history_panel.py
 #, python-brace-format
@@ -482,7 +505,7 @@ msgstr "Unsupported job ID: {job_id}."
 msgid "ID do job: {job_id}"
 msgstr "Job ID: {job_id}"
 
-#: ui/widgets/cluster/history_panel.py
+#: ui/widgets/cluster/history_filters.py ui/widgets/cluster/run_texts.py
 msgid "Indefinido"
 msgstr "Undefined"
 
@@ -567,6 +590,11 @@ msgstr "Modified"
 msgid "Modo cluster desligado: a configuração mudou."
 msgstr "Cluster mode turned off: the configuration changed."
 
+#: ui/widgets/cluster/history_panel.py
+#, python-brace-format
+msgid "Motivo: {reason}"
+msgstr "Reason: {reason}"
+
 #: ui/cluster/remote_trash.py
 msgid "Movendo para trash…"
 msgstr "Moving to trash…"
@@ -581,6 +609,10 @@ msgstr[1] "Moving {count} cluster versions to the trash…"
 #: core/sync/report.py
 msgid "Mudaram localmente (não baixados)"
 msgstr "Changed locally (not downloaded)"
+
+#: ui/widgets/cluster/history_filters.py ui/widgets/cluster/run_texts.py
+msgid "Na fila"
+msgstr "Queued"
 
 #: ui/widgets/cluster/jobs_popup.py
 #, python-brace-format
@@ -659,6 +691,10 @@ msgid "Nenhum terminal encontrado: defina cluster.terminal no config.yaml (por e
 msgstr "No terminal found: set cluster.terminal in config.yaml (for example, \"konsole -e\")."
 
 #: ui/widgets/cluster/history_panel.py
+msgid "Nenhuma execução com este estado."
+msgstr "No run in this state."
+
+#: ui/widgets/cluster/history_panel.py
 msgid "Nenhuma simulação submetida pelo Lain ainda."
 msgstr "No simulation submitted by Lain yet."
 
@@ -730,6 +766,15 @@ msgstr "Cores: {cores}"
 #, python-brace-format
 msgid "O cancelamento falhou: {message}"
 msgstr "The cancellation failed: {message}"
+
+#: core/remote/submit.py
+#, python-brace-format
+msgid ""
+"O cluster não confirmou a submissão ({cause}): o job pode ter sido submetido. Confira a fila "
+"antes de submeter de novo."
+msgstr ""
+"The cluster did not confirm the submission ({cause}): the job may have been submitted. Check the "
+"queue before submitting again."
 
 #: core/remote/listing.py
 msgid "O cluster não respondeu a tempo."
@@ -840,6 +885,10 @@ msgid "Para parar este job, abra a pasta dele no modo cluster e use Cancelar sim
 msgstr "To stop this job, open its folder in the cluster mode and use Cancel simulation…"
 
 #: ui/widgets/cluster/jobs_popup.py
+msgid "Parar"
+msgstr "Stop"
+
+#: ui/widgets/cluster/jobs_popup.py
 #, python-brace-format
 msgid "Parar o job {job_id}: arquivo de parada do pw.x na pasta {folder}"
 msgstr "Stop job {job_id}: pw.x stop file in the folder {folder}"
@@ -885,7 +934,7 @@ msgstr ""
 msgid "Rede indisponível."
 msgstr "Network unavailable."
 
-#: ui/cluster/run_history.py
+#: ui/cluster/run_history_menu.py
 msgid "Remover do histórico"
 msgstr "Remove from history"
 
@@ -1047,6 +1096,10 @@ msgstr ""
 "A job of yours called {name} showed up on the cluster after the confirmation (job {job_id}): "
 "nothing was submitted."
 
+#: ui/widgets/cluster/run_texts.py
+msgid "arquivo CRASH"
+msgstr "CRASH file"
+
 #: ui/cluster/job_cancel.py
 #, python-brace-format
 msgid "arquivo de parada do pw.x: {files}"
@@ -1079,10 +1132,27 @@ msgstr "not given by qstatus"
 msgid "não será alterado"
 msgstr "will not be changed"
 
+#: ui/widgets/cluster/run_texts.py
+#, python-brace-format
+msgid "o job não deixou {log}"
+msgstr "the job left no {log}"
+
 #: core/remote/submit_log.py
 #, python-brace-format
 msgid "o job {job_id} tem um campo vazio ou com tabulação ou quebra de linha"
 msgstr "job {job_id} has an empty field, or one with a tab or a line break"
+
+#: ui/widgets/cluster/run_texts.py
+msgid "o log do job não lista só as máquinas"
+msgstr "the job log does not list only the machines"
+
+#: ui/widgets/cluster/run_texts.py
+msgid "o log do job passa de 1 MB"
+msgstr "the job log is over 1 MB"
+
+#: ui/widgets/cluster/run_texts.py
+msgid "pasta não encontrada no cluster"
+msgstr "folder not found on the cluster"
 
 #: core/sync/preview.py
 msgid "pedirá confirmação"
@@ -1305,6 +1375,11 @@ msgid "{n} item movido para trash"
 msgid_plural "{n} itens movidos para trash"
 msgstr[0] "{n} item moved to trash"
 msgstr[1] "{n} items moved to trash"
+
+#: ui/cluster/jobs_controller.py
+#, python-brace-format
+msgid "{n} na fila"
+msgstr "{n} in the queue"
 
 #: ui/cluster/run_history.py
 #, python-brace-format

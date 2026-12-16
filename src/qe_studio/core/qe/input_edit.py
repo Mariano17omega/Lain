@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypeVar
 
 from ...i18n import _
-from .input_lexer import CardHeader, Entry, Kind, LexState, LineScan, Mode, scan_line
+from .input_blocks import CardSpan, NamelistSpan, continues_values, has_code
+from .input_lexer import Entry, Kind, LexState, Mode, scan_line
 from .input_lint import Card
 
 __all__ = [
@@ -41,27 +41,6 @@ _QUOTES = "'\""
 _BLANKS = re.compile(r"\s+")
 
 T = TypeVar("T")
-
-
-@dataclass
-class _Namelist:
-    name: str  # lowercase
-    written: str  # as written, without the ``&``
-    open_line: int  # line indices are 0-based
-    end_line: int  # the closer's line, or the last line with code when unclosed
-    close_col: int | None = None  # column of the ``/`` or ``&end``; None when unclosed
-    entries: list[Entry] = field(default_factory=list)  # ``Entry.line`` is a line index here
-    # Line of an entry → the lines of bare values after its trailing comma (``celldm = 1.0,\n 2.0``).
-    continued: dict[int, list[int]] = field(default_factory=dict)
-
-
-@dataclass
-class _CardSpan:
-    header: CardHeader
-    line: int
-    last: int  # last body line (the header's own when the card has no body)
-    body: list[str] = field(default_factory=list)  # rows without their comments
-    rows: list[str] = field(default_factory=list)  # the same rows as written
 
 
 def normalize_key(key: str) -> str:
@@ -90,36 +69,14 @@ def _rank(name: str) -> int:
     return NAMELIST_ORDER.index(name) if name in NAMELIST_ORDER else len(NAMELIST_ORDER)
 
 
-def _has_code(scan: LineScan) -> bool:
-    """Does the line hold more than blanks, commas and a comment?"""
-    return bool(
-        scan.entries
-        or scan.issues
-        or scan.opens
-        or scan.closed
-        or any(token.kind is not Kind.COMMENT for token in scan.tokens)
-    )
-
-
-def _continues_values(scan: LineScan, before: LexState) -> bool:
-    """Is the line only more values of the entry before it (``before``: the state it started in)?"""
-    return (
-        before.mode is Mode.NAMELIST
-        and before.comma
-        and not scan.entries
-        and scan.opens is None
-        and any(token.kind not in (Kind.COMMENT, Kind.NAMELIST) for token in scan.tokens)
-    )
-
-
 class InputEditor:
     def __init__(self, lines: list[str], crs: list[bool]):
         self._lines = lines  # without the line end
         self._crs = crs  # whether each line ended with ``\r`` (CRLF files)
         self._new_cr = bool(crs) and crs[0]  # new lines end like the first one
         self.issues: list[str] = []
-        self._namelists: list[_Namelist] = []
-        self._cards: list[_CardSpan] = []
+        self._namelists: list[NamelistSpan] = []
+        self._cards: list[CardSpan] = []
         self._index()
 
     @classmethod
@@ -208,6 +165,12 @@ class InputEditor:
         when the card is missing."""
         return self._guarded(name, lambda: self._replace_rows(name, rows), False)
 
+    def rewrite_card(self, name: str, option: str, rows: list[str]) -> bool:
+        """Swap the header option and each row of the card (``card_rows``) where it stands: the blank
+        and comment-only lines between them stay, unlike ``replace_card``. False when the card is
+        missing or ``rows`` is not one per row."""
+        return self._guarded(name, lambda: self._rewrite_card(name, option, rows), False)
+
     def remove_card(self, name: str) -> bool:
         """Remove the card, its header and body (the blank lines after it stay)."""
         return self._guarded(name, lambda: self._remove_card(name), False)
@@ -240,17 +203,17 @@ class InputEditor:
     def _scan(self) -> None:
         self._namelists, self._cards = [], []
         state = LexState()
-        current: _Namelist | None = None  # the namelist being read
-        card: _CardSpan | None = None
+        current: NamelistSpan | None = None  # the namelist being read
+        card: CardSpan | None = None
         for i, line in enumerate(self._lines):
             scan = scan_line(line, state, i)
             if scan.opens is not None or scan.card is not None:
                 current = card = None  # a new block ends an unclosed namelist and the card
             if scan.opens is not None:
-                current = _Namelist(scan.opens.name.lower(), scan.opens.name, i, i)
+                current = NamelistSpan(scan.opens.name.lower(), scan.opens.name, i, i)
                 self._namelists.append(current)
-            if current is not None and _has_code(scan):
-                if current.entries and _continues_values(scan, state):
+            if current is not None and has_code(scan):
+                if current.entries and continues_values(scan, state):
                     current.continued.setdefault(current.entries[-1].line, []).append(i)
                 current.end_line = i
                 current.entries.extend(scan.entries)
@@ -259,15 +222,16 @@ class InputEditor:
                     current.close_col = closer.start
                     current = None
             if scan.card is not None:
-                card = _CardSpan(scan.card, i, i)
+                card = CardSpan(scan.card, i, i)
                 self._cards.append(card)
             elif scan.body is not None and card is not None:
                 card.last = i
                 card.body.append(scan.body)
                 card.rows.append(line)
+                card.row_lines.append(i)
             state = scan.state
 
-    def _first(self, name: str) -> _Namelist | None:
+    def _first(self, name: str) -> NamelistSpan | None:
         name = name.lower().lstrip("&")
         return next((block for block in self._namelists if block.name == name), None)
 
@@ -276,7 +240,7 @@ class InputEditor:
         key = normalize_key(key)
         return [entry for entry in block.entries if entry.key == key] if block else []
 
-    def _card(self, name: str) -> _CardSpan | None:
+    def _card(self, name: str) -> CardSpan | None:
         name = name.upper()
         return next((span for span in self._cards if span.header.name == name), None)
 
@@ -318,7 +282,7 @@ class InputEditor:
             self._add_entry(block, f"{key} = {value}")
         self._index()
 
-    def _add_entry(self, block: _Namelist, entry: str) -> None:
+    def _add_entry(self, block: NamelistSpan, entry: str) -> None:
         if block.close_col is None:  # unclosed: after its last line
             self._replace(block.end_line + 1, block.end_line + 1, [self._indent(block) + entry])
             return
@@ -332,7 +296,7 @@ class InputEditor:
             head += ","
         self._lines[block.end_line] = f"{head} {entry} {line[block.close_col :]}"
 
-    def _indent(self, block: _Namelist) -> str:
+    def _indent(self, block: NamelistSpan) -> str:
         for entry in reversed(block.entries):
             if entry.line != block.open_line:
                 line = self._lines[entry.line]
@@ -367,7 +331,7 @@ class InputEditor:
             removed = True
         return removed
 
-    def _remove_continuation(self, block: _Namelist, index: int) -> None:
+    def _remove_continuation(self, block: NamelistSpan, index: int) -> None:
         """Remove a line of bare values; a ``/`` that shares it stays."""
         line = self._lines[index]
         if block.close_col is not None and index == block.end_line:
@@ -376,7 +340,7 @@ class InputEditor:
         else:
             self._replace(index, index + 1, [])
 
-    def _remove_entry(self, block: _Namelist, entry: Entry) -> None:
+    def _remove_entry(self, block: NamelistSpan, entry: Entry) -> None:
         if entry.col == max(e.col for e in block.entries if e.line == entry.line):
             for index in reversed(block.continued.get(entry.line, ())):
                 self._remove_continuation(block, index)
@@ -387,12 +351,12 @@ class InputEditor:
         own_line = entry.line != block.open_line and not (
             block.close_col is not None and entry.line == block.end_line
         )
-        if own_line and not _has_code(scan_line(new, LexState(Mode.NAMELIST))):
+        if own_line and not has_code(scan_line(new, LexState(Mode.NAMELIST))):
             self._replace(entry.line, entry.line + 1, [])
         else:
             self._lines[entry.line] = new
 
-    def _comment_line(self, block: _Namelist, text: str) -> int | None:
+    def _comment_line(self, block: NamelistSpan, text: str) -> int | None:
         """The line of the comment ``! text``, spacing aside (``!  restart_mode   = 'restart'`` is it)."""
         wanted = _BLANKS.sub("", f"! {text}")
         return next(
@@ -457,6 +421,16 @@ class InputEditor:
         self._index()
         return True
 
+    def _rewrite_card(self, name: str, option: str, rows: list[str]) -> bool:
+        span = self._card(name)
+        if span is None or len(rows) != len(span.row_lines):
+            return False
+        self._lines[span.line] = self._header(span, option)
+        for index, row in zip(span.row_lines, rows, strict=True):
+            self._lines[index] = row
+        self._index()
+        return True
+
     def _remove_card(self, name: str) -> bool:
         span = self._card(name)
         if span is None:
@@ -479,7 +453,7 @@ class InputEditor:
             self._index()
         return bool(entries)
 
-    def _header(self, span: _CardSpan, option: str) -> str:
+    def _header(self, span: CardSpan, option: str) -> str:
         """The header line with ``option`` in place of the old one (brackets kept)."""
         header, line = span.header, self._lines[span.line]
         if not option:

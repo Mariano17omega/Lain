@@ -24,6 +24,7 @@ from ...i18n import _
 from ..theme.manager import ThemeManager
 from ..widgets.shell.command_palette import MAX_ROWS, CommandPalette, PaletteRow
 from ..widgets.shell.workspace import Workspace
+from .palette_figures import FIGURE_KEY, GRAPHS, MAX_UNPREFIXED, PaletteFigures
 
 ACTIONS, FOLDERS, TABS = SCOPES[">"], SCOPES["/"], SCOPES["@"]
 INDEXING = PaletteRow("", _("Pasta"), _("Indexando pastas…"), "folder", selectable=False)
@@ -43,6 +44,7 @@ class PaletteController(QObject):
         open_folder: Callable[[Path], None],
         show_workspace: Callable[[], None],
         view_root: Callable[[], Path] | None = None,
+        figures: PaletteFigures | None = None,
         parent: QObject | None = None,
     ):
         super().__init__(parent)
@@ -50,6 +52,7 @@ class PaletteController(QObject):
         self._workspace, self._root, self._hidden = workspace, root, hidden_dirs
         self._view_root = view_root or root  # spec 31: the folder rows are the selected project's
         self._open_folder, self._show_workspace = open_folder, show_workspace
+        self.figures = figures or PaletteFigures(lambda: None, lambda: False)  # spec 140
         self.palette = CommandPalette(theme, window)
         self.palette.activated.connect(self.execute)
         self.palette.query_changed.connect(self._refresh)
@@ -76,6 +79,9 @@ class PaletteController(QObject):
             window.navigation.open_entry,
             lambda: window.set_panel_visible("workspace", True),
             view_root=lambda: window.project.view_root,
+            figures=PaletteFigures(
+                lambda: getattr(window, "gallery", None), lambda: not window.remote.active
+            ),
             parent=window,
         )
 
@@ -122,14 +128,23 @@ class PaletteController(QObject):
         self._task = None
         self._folders = folders
         if self.palette.isVisible():
-            self._refresh()
+            self._refresh_keeping()
 
     # -- opening ------------------------------------------------------------------------
     def open(self) -> None:
         self._ensure_index()
+        self.figures.ensure(self._on_figures_changed)
         self.palette.set_query("")
         self._refresh()
         self.palette.popup(self.window)
+
+    def _on_figures_changed(self) -> None:
+        if self.palette.isVisible():
+            self._refresh_keeping()
+
+    def _refresh_keeping(self) -> None:
+        """The list changed under the user (the index or the scan arrived): what they chose stays."""
+        self.palette.set_rows(self.rows_for(self.palette.query()), keep=self.palette.current_key())
 
     def _refresh(self, *_args) -> None:
         self.palette.set_rows(self.rows_for(self.palette.query()))
@@ -138,6 +153,9 @@ class PaletteController(QObject):
     def rows_for(self, query: str) -> list[PaletteRow]:
         """The rows to show for ``query``: ranked, or the starting list when it is empty."""
         scope, needle = parse_query(query)
+        if scope == GRAPHS:  # "#": only figures, as many as match
+            by_key, found = self.figures.rows()
+            return [by_key[c.key] for c in rank(query, found, self._recency, MAX_ROWS)]
         browsing = not needle and scope is None  # nothing typed: no thousand folders
         rows: dict[str, PaletteRow] = {}
         for row in self._favorite_rows() + self._recent_rows() + self._tab_rows():
@@ -153,9 +171,18 @@ class PaletteController(QObject):
             ]  # the first source wins
         ranked = rank(query, candidates, self._recency, MAX_ROWS)
         out = [rows[c.key] if c.key in rows else folders[c.key] for c in ranked]
+        if not browsing and scope is None:
+            out = self._with_figures(out, query)
         if self._folders is None and scope in (None, FOLDERS) and not browsing:
             out.append(INDEXING)
         return out
+
+    def _with_figures(self, rows: list[PaletteRow], query: str) -> list[PaletteRow]:
+        """The "# Gráficos" group (R1), right after the last action."""
+        by_key, found = self.figures.rows()
+        block = [by_key[c.key] for c in rank(query, found, self._recency, MAX_UNPREFIXED)]
+        at = max((i + 1 for i, row in enumerate(rows) if row.key.startswith("action:")), default=0)
+        return rows[:at] + block + rows[at:]
 
     @staticmethod
     def _scope_of(row: PaletteRow) -> str:
@@ -238,6 +265,8 @@ class PaletteController(QObject):
                 action.trigger()
         elif kind == "folder":
             self._open_folder(Path(value))
+        elif kind == FIGURE_KEY:
+            self.figures.open(value)
         elif kind == "tab":
             widget = self._workspace.widget_for(value)
             if widget is not None:

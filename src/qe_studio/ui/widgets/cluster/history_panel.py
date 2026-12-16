@@ -1,70 +1,45 @@
-"""The "Histórico" page of the left panel (spec 119 R1.3): the runs Lain submitted, the newest first.
+"""The "Histórico" page of the left panel (spec 119 R1.3, spec 137): the runs Lain submitted, the newest
+first.
 
-A header like the plot settings' (``PanelHeader`` with "Limpar histórico" and "Voltar à árvore") over
-a list of four columns (Estado, Job, Pasta, Data), or the empty state when there is no run. The rest
-of a row is in its tooltip and in "Detalhes…". The widget shows what it is given: the controller
-(``ui/cluster/run_history.py``) reads the history and decides what a click or the menu does.
+A header like the plot settings' (``PanelHeader`` with "Limpar histórico" and "Voltar à árvore"), the
+chips that filter by state (``history_filters.py``) and the rows (``history_rows.py``), or the empty
+state when there is no run, or none in the chosen state. The rest of a row is in its tooltip and in
+"Detalhes…". The widget shows what it is given: the controller (``ui/cluster/run_history.py``) reads
+the history, remembers the chip and decides what a click, the link or the menu does.
 """
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QItemSelectionModel, QPoint, Qt, pyqtSignal
-from PyQt6.QtGui import QBrush
-from PyQt6.QtWidgets import (
-    QAbstractItemView,
-    QHeaderView,
-    QStackedWidget,
-    QTreeWidget,
-    QTreeWidgetItem,
-    QVBoxLayout,
-    QWidget,
-)
+from collections import Counter
 
-from ....core.remote.history import dates
-from ....core.remote.history.store import DONE, FAILED, RUNNING, UNDEFINED, WAITING, Run
-from ....i18n import N_, _
+from PyQt6.QtCore import QItemSelectionModel, QPoint, Qt, pyqtSignal
+from PyQt6.QtWidgets import QListWidgetItem, QStackedWidget, QVBoxLayout, QWidget
+
+from ....core.remote.history.store import Run
+from ....i18n import _
 from ...theme.manager import ThemeManager
-from ...theme.scale import scaled
 from ..common import IconButton, PanelHeader
 from ..empty_state import EmptyState
+from .history_filters import ALL, HistoryFilters
+from .history_rows import ID_ROLE, ROW_ROLE, HistoryList, RowView
 
-STATE, JOB, FOLDER, DATE = range(4)
-ID_ROLE = Qt.ItemDataRole.UserRole
-MIN_COLUMN_PX = 76  # the narrowest Job or Pasta, at scale 1
 NO_UPDATE = QItemSelectionModel.SelectionFlag.NoUpdate  # current, the selection as it is
-
-# The stored states are tokens (spec 118 R2.2): translated here, when shown.
-STATUS_TEXT = {
-    WAITING: N_("Esperando na fila"),
-    RUNNING: N_("Executando"),
-    DONE: N_("Concluída"),
-    FAILED: N_("Falha"),
-    UNDEFINED: N_("Indefinido"),
-}
-STATUS_TOKEN = {
-    WAITING: "job_queued_fg",
-    RUNNING: "job_running_fg",
-    DONE: "success",
-    FAILED: "error",
-    UNDEFINED: "text_muted",
-}
 EMPTY = _("Nenhuma simulação submetida pelo Lain ainda.")
+NO_MATCH = _("Nenhuma execução com este estado.")
 
 
-def status_text(status: str) -> str:
-    """The state of a row, in the language of the window."""
-    return _(STATUS_TEXT[status]) if status in STATUS_TEXT else status
-
-
-def _row_tip(run: Run) -> str:
-    missing = "—"
+def _row_tip(row: RowView) -> str:
+    run, missing = row.run, "—"
     lines = [
+        run.remote_dir,
         _("ID do job: {job_id}").format(job_id=run.job_id),
         _("Núcleos: {cores}").format(cores=missing if run.cores is None else run.cores),
         _("Envio: {date}").format(date=run.submitted_at),
         _("Início: {date}").format(date=run.started_at or missing),
         _("Fim: {date}").format(date=run.ended_at or missing),
     ]
+    if row.reason:
+        lines.append(_("Motivo: {reason}").format(reason=row.reason))
     return "\n".join(lines)
 
 
@@ -73,13 +48,16 @@ class HistoryPanel(QWidget):
     menu_requested = pyqtSignal(list, QPoint)  # the selected runs, the global position
     clear_requested = pyqtSignal()
     back_requested = pyqtSignal()
+    filter_changed = pyqtSignal(str)  # the chip the user turned on (spec 137 R2)
+    file_requested = pyqtSignal(object)  # the Path of a failure's link (spec 137 R3)
 
     def __init__(self, theme: ThemeManager, parent: QWidget | None = None):
         super().__init__(parent)
         self.setObjectName("historyPanel")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.theme = theme
-        self._runs: dict[int, Run] = {}
+        self._rows: list[RowView] = []  # every run, whatever the filter
+        self._filter = ALL  # the chip chosen; shown as "Todos" while it is not offered
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -92,122 +70,139 @@ class HistoryPanel(QWidget):
         self.clear_button.clicked.connect(self.clear_requested)
         self.back_button.clicked.connect(self.back_requested)
         layout.addWidget(header)
+        self.filters = HistoryFilters()
+        self.filters.changed.connect(self._on_filter)
+        self.filters.hide()
+        layout.addWidget(self.filters)
         self.stack = QStackedWidget()
         self.empty = EmptyState()
         self.empty.set_content("", EMPTY, [])
-        self.tree = self._tree()
+        self.list = HistoryList(theme)
+        self.list.itemClicked.connect(self._on_item)
+        self.list.itemActivated.connect(self._on_item)
+        self.list.customContextMenuRequested.connect(self._on_menu)
+        self.list.link_activated.connect(self._on_link)
         self.stack.addWidget(self.empty)
-        self.stack.addWidget(self.tree)
+        self.stack.addWidget(self.list)
         layout.addWidget(self.stack, 1)
-        theme.theme_changed.connect(self._paint_states)
-
-    def _tree(self) -> QTreeWidget:
-        tree = QTreeWidget()
-        tree.setObjectName("historyList")
-        tree.setColumnCount(4)
-        tree.setHeaderLabels([_("Estado"), _("Job"), _("Pasta"), _("Data")])
-        tree.setRootIsDecorated(False)
-        tree.setUniformRowHeights(True)
-        tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        tree.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        # The panel is narrow: the state and the date keep their width, the job and the folder share
-        # the rest, elided in the middle (the whole folder is in its tooltip), never below a width
-        # that still reads: a narrower panel scrolls.
-        tree.setTextElideMode(Qt.TextElideMode.ElideMiddle)
-        header = tree.header()
-        assert header is not None
-        header.setStretchLastSection(False)
-        header.setMinimumSectionSize(scaled(MIN_COLUMN_PX))
-        for column in (STATE, DATE):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
-        for column in (JOB, FOLDER):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
-        tree.itemClicked.connect(self._on_item)
-        tree.itemActivated.connect(self._on_item)
-        tree.customContextMenuRequested.connect(self._on_menu)
-        return tree
+        theme.theme_changed.connect(self._repaint)
+        theme.scale_changed.connect(self._relayout)
 
     # -- content ----------------------------------------------------------------------------------
-    def set_runs(self, rows: list[tuple[Run, str]]) -> None:
-        """The rows, the newest first, each with its folder relative to ``paths.remote_root``. The
-        selection (by row) and the scroll position stay."""
+    def set_runs(self, rows: list[RowView]) -> None:
+        """Every run, the newest first. The chips count them; the list shows those of the chosen
+        state, keeping the selection, the current row and the scroll position."""
+        self._rows = list(rows)
+        counts = Counter(row.run.status for row in rows)
+        counts[ALL] = len(rows)
+        self.filters.set_counts(dict(counts))
+        self.filters.setVisible(bool(rows))
+        self._show_rows()
+
+    def set_filter(self, key: str) -> None:
+        """The chip chosen before (the controller remembers it); no ``filter_changed``."""
+        self._filter = key
+        self._show_rows()
+
+    def current_filter(self) -> str:
+        """The chip in effect: the one chosen, or "Todos" while it is not offered."""
+        return self._filter if self.filters.visible(self._filter) else ALL
+
+    def _on_filter(self, key: str) -> None:
+        self._filter = key
+        self._show_rows()
+        self.filter_changed.emit(key)
+
+    def _show_rows(self) -> None:
+        shown_filter = self.current_filter()
+        self.filters.set_current(shown_filter)
+        rows = [row for row in self._rows if shown_filter in (ALL, row.run.status)]
+        listing = self.list
         selected = {run.id for run in self.selected_runs()}
-        current = self.tree.currentItem()
-        current_id = current.data(STATE, ID_ROLE) if current is not None else None
-        scroll = self.tree.verticalScrollBar()
+        current = listing.currentItem()
+        current_id = current.data(ID_ROLE) if current is not None else None
+        scroll = listing.verticalScrollBar()
         position = scroll.value() if scroll is not None else 0
-        self.tree.clear()
-        self._runs = {run.id: run for run, _folder in rows}
-        for run, folder in rows:
-            item = QTreeWidgetItem(
-                [
-                    status_text(run.status),
-                    run.job_name,
-                    folder,
-                    dates.short(dates.latest(run.ended_at, run.started_at, run.submitted_at)),
-                ]
-            )
-            item.setData(STATE, ID_ROLE, run.id)
-            tip = _row_tip(run)
-            for column in (STATE, JOB, DATE):
-                item.setToolTip(column, tip)
-            item.setToolTip(FOLDER, f"{run.remote_dir}\n{tip}")
-            self.tree.addTopLevelItem(item)
-            if run.id in selected:
+        listing.clear()
+        for row in rows:
+            item = QListWidgetItem()
+            item.setData(ID_ROLE, row.run.id)
+            item.setData(ROW_ROLE, row)
+            item.setToolTip(_row_tip(row))
+            listing.addItem(item)
+            if row.run.id in selected:
                 item.setSelected(True)
-            if run.id == current_id:
-                self.tree.setCurrentItem(item, STATE, NO_UPDATE)
-        self._paint_states()
-        self.stack.setCurrentWidget(self.tree if rows else self.empty)
+            if row.run.id == current_id:
+                listing.setCurrentItem(item, NO_UPDATE)
+        if rows:
+            self.stack.setCurrentWidget(listing)
+        else:
+            self.empty.set_content("", NO_MATCH if self._rows else EMPTY, [])
+            self.stack.setCurrentWidget(self.empty)
         if scroll is not None:
             scroll.setValue(position)
 
-    def _paint_states(self, *_args) -> None:
-        for index in range(self.tree.topLevelItemCount()):
-            item = self.tree.topLevelItem(index)
-            run = self._run_of(item)
-            if item is not None and run is not None:
-                token = STATUS_TOKEN.get(run.status, "text_muted")
-                item.setForeground(STATE, QBrush(self.theme.color(token)))
+    def _repaint(self, *_args) -> None:
+        viewport = self.list.viewport()
+        if viewport is not None:
+            viewport.update()
+
+    def _relayout(self, *_args) -> None:
+        self._show_rows()  # built again: the rows' heights follow the font scale
 
     def set_clear_state(self, enabled: bool, tooltip: str) -> None:
         self.clear_button.setEnabled(enabled)
         self.clear_button.setToolTip(tooltip)
 
+    def rows(self) -> list[RowView]:
+        """Every run given, whatever the filter."""
+        return list(self._rows)
+
     def runs(self) -> list[Run]:
-        """The rows shown, in their order."""
-        found = (
-            self._run_of(self.tree.topLevelItem(i)) for i in range(self.tree.topLevelItemCount())
-        )
-        return [run for run in found if run is not None]
+        """Every run given, whatever the filter: what "Limpar histórico" counts."""
+        return [row.run for row in self._rows]
+
+    def shown_rows(self) -> list[RowView]:
+        """The rows in the list, in their order."""
+        found = (self.list.row_of(self.list.item(i)) for i in range(self.list.count()))
+        return [row for row in found if row is not None]
+
+    def shown_runs(self) -> list[Run]:
+        return [row.run for row in self.shown_rows()]
 
     def selected_runs(self) -> list[Run]:
         """The selected rows, in the list's order."""
-        return [run for run in self.runs() if self._item_of(run.id).isSelected()]
+        selected = []
+        for index in range(self.list.count()):
+            item = self.list.item(index)
+            row = self.list.row_of(item)
+            if item is not None and row is not None and item.isSelected():
+                selected.append(row.run)
+        return selected
 
-    def _item_of(self, run_id: int) -> QTreeWidgetItem:
-        for index in range(self.tree.topLevelItemCount()):
-            item = self.tree.topLevelItem(index)
-            if item is not None and item.data(STATE, ID_ROLE) == run_id:
+    def item_of(self, run_id: int) -> QListWidgetItem:
+        for index in range(self.list.count()):
+            item = self.list.item(index)
+            if item is not None and item.data(ID_ROLE) == run_id:
                 return item
         raise KeyError(run_id)
 
-    def _run_of(self, item: QTreeWidgetItem | None) -> Run | None:
-        return None if item is None else self._runs.get(item.data(STATE, ID_ROLE))
-
     # -- the user ---------------------------------------------------------------------------------
-    def _on_item(self, item: QTreeWidgetItem, _column: int) -> None:
-        run = self._run_of(item)
-        if run is not None:
-            self.open_requested.emit(run)
+    def _on_item(self, item: QListWidgetItem) -> None:
+        row = self.list.row_of(item)
+        if row is not None:
+            self.open_requested.emit(row.run)
+
+    def _on_link(self, row: RowView) -> None:
+        if row.log is not None:
+            self.file_requested.emit(row.log)
 
     def _on_menu(self, pos: QPoint) -> None:
-        item = self.tree.itemAt(pos)
+        item = self.list.itemAt(pos)
         if item is None:
             return
         if not item.isSelected():  # a right click on another row: that row alone
-            self.tree.setCurrentItem(item)
-        viewport = self.tree.viewport()
+            self.list.setCurrentItem(item)
+        viewport = self.list.viewport()
         where = viewport.mapToGlobal(pos) if viewport is not None else pos
         self.menu_requested.emit(self.selected_runs(), where)

@@ -9,15 +9,17 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from ...plotting.table import Column, PlotTable
+from .energies import chosen_energies
 from .params import WannierParams, chosen_temperatures
-from .render_bands import dos_curves, path_axis
+from .render_bands import dft_reference, dos_curves, path_axis
 from .render_kappa import slack_curve
 from .render_mu import Quantity, mu_axis, mu_panels
+from .render_t import t_panels
 
 if TYPE_CHECKING:
     from .data import WannierDataset
 
-__all__ = ["bands_table", "dos_table", "kappa_l_table", "mu_table"]
+__all__ = ["bands_table", "dos_table", "kappa_l_table", "mu_table", "t_table"]
 
 DOS_UNIT = "estados/eV"
 
@@ -39,7 +41,29 @@ def mu_table(
     panels, __ = mu_panels(quantity, values, ds, params, colors, temperatures)
     for panel in panels:
         for curve in panel.curves:
-            name = f"{quantity.csv}_{curve.component} {curve.temperature:g} K{unit}"
+            name = f"{quantity.csv}_{curve.component} {curve.where}{unit}"
+            columns.append(Column(name, curve.values))
+    return PlotTable.of(columns)
+
+
+def t_table(
+    quantity: Quantity,
+    values: np.ndarray | None,
+    ds: WannierDataset,
+    params: WannierParams,
+    colors: dict[str, str],
+) -> PlotTable:
+    """The figures against T (spec 127 R4): T, then one column per curve drawn,
+    ``S_xx μ−E_F=0 eV (μV/K)``."""
+    columns = [Column("T (K)", ds.transport.temperature)]
+    if values is None:
+        return PlotTable.of(columns)
+    energies, __ = chosen_energies(params.energies, ds)
+    unit = f" ({quantity.unit})" if quantity.unit else ""
+    panels, __ = t_panels(quantity, values, ds, params, colors, energies)
+    for panel in panels:
+        for curve in panel.curves:
+            name = f"{quantity.csv}_{curve.component} {curve.where}{unit}"
             columns.append(Column(name, curve.values))
     return PlotTable.of(columns)
 
@@ -57,7 +81,7 @@ def bands_table(ds: WannierDataset, params: WannierParams) -> PlotTable:
             for n, energies in enumerate(ds.w90_bands.energies - ref)
         ]
     if params.show_dft and ds.dft is not None and path.dft is not None:
-        dft_ref = ds.dft.fermi if ds.dft.fermi is not None else ref
+        dft_ref = dft_reference(ds)
         columns.append(Column(f"k DFT ({path.unit})", path.dft))
         columns += [
             Column(f"DFT banda {n + 1} (eV)", energies)

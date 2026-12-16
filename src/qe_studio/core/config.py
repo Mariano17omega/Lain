@@ -463,7 +463,7 @@ def read_config_data(path: Path) -> object:
         raise ConfigError(
             path, [_("não foi possível ler o arquivo: {exc}").format(exc=exc)]
         ) from exc
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError) as exc:  # ValueError: not UTF-8, or a date of month 99
         raise ConfigError(path, [_("YAML inválido: {exc}").format(exc=exc)]) from exc
 
 

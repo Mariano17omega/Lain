@@ -18,6 +18,9 @@ classDiagram
         +param_schema(dataset) list~ParamField~
         +render(figure, dataset, params, style) RenderInfo
         +table(dataset, params) PlotTable
+        +explanation: str
+        +method(dataset, params) tuple~MethodBlock~
+        +formula(dataset) str
         +apply_limits(params, limits)
         +format_coordinates(x, y) str
     }
@@ -57,6 +60,7 @@ classDiagram
     CalculationModule <|-- BandsModule
     CalculationModule <|-- PdosModule
     CalculationModule <|-- RelaxModule
+    CalculationModule <|-- ConvergenceModule
     CalculationModule <|-- ScfModule
     CalculationModule <|-- CalcModule
     CalculationModule <|-- BandsDosModule
@@ -92,5 +96,12 @@ Um módulo típico (`core/calculations/bands/`): `detection.py` (papéis), `data
 (`Params` + `ParamField`), `render.py`, `table.py` (CSV) e `module.py` (liga tudo). O **estilo** vem de
 `core/plotting/style.py:figure_style(params.background)`, nunca do tema do app. Uma cor declara
 `metadata={"kind": "color"}` para que um estilo possa defini-la.
+
+Num [projeto exportado](../features/project-export.md), os textos de cada figura também vêm do módulo. `explanation` é a
+descrição. `method(dataset, params)` devolve os blocos do método **como a figura foi desenhada**, cada um com as suas
+equações: um bloco comum a várias figuras é escrito uma vez, e as outras o citam. `formula(dataset)` vai para a legenda. Os
+textos ficam em `core/calculations/explanations.py` e `methods.py` (e nos de `wannier90/`), e os artigos que eles citam, em
+`figure_text.py:REFERENCES`. Ao mudar uma conta em `core/analysis/`, mude também a equação do método:
+`tests/test_figure_texts.py` compara as duas.
 
 Contrato de teste: `tests/test_module_contract.py` (`DummyModule`) — estenda-o quando o contrato crescer.

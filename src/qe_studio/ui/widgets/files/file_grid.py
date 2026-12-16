@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from PyQt6.QtCore import (
@@ -23,7 +23,7 @@ from ....core.tasks import TaskGroup
 from ....i18n import _
 from ...files.detection_service import DetectionService
 from ...theme.manager import ThemeManager
-from ..common import PanelHeader, selection_of, viewport_of
+from ..common import selection_of, viewport_of
 from .file_card import (
     FileCardDelegate,
     apply_view_mode,
@@ -35,6 +35,7 @@ from .file_card import (
 from .filter_bar import FilterBar
 from .fs_model import SORT_NAME, FileFilterProxy, make_fs_model
 from .grid_view import GridView
+from .pane_tabs import PaneTabs
 from .view_controls import ViewControls
 
 NAME_LINES_DELAY_MS = 30  # rows arrive in bursts: measure the names once per burst
@@ -47,6 +48,8 @@ class FilePanel(QWidget):
     files_activated = pyqtSignal(list)  # Enter with several items selected: list[Path]
     selection_changed = pyqtSignal(list)  # list[Path], without ".."
     item_menu_requested = pyqtSignal(list, QPoint)  # list[Path] (the selection), global position
+    tab_changed = pyqtSignal()  # the tab on, or whether the local files' page is up
+    refreshed = pyqtSignal()  # what is on disk changed (F5, a sync, an export)
 
     def __init__(
         self,
@@ -79,13 +82,25 @@ class FilePanel(QWidget):
         layout = QVBoxLayout(self.local_page)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        self.header = PanelHeader(theme, _("Arquivos"), "grid_view")
+        # One tab, "Arquivos", with the view's buttons on its right (spec 129 R5): no count.
+        self.header = PaneTabs(theme)
+        self.header.add_tab("files", "grid_view", _("Arquivos"))
         self.controls = ViewControls(theme, self.header)
         self.grid_button = self.controls.grid_button
         self.list_button = self.controls.list_button
         self.sort_button = self.controls.sort_button
         self._sort_actions = self.controls.sort_actions
         layout.addWidget(self.header)
+        self.body = QStackedWidget()  # a page per tab of the header
+        layout.addWidget(self.body, 1)
+        files_page = QWidget()
+        self.body.addWidget(files_page)
+        self._tab_pages: dict[str, tuple[QWidget, tuple[QWidget, ...]]] = {
+            "files": (files_page, (self.sort_button, self.controls.modes))
+        }
+        files_layout = QVBoxLayout(files_page)
+        files_layout.setContentsMargins(0, 0, 0, 0)
+        files_layout.setSpacing(0)
         self.filter_bar = FilterBar(
             _("Filtrar por nome (* e ?)"),
             [
@@ -94,7 +109,7 @@ class FilePanel(QWidget):
                 ("visuals", _("Tipo do arquivo"), VISUALS),
             ],
         )
-        layout.addWidget(self.filter_bar)
+        files_layout.addWidget(self.filter_bar)
 
         self.model = make_fs_model(root, self, dot_dot=True)
         self.proxy = FileFilterProxy(hidden_dirs, parent=self, service=service)
@@ -108,8 +123,9 @@ class FilePanel(QWidget):
         self.view.setUniformItemSizes(True)
         self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.proxy.sort(0, Qt.SortOrder.AscendingOrder)
-        layout.addWidget(self.view, 1)
+        files_layout.addWidget(self.view, 1)
         self._apply_mode()
+        self.header.current_changed.connect(self._on_tab)
 
         self.controls.mode_changed.connect(self._on_mode_changed)
         self.controls.sort_changed.connect(self._apply_sort)
@@ -134,11 +150,8 @@ class FilePanel(QWidget):
         self._lines_timer.setSingleShot(True)
         self._lines_timer.setInterval(NAME_LINES_DELAY_MS)
         self._lines_timer.timeout.connect(self._flush_name_lines)
-        self.model.directoryLoaded.connect(self._update_count)
         self.model.directoryLoaded.connect(self._select_pending)
-        self.proxy.rowsInserted.connect(self._update_count)
         self.proxy.rowsInserted.connect(self._select_pending)
-        self.proxy.rowsRemoved.connect(self._update_count)
         self.proxy.rowsInserted.connect(self._on_rows_inserted)
         self.proxy.rowsRemoved.connect(self._remeasure_later)
         service.detected.connect(self._on_detected)
@@ -161,7 +174,6 @@ class FilePanel(QWidget):
         self.model.setRootPath(str(folder))
         self.view.setRootIndex(self.proxy.index_for(folder))
         self.service.results(self._folder)  # warm the sniff cache for status labels
-        self._update_count()
         self.refresh_name_lines()
 
     def show_alternate(self, widget: QWidget | None) -> None:
@@ -170,7 +182,36 @@ class FilePanel(QWidget):
         if widget is not None and self.pages.indexOf(widget) < 0:
             self.pages.addWidget(widget)
         self.pages.setCurrentWidget(widget or self.local_page)
-        self._find.setEnabled(widget is None)
+        self._find.setEnabled(widget is None and self.header.current() == "files")
+        self.tab_changed.emit()
+
+    # -- tabs -------------------------------------------------------------------------------------
+    def add_tab(
+        self, key: str, icon: str, text: str, page: QWidget, buttons: Sequence[QWidget] = ()
+    ) -> None:
+        """Another tab on the header, with its page and its own buttons on the right."""
+        self.body.addWidget(page)
+        for button in buttons:
+            self.header.add_button(button)
+            button.hide()
+        self._tab_pages[key] = (page, tuple(buttons))
+        self.header.add_tab(key, icon, text)
+
+    def show_tab(self, key: str) -> None:
+        self.header.set_current(key)
+
+    def shows_tab(self, key: str) -> bool:
+        """Is the tab ``key`` the one on, with the local files in view?"""
+        return self.header.current() == key and self.pages.currentWidget() is self.local_page
+
+    def _on_tab(self, key: str) -> None:
+        for name, (page, buttons) in self._tab_pages.items():
+            for button in buttons:
+                button.setVisible(name == key)
+            if name == key:
+                self.body.setCurrentWidget(page)
+        self._find.setEnabled(key == "files")
+        self.tab_changed.emit()
 
     def set_view_root(self, folder: Path) -> None:
         """The top the grid may go up to (spec 31: the selected project, else the root): there
@@ -186,6 +227,7 @@ class FilePanel(QWidget):
     def refresh(self) -> None:
         self._clear_counts()
         viewport_of(self.view).update()
+        self.refreshed.emit()
 
     def shutdown(self, msecs: int = 1000) -> bool:
         """Window close: the model stops talking to the proxy and this panel (see
@@ -217,6 +259,10 @@ class FilePanel(QWidget):
         self._apply_mode()
 
     def select_file(self, path: Path) -> None:
+        self.show_tab("files")
+        self._select(path)
+
+    def _select(self, path: Path) -> None:
         index = self.proxy.index_for(path)
         if index.isValid():
             self._pending_select = None
@@ -226,7 +272,7 @@ class FilePanel(QWidget):
 
     def _select_pending(self, *_args) -> None:
         if self._pending_select is not None:
-            self.select_file(self._pending_select)
+            self._select(self._pending_select)
 
     def item_count(self, folder: Path) -> int | None:
         """Cached entry count (None while counting in the pool, or if unreadable)."""
@@ -336,22 +382,18 @@ class FilePanel(QWidget):
         if self.proxy.root is not None and self._folder != self.proxy.root:
             self.folder_activated.emit(self._folder.parent)
 
-    def _update_count(self, *_args) -> None:
+    def entry_count(self) -> int:
+        """The entries the folder shows now, through the filter; ".." is a shortcut, not one."""
         root = self.view.rootIndex()
         rows = self.proxy.rowCount(root)
         if rows and self.proxy.is_up(self.proxy.index(0, 0, root)):
-            rows -= 1  # ".." is a shortcut, not an entry
-        if self.proxy.filtering:
-            total = self.proxy.unfiltered_count(root)
-            self.header.count.setText(_("({rows} de {total})").format(rows=rows, total=total))
-        else:
-            self.header.count.setText(f"({rows})")
+            rows -= 1
+        return rows
 
     def _on_filter_changed(self) -> None:
         bar = self.filter_bar
         category = bar.category_filter()
         self.proxy.set_filters(bar.name_text(), category)
-        self._update_count()
         self._remeasure_later()  # the rows that stay may all be shorter, or longer, than before
         if category.badges:
             self._request_pending_badges()

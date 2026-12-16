@@ -7,6 +7,7 @@ from ..sniff import FileSniff
 from .bands import BandsModule
 from .bands_dos import BandsDosModule
 from .base import CalculationModule, DetectionResult, FileRole, FolderListing, Method
+from .convergence import ConvergenceModule
 from .grid import GridModule
 from .info import CalcModule, ThermoPwModule, Wannier90Module
 from .load_cache import CLOSE_DROP_MIN_BYTES, drop_cached
@@ -19,6 +20,7 @@ REGISTRY: tuple[CalculationModule[Any, Any], ...] = (
     BandsModule(),
     PdosModule(),
     RelaxModule(),
+    ConvergenceModule(),
     ScfModule(),
     ThermoPwModule(),
     Wannier90Module(),

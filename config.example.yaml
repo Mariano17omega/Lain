@@ -106,8 +106,8 @@ plot:
   # The look of a new plot (figure size, line width, colors, background, legend) is not set here:
   # it comes from the plot styles in src/qe_studio/resources/templates/plot_styles/. padrao.yaml is
   # the default; copy it with another name to make a style, then pick it in "Estilo do gráfico".
-  # For a calculation with several figures (Wannier90): false opens them all at once; true asks
-  # which to open.
+  # For a calculation with several figures (Wannier90), shown in one tab: false generates them all;
+  # true asks which to generate.
   ask_figures: false
   export:
     # Any of: png, svg, pdf

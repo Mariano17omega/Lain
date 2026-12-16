@@ -1,5 +1,7 @@
 """``ui.font_scale`` (spec 19 R2): QSS, painted fonts, text-holding heights and the config key."""
 
+import re
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -63,7 +65,7 @@ def test_clamp_scale():
 
 def test_size_tokens_follow_the_scale():
     assert size_tokens(1.0) == {name: f"{px}px" for name, px in SIZE_BASE.items()}
-    assert size_tokens(1.5)["row_h"] == "33px"
+    assert size_tokens(1.5)["row_h"] == "39px"
 
 
 # -- the stylesheet ----------------------------------------------------------------------------
@@ -72,16 +74,17 @@ def test_stylesheet_scales_fonts_and_heights(qapp):
     scaled_sheet = ThemeManager("dark", font_scale=1.25).stylesheet()
     ThemeManager("dark")  # the scale is global: back to 1
     assert "font-size: 12px" in base and "font-size: 15px" in scaled_sheet
-    assert "height: 22px" in base and "height: 28px" in scaled_sheet  # the tree rows, 27.5 → 28
+    assert "height: 26px" in base and "height: 32px" in scaled_sheet  # the tree rows, 32.5 → 32
     assert "${" not in scaled_sheet
 
 
 def test_no_qss_font_size_escapes_the_regex():
-    """Every font-size of the styles is ``Npx``; a ``pt`` or ``em`` would ignore the scale."""
+    """Every font-size of the styles is a whole ``Npx``; a ``pt``, an ``em`` or a ``10.5px`` would
+    ignore the scale."""
     for name, text in style_files():
         for line in text.splitlines():
             if "font-size" in line:
-                assert line.strip().endswith("px;"), f"{name}: {line.strip()}"
+                assert re.fullmatch(r"font-size: \d+px;", line.strip()), f"{name}: {line.strip()}"
 
 
 # -- painted fonts and heights -----------------------------------------------------------------
@@ -170,8 +173,8 @@ def test_reloading_the_config_rescales_the_window(qtbot, main_window):
         grid_after = window.files.view.gridSize()
         assert grid_after.height() > grid_before.height()
         assert grid_after == card_size()
-        assert delegate.sizeHint(QStyleOptionViewItem(), index).height() == scaled(22) > tree_row
-        assert window.activity.width() == scaled(56) > 56
+        assert delegate.sizeHint(QStyleOptionViewItem(), index).height() == scaled(26) > tree_row
+        assert window.activity.width() == scaled(64) > 64
         assert "font-size: 19px" in window.theme.stylesheet()  # 12 * 1.6
     finally:
         window.theme.set_font_scale(1.0)

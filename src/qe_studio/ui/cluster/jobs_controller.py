@@ -1,5 +1,5 @@
 """The jobs of the cluster on the top bar (spec 64 R4–R6): when to ask, what the indicator says, the
-queue popup and what the answer tells the LED.
+queue popup and what the answer tells the reachability dot of "Rsync".
 
 ``cluster.jobs_command`` (``qstatus -a``) runs on the cluster when the window opens, then every
 ``cluster.jobs_poll_seconds`` while the window is active: each query logs in, so an inactive window
@@ -21,11 +21,12 @@ import time
 from collections.abc import Callable, Hashable
 
 from PyQt6.QtCore import QObject, Qt, QThreadPool, QTimer, pyqtSignal
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtGui import QAction, QGuiApplication
 
 from ...core.config import AppConfig
 from ...core.remote.cluster_jobs import Job, JobsSnapshot, fetch_jobs
 from ...core.remote.failure import RemoteFailure
+from ...core.sync.request import SYNC_OFF
 from ...core.tasks import TaskGroup
 from ...i18n import _
 from ..widgets.cluster.jobs_indicator import JobsIndicator
@@ -35,6 +36,19 @@ from .sync_coordinator import SyncCoordinator
 log = logging.getLogger(__name__)
 
 KEY = "jobs"
+NO_JOBS_COMMAND = _("Fila indisponível: configure cluster.jobs_command no config.yaml")
+
+
+def queue_text(running: str | None, waiting: int) -> str:
+    """What the indicator says of the user's jobs (spec 129 R3): the one named running, and how
+    many wait in the queue."""
+    if running is not None and waiting:
+        return _("Executando: {name} · {n} na fila").format(name=running, n=waiting)
+    if running is not None:
+        return _("Executando: {name}").format(name=running)
+    if waiting:
+        return _("{n} na fila").format(n=waiting)
+    return _("Nenhum job em execução")
 
 
 class JobsController(QObject):
@@ -59,6 +73,7 @@ class JobsController(QObject):
         self._pool = QThreadPool()  # no Qt parent (CLAUDE.md, Threading)
         self._pool.setMaxThreadCount(1)
         self._tasks = TaskGroup(self._pool)
+        self._action: QAction | None = None  # the menu's "Fila do cluster" (spec 129 R7)
         self.poll_timer = QTimer(self)
         self.poll_timer.timeout.connect(self.poll)
         self.rotation = QTimer(self)
@@ -72,16 +87,36 @@ class JobsController(QObject):
 
     @classmethod
     def for_window(cls, window) -> JobsController:
-        """The indicator goes left of the LED; the popup is the window's."""
+        """The indicator goes on the top bar, left of the panel selector; the popup is the
+        window's."""
         indicator = JobsIndicator(window.theme)
-        window.top_bar.add_before_led(indicator)
+        window.top_bar.add_status(indicator)
         popup = JobsPopup(window.theme, window)
         return cls(indicator, popup, window.sync, window.config, parent=window)
 
     @property
     def enabled(self) -> bool:
         """A cluster to sync with and a command to run (spec 64 R4.4)."""
-        return self.config.sync_enabled and bool(self.config.cluster.jobs_command)
+        return not self.disabled_reason()
+
+    def disabled_reason(self) -> str:
+        """Why there is no queue to show; "" when there is one."""
+        if not self.config.sync_enabled:
+            return SYNC_OFF
+        if not self.config.cluster.jobs_command:
+            return NO_JOBS_COMMAND
+        return ""
+
+    def bind_actions(self, actions: dict[str, QAction]) -> None:
+        """The menu's "Fila do cluster" (``jobs.show``), enabled while there is a queue."""
+        self._action = actions.get("jobs.show")
+        self._update_action()
+
+    def _update_action(self) -> None:
+        if self._action is not None:
+            reason = self.disabled_reason()
+            self._action.setEnabled(not reason)
+            self._action.setToolTip(reason)
 
     @property
     def busy(self) -> bool:
@@ -94,7 +129,10 @@ class JobsController(QObject):
         cluster = self.config.cluster
         self.poll_timer.setInterval(cluster.jobs_poll_seconds * 1000)
         self.rotation.setInterval(cluster.jobs_rotate_seconds * 1000)
+        self.popup.set_host(cluster.host)
+        self.popup.poll_seconds = cluster.jobs_poll_seconds
         self.indicator.setVisible(self.enabled)
+        self._update_action()
         if not self.enabled:
             return
         self.poll_timer.start()
@@ -198,25 +236,23 @@ class JobsController(QObject):
             text, tip = _("Jobs indisponíveis"), result.message
         else:
             mine = result.mine(cluster.user)
-            if mine:
-                name = mine[self._index % len(mine)].name
-                text = _("Executando: {name}").format(name=name)
-            else:
-                text = _("Nenhum job em execução")
+            waiting = len(result.queued(cluster.user))
+            text = queue_text(mine[self._index % len(mine)].name if mine else None, waiting)
             tip = _(
                 "Seus jobs: {running} em execução, {waiting} na fila · atualizado às {time}. "
                 "Clique para ver a fila do cluster."
-            ).format(
-                running=len(mine),
-                waiting=len(result.queued(cluster.user)),
-                time=clock(result.fetched_at),
-            )
+            ).format(running=len(mine), waiting=waiting, time=clock(result.fetched_at))
         if len(mine) > 1:
             if not self.rotation.isActive():
                 self.rotation.start()
         else:
             self.rotation.stop()
         self.indicator.set_text(text, tip)
+
+    def show_queue(self) -> None:
+        """The menu's "Fila do cluster": the indicator's popup."""
+        if self.enabled:
+            self.on_clicked()
 
     def on_clicked(self) -> None:
         """The queue, from the cache; asked again in the background when it is old. Without a

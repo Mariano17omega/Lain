@@ -1,4 +1,4 @@
-"""The eleven figures of a Wannier90 run (spec 114 R1, R2): what each draws with its defaults, the
+"""The figures of a Wannier90 run (spec 114 R1, R2): what each draws with its defaults, the
 temperatures, the CSV, the surface correction and which figures can open. No Qt.
 
 The tree is the user's illite slab with MeHg and its bands, PDOS and thermo_pw runs
@@ -93,6 +93,38 @@ def test_the_log_scales_follow_the_script(project):
     zte, dataset, params = load(project, "w90_zte")
     figure, __ = draw(zte, dataset, params)
     assert figure.axes[0].get_yscale() == "log" and figure.axes[0].get_ylim()[0] == 1e-4
+
+
+def _with_a_gap(dataset, rows: slice):
+    """The dataset with BoltzWann's values in ``rows`` of μ zeroed, as in a gap at low T."""
+    t = dataset.transport
+    zeroed = {}
+    for name in ("seebeck", "sigma", "sigma_s", "k", "kappa_e", "power", "zte"):
+        values = np.array(getattr(t, name))
+        values[rows] = 0.0
+        zeroed[name] = values
+    return replace(dataset, transport=replace(t, **zeroed))
+
+
+@pytest.mark.parametrize("kind", ["w90_seebeck", "w90_sigma", "w90_kappa_e", "w90_zte"])
+def test_the_curves_cross_a_gap_at_zero_without_a_break(project, kind):
+    """A NaN breaks a matplotlib line: the gap's zeros are drawn, on a log axis at its lower edge."""
+    module, dataset, params = load(project, kind)
+    gapped = _with_a_gap(dataset, slice(10, 20))
+    figure, __ = draw(module, gapped, params)
+    checked = 0
+    for ax in figure.axes:
+        for line in ax.get_lines():
+            y = np.asarray(line.get_ydata(), dtype=float)
+            if y.size != dataset.transport.mu.size:
+                continue  # a guide (the zero line, E_F)
+            assert np.isfinite(y[10:20]).all(), line.get_label()
+            if ax.get_yscale() == "log":
+                assert (y[10:20] == ax.get_ylim()[0]).all()
+            else:
+                assert (y[10:20] == 0).all()
+            checked += 1
+    assert checked >= 2
 
 
 def test_the_bands_figure_compares_wannier90_with_dft(project):
@@ -237,14 +269,21 @@ def test_zt_without_the_correction_on_a_surface_warns(project):
 def test_only_the_quantities_per_volume_have_the_surface_section(project, kind):
     module, dataset, __ = load(project, kind)
     fields = [f.name for f in module.param_schema(dataset) if f.section == "surface"]
-    per_volume = kind in ("w90_sigma", "w90_sigma_s", "w90_k", "w90_kappa_e", "w90_pf", "w90_zt")
+    per_volume = kind.removesuffix("_t") in (
+        "w90_sigma",
+        "w90_sigma_s",
+        "w90_k",
+        "w90_kappa_e",
+        "w90_pf",
+        "w90_zt",
+    )
     assert fields == (["surface_correction"] if per_volume else [])
     sections = {s.id for s in ordered_sections(module)}
     assert {f.section for f in module.param_schema(dataset)} <= sections
 
 
 # -- the dataset, the sources ----------------------------------------------------------------------
-def test_the_eleven_figures_share_one_dataset(project):
+def test_every_figure_shares_one_dataset(project):
     datasets = {id(load(project, kind)[1]) for kind in FIGURES}
     assert len(datasets) == 1
 
@@ -264,7 +303,7 @@ def test_without_thermo_pw_kappa_l_and_zt_do_not_open(project):
     assert all(not reason for __, reason in full)
     found = available_figures(parent, Sources(bands=project / "5_bands"))
     skipped = [(kind, reason) for kind, reason in found if reason]
-    assert [kind for kind, __ in skipped] == ["w90_kappa_l", "w90_zt"]
+    assert [kind for kind, __ in skipped] == ["w90_kappa_l", "w90_zt", "w90_zt_t"]
     assert skipped_message(skipped) == (
-        "Sem a pasta do thermo_pw: κ_L (Slack) e ZT total não foram gerados"
+        "Sem a pasta do thermo_pw: κ_L (Slack), ZT total e ZT total × T não foram gerados"
     )

@@ -21,6 +21,8 @@ from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
+from toast_helpers import told
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 
@@ -300,7 +302,7 @@ def markdown_scenario(window, project: Path) -> list[str]:
     viewer = open_text(window, path)
     viewer.set_rendered(True, remember=False)
     viewer.markdown.anchorClicked.emit(QUrl("outro.md"))
-    facts = [window.status.message.text()]
+    facts = [told(window)]
     viewer.set_rendered(False, remember=False)
     return facts
 

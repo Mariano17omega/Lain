@@ -93,14 +93,14 @@ def test_continue_waits_for_everything(qtbot, dialog, place):
     assert dialog.continue_button.toolTip() == "Escolha o input de SCF"
     pick_scf(qtbot, dialog, AL_SCF)
     assert dialog.continue_button.isEnabled()  # the folder's name is optional (spec 28 R5.3)
-    assert setup.name_preview.text() == "Será criada: Bands"
+    assert setup.name_preview.text() == "Será criada em Bands"
     assert setup.suffix_message.isHidden()
     setup.suffix_edit.setText("Al é")
     assert not dialog.continue_button.isEnabled()
     assert "letras sem acento" in setup.suffix_message.text()
     setup.suffix_edit.setText("Al")
     assert dialog.continue_button.isEnabled()
-    assert setup.name_preview.text() == "Será criada: Bands_Al"
+    assert setup.name_preview.text() == "Será criada em Bands_Al"
     setup.set_location(place / "nada")
     assert not dialog.continue_button.isEnabled()
     assert "não existe" in setup.location_message.text()
@@ -127,7 +127,7 @@ def test_an_input_that_is_not_an_scf_is_refused(qtbot, dialog, tmp_path):
     assert pick_scf(qtbot, dialog, text) is None
     assert "não parece um input" in dialog.setup.scf_message.text()
     assert pick_scf(qtbot, dialog, AL_SCF) is not None
-    assert dialog.setup.scf_message.isHidden()
+    assert dialog.setup.scf_message.text() == "✓ SCF válido"
 
 
 def test_a_file_is_checked_and_read_in_the_worker_never_on_the_gui_thread(qtbot, dialog, tmp_path):
@@ -163,7 +163,7 @@ def test_one_edit_asks_the_disk_about_the_place_once(dialog, monkeypatch):
 def test_name_preview_says_when_the_name_is_taken(qtbot, dialog, place):
     (place / "Bands_Al").mkdir()
     fill_setup(qtbot, dialog, "bandas")
-    assert dialog.setup.name_preview.text() == "Será criada: Bands_Al_1 — já existe Bands_Al"
+    assert dialog.setup.name_preview.text() == "Será criada em Bands_Al_1 — já existe Bands_Al"
 
 
 def test_a_place_outside_the_project_warns(qtbot, dialog, tmp_path):
@@ -298,19 +298,28 @@ def test_band_path_tab(qtbot, dialog):
     editor = tabs.widget_of("kpath")
     assert isinstance(editor, KPathEditor)
     tabs.tabs.setCurrentIndex(tabs.tab_labels().index("Bandas (bands.in)"))  # nothing is suggested
-    assert editor.table.rowCount() == 0
+    assert editor.text_box.toPlainText() == ""
     assert not dialog.create_button.isEnabled()
     assert dialog.create_button.toolTip() == "Defina ao menos 2 pontos do caminho"
     editor.set_path(AL_PATH)
     assert dialog.create_button.isEnabled()
     assert "K_POINTS crystal_b" in tabs.previews["bands"].toPlainText()
     assert not tabs.dirty  # a path shown by the program is not an edit
-    for _ in range(4):
-        editor.table.setCurrentCell(0, 0)
-        editor.remove_point()
+    editor.text_box.setPlainText("0 0 0 20 ! GAMMA")
+    tabs.flush()
     assert len(editor.value().points) == 1
     assert dialog.create_button.toolTip() == "Defina ao menos 2 pontos do caminho"
     assert tabs.dirty
+    editor.text_box.setPlainText("0.5 0 0 20 ! X\n0 0 0 20 ! GAMMA")
+    tabs.flush()
+    assert dialog.create_button.isEnabled()
+    preview = tabs.previews["bands"].toPlainText()
+    assert "0.50000000  0.00000000  0.00000000   20  ! X" in preview
+    editor.text_box.setPlainText("0.5 0 0 20 ! X\n0 0 0 ! GAMMA")
+    tabs.flush()
+    assert not dialog.create_button.isEnabled()
+    assert dialog.create_button.toolTip().startswith("Linha 2: ")
+    assert [s.cursor.blockNumber() for s in editor.text_box.extraSelections()] == [1]
 
 
 def test_band_path_that_collapses_is_noted_and_marked_but_never_blocks(qtbot, dialog, tmp_path):
@@ -324,11 +333,11 @@ def test_band_path_that_collapses_is_noted_and_marked_but_never_blocks(qtbot, di
     assert dialog.create_button.isEnabled()
     warnings = tabs.files_view.warnings.text()
     assert "Segmento A→L colapsa no eixo x do bands.x" in warnings
-    assert editor.table.item(4, 0).toolTip().startswith("Segmento A→L colapsa")
+    assert editor.message.text().startswith("Segmento A→L colapsa")
     editor.distribute_button.click()
     tabs.flush()
     assert "colapsa" not in tabs.files_view.warnings.text()
-    assert editor.table.item(4, 0).toolTip() == ""
+    assert editor.message.isHidden()
     assert tabs.dirty  # a click on "Distribuir pelo comprimento" is the user's edit
     assert dialog.create_button.isEnabled()
 
@@ -345,7 +354,7 @@ def test_band_path_without_a_readable_structure(qtbot, dialog, tmp_path):
     warnings = tabs.files_view.warnings.text()
     assert "checagem do eixo x das bandas não feita" in warnings
     assert "colapsa" not in warnings
-    assert all(editor.table.item(row, 0).toolTip() == "" for row in range(editor.table.rowCount()))
+    assert editor.message.isHidden() and editor.text_box.extraSelections() == []
 
 
 def test_files_tab_lists_what_will_be_written(qtbot, dialog, place):
@@ -391,7 +400,7 @@ def test_changing_the_type_rebuilds_step_2(qtbot, dialog):
 def test_the_charge_type_names_its_input_after_the_folder(qtbot, dialog):
     """Spec 29: ``pp_<nome>_charge.in`` takes the name typed in step 1, so changing it rebuilds
     step 2 (the other types keep their fields: ``test_back_keeps_both_steps``)."""
-    assert dialog.setup.type_combo.findText("Carga") >= 0
+    assert dialog.setup.type_cards.cards["charge"].name.text() == "Carga"
     tabs = to_files(qtbot, dialog, "charge", suffix="Al")
     assert tabs.tab_labels()[:3] == ["Script (charge.qsub)", "SCF (scf_al.in)", "pp_Al_charge.in"]
     assert tabs.widget_of("name:pp_charge").text() == "pp_Al_charge.in"
@@ -702,7 +711,7 @@ def test_a_bulk_is_refused_for_a_molecule_on_a_surface(qtbot, dialog):
     assert dialog.setup.scf_label.text() == "SCF da superfície *"
     dialog.setup.set_type("slab")
     assert dialog.continue_button.isEnabled()
-    assert dialog.setup.reason.isHidden() and dialog.setup.scf_message.isHidden()
+    assert dialog.setup.reason.isHidden() and dialog.setup.scf_message.text() == "✓ SCF válido"
 
 
 def type_into(qtbot, edit: QLineEdit, text: str) -> None:

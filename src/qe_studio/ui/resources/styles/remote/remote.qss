@@ -14,6 +14,9 @@
     background: ${remote_panel};
     border: none;
     show-decoration-selected: 1;
+    /* The rules below paint the selected row: the palette's highlight under them would
+       brighten the indentation. */
+    selection-background-color: transparent;
 }
 #remoteFileList {
     background: ${remote_panel};
@@ -35,8 +38,9 @@
 #remoteTree::branch {
     background: ${remote_panel};
 }
+/* Already painted with the row: a second translucent layer would show. */
 #remoteTree::branch:selected {
-    background: ${accent_soft};
+    background: transparent;
 }
 #remoteTree::branch:has-children:closed {
     border-image: none;

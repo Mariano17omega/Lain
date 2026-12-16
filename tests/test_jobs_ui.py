@@ -13,6 +13,7 @@ from qe_studio.core.config import LoadedConfig, parse_config
 from qe_studio.core.remote.failure import RemoteFailure
 from qe_studio.core.sync.monitor import ConnectionState
 from qe_studio.ui import shutdown
+from qe_studio.ui.cluster import jobs_controller
 from qe_studio.ui.theme.scale import scaled
 from qe_studio.ui.widgets.cluster.jobs_popup import CANCEL, EMPTY, FAILURE, LOADING, TABLE, WIDTH
 
@@ -67,18 +68,21 @@ def test_hidden_without_a_command(make):
     assert window.jobs.indicator.isHidden() and fetch.calls == []
 
 
-def test_the_indicator_is_left_of_the_led(make):
+def test_the_indicator_is_left_of_the_panel_selector(make):
     window, _fetch = make()
     bar = window.top_bar
     layout = bar.layout()
     assert layout is not None
-    order = [
-        layout.indexOf(widget)
-        for widget in (bar.breadcrumb, bar.plot_file, window.jobs.indicator, bar.led)
-    ]
-    assert order == sorted(order) and order[3] == order[2] + 1
-    separator = layout.itemAt(order[3] + 1)
-    assert separator is not None and separator.widget().objectName() == "topSeparator"
+    widgets = (
+        bar.breadcrumb,
+        bar.plot_file,
+        bar.cluster_badge,
+        window.jobs.indicator,
+        bar.separator,
+        bar.panels,
+    )
+    order = [layout.indexOf(widget) for widget in widgets]
+    assert order == list(range(order[0], order[0] + len(widgets)))
     assert window.jobs.indicator.isVisible()
 
 
@@ -103,9 +107,22 @@ def test_no_job_of_the_user(make):
 
 def test_one_running_job_and_the_tooltip(make):
     window, _ = make(FakeFetch(snapshot(with_mine("Bands-kao-b", waiting=2))))
-    assert text(window) == "Executando: Bands-kao-b"
+    assert text(window) == "Executando: Bands-kao-b · 2 na fila"  # spec 129 R3
     assert "1 em execução, 2 na fila" in window.jobs.indicator.toolTip()
     assert not window.jobs.rotation.isActive()
+
+
+def test_only_waiting_jobs_say_how_many(make):
+    """Spec 129 R3: none of the user's running, two of theirs in the queue."""
+    window, _ = make(FakeFetch(snapshot(with_mine(waiting=2))))
+    assert text(window) == "2 na fila"
+
+
+def test_queue_text():
+    assert jobs_controller.queue_text("PDS-B", 1) == "Executando: PDS-B · 1 na fila"
+    assert jobs_controller.queue_text("PDS-B", 0) == "Executando: PDS-B"
+    assert jobs_controller.queue_text(None, 3) == "3 na fila"
+    assert jobs_controller.queue_text(None, 0) == "Nenhum job em execução"
 
 
 def test_the_name_rotates_among_the_running_jobs(make):
@@ -178,6 +195,27 @@ def open_popup(qtbot, window):
     popup = window.jobs.popup
     qtbot.waitUntil(popup.isVisible, timeout=2000)
     return popup
+
+
+def test_the_menu_opens_the_queue(qtbot, make):
+    """Spec 129 R7: "Fila do cluster" is the indicator's click."""
+    window, _ = make(FakeFetch(snapshot(with_mine("Bands-kao-b"))))
+    action = window._actions["jobs.show"]
+    assert action.text() == "Fila do cluster" and action.isEnabled()
+    assert action.toolTip() == action.text()  # no reason: Qt shows the text
+    action.trigger()
+    qtbot.waitUntil(window.jobs.popup.isVisible, timeout=2000)
+
+
+def test_no_queue_menu_without_a_cluster(main_window):
+    action = main_window._actions["jobs.show"]
+    assert not action.isEnabled() and "Sincronização desligada" in action.toolTip()
+
+
+def test_no_queue_menu_without_a_command(make):
+    window, _ = make(wait=False, jobs_command="")
+    action = window._actions["jobs.show"]
+    assert not action.isEnabled() and "cluster.jobs_command" in action.toolTip()
 
 
 def test_the_popup_shows_both_sections_and_the_columns(qtbot, make):
@@ -338,7 +376,7 @@ def test_the_answers_feed_the_led(qtbot, make):
     assert monitor.state is ConnectionState.OFFLINE
     answer(qtbot, window, fetch, MISSING)  # it answered, the command is missing: reachable
     assert monitor.state is ConnectionState.ONLINE
-    assert window.top_bar.led.state == "online"
+    assert window.activity.rsync.dot_state == "online"
 
 
 @pytest.mark.parametrize("failure", [REFUSED, MISSING])

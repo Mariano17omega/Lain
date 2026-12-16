@@ -8,8 +8,9 @@ Where each source comes from, in order (the user's decision on the spec's review
 3. nothing: the dialog asks, unless the user left that source empty before
    (``FolderMemory.declined_sources``).
 
-The thermo_pw folder of the 2D layer (spec 123) is a row only on a surface, and the dialog asks for it
-by itself only when the ``.win`` sets ``boltz_2d_dir`` to x, y or z.
+One thermo_pw folder, the bulk's or the 2D layer's own run (spec 149, told apart by the vacuum of its
+pw.x input). On a surface the dialog also has "Usar aproximação 2D": it opens until that is answered,
+unless the thermo_pw is a layer's (only 2D then).
 
 ``plan_sources`` and ``check_source`` read the disk: they run in a worker.
 """
@@ -22,8 +23,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ....i18n import _, ngettext
-from ...analysis.layer2d import layer_structure
-from ...analysis.surface import SURFACE_DIRECTIONS, looks_like_surface
+from ...analysis.layer2d import input_cell
+from ...analysis.surface import looks_like_surface
 from ...qe.wannier90.sources import (
     FILE_KEYS,
     SOURCE_KEYS,
@@ -48,8 +49,8 @@ __all__ = [
     "SourceRow",
     "available_figures",
     "check_source",
-    "chosen_figures",
-    "figure_rows",
+    "figure_reasons",
+    "is_layer_run",
     "plan_sources",
     "resolve_sources",
     "skipped_message",
@@ -78,7 +79,6 @@ SOURCE_ROWS = (
     SourceRow("bands"),
     SourceRow("pdos"),
     SourceRow("thermo_pw"),
-    SourceRow("thermo_layer", surface_only=True),  # the 2D layer's elastic constants (spec 123)
     SourceRow("bulk_scf", surface_only=True),
 )
 
@@ -115,9 +115,8 @@ class SourcePlan:
     folder: Path
     resolved: Resolved
     is_surface: bool
-    layer_2d: bool = (
-        False  # ``boltz_2d_dir`` is x, y or z: the layer's thermo_pw is asked (spec 123)
-    )
+    use_2d: bool | None = None  # "Usar aproximação 2D" as answered before (spec 149); None: never
+    layer_run: bool = False  # the known thermo_pw is of a layer (vacuum in its pw.x input)
 
     @property
     def sources(self) -> Sources:
@@ -131,33 +130,60 @@ class SourcePlan:
     @property
     def asking(self) -> tuple[str, ...]:
         """The sources that are needed, unknown and not left empty before: the dialog asks for them.
-        The bulk's SCF only on a surface without the thermo_pw folder (whose pw.x input is the bulk
-        otherwise); the layer's thermo_pw only with ``boltz_2d_dir`` (spec 123 R1)."""
+        The bulk's SCF only on a surface without a thermo_pw folder of the bulk (whose pw.x input is
+        the bulk otherwise)."""
         needed: list[str] = list(ALWAYS_ASKED)
-        if self.is_surface and self.layer_2d:
-            needed.append("thermo_layer")
-        if self.is_surface and self.sources.thermo_pw is None:
+        if self.is_surface and (self.sources.thermo_pw is None or self.layer_run):
             needed.append("bulk_scf")
         known = self.sources.mapping()
         return tuple(k for k in needed if k not in known and k not in self.resolved.declined)
+
+    @property
+    def must_ask_2d(self) -> bool:
+        """A surface with the bulk's thermo_pw and "Usar aproximação 2D" never answered."""
+        return (
+            self.is_surface
+            and self.use_2d is None
+            and self.sources.thermo_pw is not None
+            and not self.layer_run
+        )
 
 
 def plan_sources(result: DetectionResult, memory: FolderMemory | None) -> SourcePlan:
     """The sources of ``result``'s folder and whether it is a surface (its ``.win``). Raises
     ``LoadError`` without the ``.win`` or a transport grid: then nothing is asked nor opened."""
     win, __ = required(result)
+    resolved = resolve_sources(result.folder, memory)
+    thermo = resolved.sources.thermo_pw
     return SourcePlan(
         result.folder,
-        resolve_sources(result.folder, memory),
+        resolved,
         looks_like_surface(win),
-        win.normal in SURFACE_DIRECTIONS,
+        memory.use_2d(result.folder) if memory is not None else None,
+        thermo is not None and is_layer_run(thermo),
     )
+
+
+def is_layer_run(folder: Path) -> bool:
+    """Whether the thermo_pw folder is of a layer: a vacuum in its pw.x input. False when it cannot be
+    read. Worker."""
+    from ...calc_create.folders import FolderInputError
+    from ...calc_create.wannier.sources import read_thermo_folder
+
+    try:
+        pw_in = read_thermo_folder(folder).pw_in
+        if pw_in is None:
+            return False
+        read = input_cell(pw_in.read_text(encoding="utf-8", errors="replace"))
+    except (FolderInputError, OSError, ValueError):
+        return False
+    return read is not None and read[1]
 
 
 def check_source(key: str, path: Path) -> str:
     """Why ``path`` cannot be the source ``key`` ("" when it can), as spec 112 checks the folders of
-    "Criar cálculo": a complete bands or PDOS run, a thermo_pw folder, a pw.x input; the layer's
-    thermo_pw folder also needs a vacuum in its pw.x input (spec 123 R1). Worker."""
+    "Criar cálculo": a complete bands or PDOS run, a thermo_pw folder (of the bulk or of a layer), a
+    pw.x input. Worker."""
     from ...calc_create.folders import FolderInputError
     from ...calc_create.wannier.sources import NOT_BANDS, NOT_PDOS, read_thermo_folder
     from ...detection import detect_folder
@@ -170,10 +196,6 @@ def check_source(key: str, path: Path) -> str:
                 return (NOT_BANDS if key == "bands" else NOT_PDOS).format(name=path.name)
         elif key == "thermo_pw":
             read_thermo_folder(path)
-        elif key == "thermo_layer":
-            pw_in = read_thermo_folder(path).pw_in  # never None: it raises without one
-            if pw_in is not None:
-                layer_structure(pw_in.read_text(encoding="utf-8", errors="replace"))
         elif key == "bulk_scf" and sniff(path).kind is not FileKind.PW_IN:
             return _("{name} não é uma entrada do pw.x").format(name=path.name)
     except (FolderInputError, ValueError) as exc:
@@ -199,39 +221,34 @@ def available_figures(
     return found
 
 
-def figure_rows(result: DetectionResult, memory: FolderMemory | None) -> list[tuple[str, str]]:
-    """The figures of ``result``'s folder for the panel's "Tipo de gráfico" (spec 121), as
-    ``(kind, reason)``: the reason only when a source the figure needs was left empty, since an
-    unknown one is asked for when the figures open. Reads the disk (worker)."""
-    from .. import module_for
-
-    resolved = resolve_sources(result.folder, memory)
-    rows = []
-    for kind in result.module.figures:
-        needs: Iterable[str] = getattr(module_for(kind), "needs", ())
-        left = [k for k in needs if getattr(resolved.sources, k) is None and k in resolved.declined]
-        rows.append((kind, "; ".join(MISSING_TEXT[key] for key in left)))
-    return rows
-
-
-def chosen_figures(
-    figures: list[tuple[str, str]], choice: str | None
-) -> tuple[list[str], list[tuple[str, str]]]:
-    """What "Gerar Plot" opens with the panel's "Tipo de gráfico" (spec 121), from
-    ``available_figures``: with no choice (all of them) every figure that can open; with one, that
-    figure alone. Also the ``(kind, reason)`` of those left out because they cannot open (a choice
-    no longer among the figures is all of them)."""
-    if choice is not None and any(kind == choice for kind, __ in figures):
-        figures = [(kind, reason) for kind, reason in figures if kind == choice]
-    return [kind for kind, reason in figures if not reason], [f for f in figures if f[1]]
-
-
 MISSING_TEXT = {
     "bands": _("Sem a pasta de bandas"),
     "pdos": _("Sem a pasta de PDOS"),
     "thermo_pw": _("Sem a pasta do thermo_pw"),
     "bulk_scf": _("Sem o SCF do bulk"),
 }
+
+
+NEEDS_TEXT = {
+    "bands": _("precisa da pasta de bandas"),
+    "pdos": _("precisa da pasta de PDOS"),
+    "thermo_pw": _("precisa do thermo_pw"),
+    "bulk_scf": _("precisa do SCF do bulk"),
+}
+
+
+def figure_reasons(parent: CalculationModule[Any, Any], sources: Sources) -> dict[str, str]:
+    """For each figure of ``parent`` that cannot open, why, as the list of figures says it beside
+    its group (spec 134 R3)."""
+    from .. import module_for
+
+    reasons = {}
+    for kind, reason in available_figures(parent, sources):
+        if reason:
+            needs: Iterable[str] = getattr(module_for(kind), "needs", ())
+            missing = [key for key in needs if getattr(sources, key) is None]
+            reasons[kind] = "; ".join(NEEDS_TEXT[key] for key in missing)
+    return reasons
 
 
 def skipped_message(skipped: list[tuple[str, str]]) -> str:

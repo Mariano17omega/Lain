@@ -36,7 +36,8 @@ class SyncReport:
     auth_failed: bool = False  # the cluster refused the credentials
     # Edited, created or removed locally between the preview and the transfer: left alone (R3.1).
     changed_locally: tuple[str, ...] = ()
-    # What rsync could not read (a folder without permission, a file that vanished): left out.
+    # What could not be read (a folder without permission, a file that vanished, a local file where
+    # the cluster has a folder): left out.
     not_read: tuple[str, ...] = ()
 
     @property

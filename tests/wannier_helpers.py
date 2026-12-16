@@ -2,8 +2,8 @@
 its bands and PDOS runs and the bulk's thermo_pw run (the fixtures of specs 107, 110, 112 and 113),
 and the ``fingerprint.md`` "Criar cálculo" writes (paths relative to the project's root).
 
-The slab's ``.win`` has ``boltz_2d_dir = z``: the dialog "Pastas do Wannier90" asks for the 2D layer's
-thermo_pw folder (spec 123 R1) unless it was left empty before (``decline_layer``)."""
+The slab is a surface: the dialog "Pastas do Wannier90" asks "Usar aproximação 2D" (spec 149) unless
+it was answered before (``answer_2d``)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ FINGERPRINT = """# Fingerprint do cálculo
 | Tipo de cálculo | Wannier90 (BoltzWann) (`wannier90`) |
 | Pasta do cálculo de bandas (`bands`) | `proj/5_bands` |
 | Pasta do cálculo de PDOS (`pdos`) | `proj/3_pdos` |
-| Pasta do thermo_pw (bulk) (`thermo_pw`) | `proj/thermo` |
+| Pasta do thermo_pw (`thermo_pw`) | `proj/thermo` |
 """
 BULK_ROW = "| SCF do bulk (`bulk_scf`) | `proj/thermo/scf-base.in` |\n"
 FOLDERS = {
@@ -47,6 +47,6 @@ def write_fingerprint(folder: Path, text: str = FINGERPRINT) -> None:
     (folder / "fingerprint.md").write_text(text, encoding="utf-8")
 
 
-def decline_layer(memory: FolderMemory, folder: Path) -> None:
-    """The 2D layer's thermo_pw folder left empty in the dialog: not asked for again (spec 123 R1)."""
-    memory.set_sources(folder, {}, declined=["thermo_layer"])
+def answer_2d(memory: FolderMemory, folder: Path, use: bool = False) -> None:
+    """ "Usar aproximação 2D" answered before: the dialog does not open for it (spec 149)."""
+    memory.set_use_2d(folder, use)

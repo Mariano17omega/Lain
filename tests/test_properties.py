@@ -22,7 +22,14 @@ from hypothesis import strategies as st
 
 from fragment_helpers import SMALL
 from qe_studio.core.calc_create.fragments import atom_rows, split_input
-from qe_studio.core.calc_create.kpath import KMesh, KPath, KPoint, to_card
+from qe_studio.core.calc_create.kpath import (
+    KMesh,
+    KPath,
+    KPoint,
+    format_path,
+    parse_path,
+    to_card,
+)
 from qe_studio.core.files.filtering import name_matcher
 from qe_studio.core.files.navigation import NavigationHistory
 from qe_studio.core.plotting.grid import MAX_SIZE, GridCell, GridSpec, PlotRef
@@ -634,6 +641,15 @@ def test_crystal_b_card_round_trip(path):
     assert card.weights[-1] == 1 and all(card.weights[i] == 1 for i in path.breaks)
     assert card.labels == tuple(p.label for p in path.points)
     assert card.path_length == sum(path.weights()[:-1]) + 1
+
+
+@given(kpaths())
+def test_typed_path_round_trip(path):
+    """The text the editor shows (``format_path``) reads back as the same card (spec 150)."""
+    parsed = parse_path(format_path(path))
+    assert parsed.invalid == () and parsed.path.errors == ()
+    assert to_card(parsed.path) == to_card(path)
+    assert parsed.path.breaks >= path.breaks  # a weight of 1 is a break too
 
 
 @given(st.tuples(*[st.integers(1, 60)] * 3), st.tuples(*[st.integers(0, 1)] * 3))

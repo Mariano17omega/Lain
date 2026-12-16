@@ -55,6 +55,10 @@ def _delete(folder: Path, kind: str) -> str | None:
     return None
 
 
+def _nothing() -> None:
+    """What ``when_written`` queues: it runs after the writes asked before it."""
+
+
 class PlotSettingsStore(QObject):
     """Pending edits by plot key, written 1 s after the last one (or at once when asked)."""
 
@@ -130,6 +134,12 @@ class PlotSettingsStore(QObject):
         """``read_plot_file`` in the worker, after the writes asked before it; then
         ``on_done(key, (params or None, warnings))``."""
         self._reads.submit(key, read_plot_file, folder, kind, on_done=on_done, on_error=on_error)
+
+    def when_written(self, key: str, on_done: Callable[[str, None], None]) -> None:
+        """``on_done(key, None)`` once every edit made until now is in its file: before something
+        else reads the ``.plot`` files (the export of the project, spec 146)."""
+        self.flush()
+        self._reads.submit(key, _nothing, on_done=on_done)
 
     def cancel_read(self, key: str) -> None:
         """The read of plot ``key`` is not wanted any more: its callback never runs."""

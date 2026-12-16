@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+from ....i18n import _
 from ..edits import put_mesh
 from ..scf_info import ScfInfo
 from .base import CalcType, FormField, PlannedFile, Work
@@ -21,6 +22,9 @@ def scf_input(scf: ScfInfo) -> InputFile:
 class ScfType(CalcType):
     id: ClassVar[str] = "scf"
     label: ClassVar[str] = "SCF"
+    badge: ClassVar[str] = "SCF"
+    badge_style: ClassVar[str] = "scf"
+    summary: ClassVar[str] = _("Autoconsistente a partir de uma estrutura")
     folder_prefix: ClassVar[str] = "SCF"
     script_stem: ClassVar[str] = "scf"
     script_template: ClassVar[str] = "qsub/scf.qsub.j2"

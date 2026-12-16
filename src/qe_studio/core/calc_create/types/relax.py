@@ -29,6 +29,9 @@ ION_DYNAMICS = ("bfgs", "damp")
 class RelaxType(CalcType):
     id: ClassVar[str] = "relax"
     label: ClassVar[str] = _("Relaxamento")
+    badge: ClassVar[str] = "RLX"
+    badge_style: ClassVar[str] = "relax"
+    summary: ClassVar[str] = _("Posições atômicas, ou também a célula (vc-relax)")
     folder_prefix: ClassVar[str] = "Relax"
     script_stem: ClassVar[str] = "relax"
     script_template: ClassVar[str] = "qsub/relax.qsub.j2"

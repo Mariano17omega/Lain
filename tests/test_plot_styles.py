@@ -314,6 +314,7 @@ def test_every_plot_offers_the_style_first_and_every_color_can_come_from_a_style
         SPIN_BANDS,
         FIXTURES / "al_pdos_flat",
         FIXTURES / "si_relax",
+        FIXTURES / "qe71_montmorillonite_conv" / "ecutwfc",
     ):
         session = session_of(folder)
         plots.append((session.module, session.dataset))

@@ -74,8 +74,9 @@ of a whole folder never replaces anything.
 
 ## Cluster mode
 
-The **Cluster** button swaps the tree and grid for the remote files (red background). Listings are kept in memory
-per session and refreshed in the background after 60 s. Context menu:
+The **Cluster** button (or *Cluster ▸ Modo cluster*) swaps the tree and grid for the remote files (red background),
+and the top bar shows **MODO CLUSTER · host** with **Sair do modo cluster** (or `Esc`, outside a text field).
+Listings are kept in memory per session and refreshed in the background after 60 s. Context menu:
 
 - **Baixar** (download) — the usual pull, with preview.
 - **Plotar** (plot) — copies the folder (less `sync.exclude`) into the local `tmp_remote/` and plots from there; each
@@ -117,6 +118,9 @@ sequenceDiagram
 If a job of yours with the same `#$ -N` is already running or waiting anywhere, a dialog asks first ("Voltar" /
 *Back* is the default). `submitted_jobs.log` (in the data folder) remembers Lain-submitted jobs still in the queue.
 
+When the connection drops or times out before `qsub` answers, Lain looks for the new job in the queue. If it cannot
+tell, a warning says that the job **may have been submitted**: check the queue before submitting again.
+
 ### Cancel
 
 Never by guessing: a **fresh queue** right before acting decides.
@@ -126,8 +130,8 @@ stateDiagram-v2
     [*] --> Query: fresh queue
     Query --> Running: job with <name>.o<id> in the folder
     Query --> Waiting: job queued, not started
-    Running --> Exit: touch prefix.EXIT (one per prefix of the SCF/relax/vc-relax inputs; folder menu or ✕ button of the queue popup)
-    Waiting --> Qdel: qdel id (✕ button of the queue popup)
+    Running --> Exit: touch prefix.EXIT (one per prefix of the SCF/relax/vc-relax inputs; folder menu or "Stop" button of the queue popup)
+    Waiting --> Qdel: qdel id ("Cancel" button of the queue popup)
     Exit --> [*]: pw.x stops at its next check
     Qdel --> [*]
 ```
@@ -139,10 +143,12 @@ failure. In an older or hand-written script, the next commands still run (nscf, 
 
 In the queue popup (the jobs indicator on the top bar), a job of yours that Lain submitted is known to the
 [history](#history): clicking its name opens its folder in the current mode, as in the "History" panel, and, when it
-is **running**, the row's ✕ button leads to the folder's own "Cancelar simulação…" (fresh queue, `<name>.o<id>` in
+is **running**, the row's **Stop** button leads to the folder's own "Cancelar simulação…" (fresh queue, `<name>.o<id>` in
 the folder, dialog with the folder and the command). When the folder no longer holds the job (moved, renamed),
 nothing is created and a notice says why. A job Lain did not submit has no known folder: stop it from its folder's
-menu in cluster mode.
+menu in cluster mode. A job of yours **waiting** has the **Cancel** button (`qdel`). The popup's
+footer says when the queue was read and how often it is read again (`cluster.jobs_poll_seconds`), and **History**
+opens the [history panel](#history).
 
 ### Delete (trash)
 
@@ -158,7 +164,7 @@ answer of the queue: waiting, running, done, failed or undefined. With a cluster
 clicking it again hides the panel, and "Back to the tree" returns to the explorer.
 
 - **Click a row**: opens the simulation's folder **in the current mode**: the local folder in local mode, the cluster's
-  in cluster mode. When it was deleted, the nearest parent opens and the status bar says so. A folder outside the
+  in cluster mode. When it was deleted, the nearest parent opens and a notice says so. A folder outside the
   selected project does not open: select that project or "All".
 - **Remove from history**: deletes the record only; no file, local or on the cluster, is touched.
 - **Refresh status**: decides the row's state again (the queue and, once the job left it, the folder's outputs on the
@@ -166,6 +172,12 @@ clicking it again hides the panel, and "Back to the tree" returns to the explore
   `cluster.jobs_command`.
 - **Details…**: every stored field of the row, with "Copy".
 - **Clear history** (header button): after asking, deletes the finished runs; the ones queued or running stay.
+
+The chips above the list (**All**, **Running**, **Queued**, **Done**, **Failed** and, only when there is one,
+**Undefined**) count the runs in each state and filter the list; the chosen one is remembered. A failure shows, in
+red, the stored reason (for example "CRASH file") and, when the local copy of the log that judged it exists, the
+**Open** link opens that file in the viewer (also from the row's menu). Nothing is downloaded from the cluster for
+it.
 
 A new submission from the same folder is always a new row: fixing the error and running again does not change the
 "Failed" of the earlier attempt.

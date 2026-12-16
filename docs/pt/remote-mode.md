@@ -74,8 +74,9 @@ enviado. O envio de uma pasta inteira nunca substitui nada.
 
 ## Modo cluster
 
-O botão **Cluster** troca árvore e grade pelos arquivos remotos (fundo vermelho). Listagens ficam em memória por
-sessão e são refeitas em segundo plano após 60 s. Menu de contexto:
+O botão **Cluster** (ou *Cluster ▸ Modo cluster*) troca árvore e grade pelos arquivos remotos (fundo vermelho), e a
+barra de cima mostra **MODO CLUSTER · host** com **Sair do modo cluster** (ou `Esc`, fora de um campo de texto).
+Listagens ficam em memória por sessão e são refeitas em segundo plano após 60 s. Menu de contexto:
 
 - **Baixar** — o pull comum, com prévia.
 - **Plotar** — copia a pasta (menos `sync.exclude`) para `tmp_remote/` local e plota de lá; cada plot novo sobrescreve
@@ -117,6 +118,9 @@ sequenceDiagram
 Se um job seu com o mesmo `#$ -N` já roda ou espera em qualquer lugar, um diálogo pergunta antes ("Voltar" é o padrão).
 O `submitted_jobs.log` (na pasta de dados) lembra jobs enviados pelo Lain ainda na fila.
 
+Quando a conexão cai ou o tempo se esgota antes da resposta do `qsub`, o Lain procura o job novo na fila. Se não der
+para saber, um aviso diz que o job **pode ter sido submetido**: confira a fila antes de submeter de novo.
+
 ### Cancelar
 
 Nunca por palpite: uma **fila fresca** logo antes de agir decide.
@@ -126,8 +130,8 @@ stateDiagram-v2
     [*] --> Consulta: fila fresca
     Consulta --> Rodando: job com <nome>.o<id> na pasta
     Consulta --> Esperando: job na fila, ainda não iniciou
-    Rodando --> Exit: touch prefix.EXIT (um por prefix dos inputs SCF/relax/vc-relax; menu da pasta ou botão ✕ do popup da fila)
-    Esperando --> Qdel: qdel id (botão ✕ do popup da fila)
+    Rodando --> Exit: touch prefix.EXIT (um por prefix dos inputs SCF/relax/vc-relax; menu da pasta ou botão "Parar" do popup da fila)
+    Esperando --> Qdel: qdel id (botão "Cancelar" do popup da fila)
     Exit --> [*]: pw.x para no próximo check
     Qdel --> [*]
 ```
@@ -138,9 +142,11 @@ termina depois do pw.x parado e o e-mail avisa a falha. Num script antigo ou esc
 
 No popup da fila (o indicador de jobs da barra superior), um job seu que o Lain submeteu é conhecido pelo
 [histórico](#historico): clicar no nome abre a pasta dele no modo atual, como no painel "Histórico", e, se ele está
-**rodando**, o botão ✕ da linha leva ao mesmo "Cancelar simulação…" da pasta (fila fresca, `<nome>.o<id>` na pasta,
+**rodando**, o botão **Parar** da linha leva ao mesmo "Cancelar simulação…" da pasta (fila fresca, `<nome>.o<id>` na pasta,
 diálogo com a pasta e o comando). Se a pasta não tem mais o job (movida, renomeada), nada é criado e um aviso diz
-por quê. Um job que o Lain não submeteu não tem pasta conhecida: pare-o pelo menu da pasta no modo cluster.
+por quê. Um job que o Lain não submeteu não tem pasta conhecida: pare-o pelo menu da pasta no modo cluster. Um job
+seu **na fila** tem o botão **Cancelar** (`qdel`). O rodapé do popup diz quando a fila foi lida e de quanto em quanto
+tempo ela é lida de novo (`cluster.jobs_poll_seconds`), e **Histórico** abre o [painel do histórico](#historico).
 
 ### Apagar (lixeira)
 
@@ -156,7 +162,7 @@ cada resposta da fila: esperando, executando, concluída, com falha ou indefinid
 **Cluster › Histórico de execuções**); clicar de novo esconde o painel, e "Voltar à árvore" volta ao explorador.
 
 - **Clique numa linha** — abre a pasta da simulação **no modo atual**: no modo local, a pasta local; no modo cluster, a
-  do cluster. Se ela foi apagada, abre a pasta pai mais próxima e a barra de status avisa. Uma pasta fora do projeto
+  do cluster. Se ela foi apagada, abre a pasta pai mais próxima e um aviso diz isso. Uma pasta fora do projeto
   selecionado não abre: selecione o projeto ou "Todos".
 - **Remover do histórico** — apaga só o registro; nenhum arquivo, local ou no cluster, é tocado.
 - **Atualizar status** — decide de novo o estado da linha (a fila e, fora dela, as saídas da pasta no cluster). Útil
@@ -165,6 +171,12 @@ cada resposta da fila: esperando, executando, concluída, com falha ou indefinid
 - **Detalhes…** — todos os campos guardados da linha, com "Copiar".
 - **Limpar histórico** (botão no cabeçalho) — apaga, depois de perguntar, as execuções terminadas; as que estão na fila
   ou rodando continuam.
+
+Os chips acima da lista (**Todos**, **Executando**, **Na fila**, **Concluídas**, **Falhas** e, só quando há
+alguma, **Indefinido**) mostram quantas execuções há em cada estado e filtram a lista; o escolhido é lembrado. Uma
+falha mostra, em vermelho, o motivo guardado (por exemplo "arquivo CRASH") e, quando a cópia local do log que a
+avaliou existe, o link **Abrir** abre esse arquivo no visualizador (também pelo menu da linha). Nada é baixado do
+cluster para isso.
 
 Uma nova submissão da mesma pasta é sempre uma linha nova: corrigir e rodar de novo não muda a "Falha" da tentativa
 anterior.

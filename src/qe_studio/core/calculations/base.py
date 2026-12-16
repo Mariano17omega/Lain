@@ -17,11 +17,14 @@ from typing import TYPE_CHECKING, Any, ClassVar, Generic, Protocol, TypeVar
 
 from ...i18n import N_, _
 from ..project.compounds import AtomChoices, CompoundStore
+from ..qe.pairing import without_unrun_copies
 from ..sniff import FileKind, FileSniff
+from .figure_text import MethodBlock
 from .listing import FolderListing
 from .load_cache import CACHE
 from .neighbours import NEIGHBOUR_PATTERN, neighbour_scf_folders
 from .params import CommonParams, ParamField, RenderInfo, SectionDef, common_automatic
+from .stamps import stamp_files
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure, FigureBase
@@ -48,6 +51,7 @@ class Stores:
 
     compounds: CompoundStore
     grids: GridStore | None = None  # the saved grids and their settings (spec 23)
+    memory: FolderMemory | None = None  # per folder (its root is set by the window, not here)
 
     def set_root(self, root: Path) -> None:
         """The project root in force: the stores read and write its files (a no-op when unchanged)."""
@@ -119,6 +123,8 @@ class DetectionResult:
     # Folders (or files) of other calculations the plot reads, by key (spec 113: the Wannier90 plot).
     # None: not resolved yet (the load reads ``fingerprint.md``); {} resolved, none set (spec 114).
     sources: dict[str, Path] | None = None
+    # The files the loaded data came from, each with its date then (``read_stamps``, spec 135).
+    stamps: dict[str, int] = field(default_factory=dict)
 
     @property
     def kind(self) -> str:
@@ -188,6 +194,8 @@ class CalculationModule(Generic[D, P]):
     kind: ClassVar[str]
     badge: ClassVar[str]
     display_name: ClassVar[str]
+    # The label under a thumbnail ("S", "κ_e × T"; spec 135); "" = ``display_name``.
+    short_name: ClassVar[str] = ""
     # One short sentence for the badge tooltip (spec 18 R3); the UI never keeps its own table.
     description: ClassVar[str] = ""
     roles: ClassVar[tuple[FileRole, ...]]
@@ -219,11 +227,28 @@ class CalculationModule(Generic[D, P]):
     has_table: ClassVar[bool] = False
     # The kinds "Gerar gráfico" opens for a result of this module instead of plotting it (spec 114).
     figures: ClassVar[tuple[str, ...]] = ()
+    # ``(name, kinds)``: how the one tab of those figures lists and walks them (spec 134 R1). Empty =
+    # ``figures`` in one group without a name.
+    figure_groups: ClassVar[tuple[tuple[str, tuple[str, ...]], ...]] = ()
+    # The description of the figure in an exported document (spec 146), Markdown: ``explanations.py``.
+    explanation: ClassVar[str] = ""
     # The panel button that reopens the dialog of the other folders a plot reads; "" = no button.
     sources_label: ClassVar[str] = ""
 
     def role(self, role_id: str) -> FileRole:
         return next(r for r in self.roles if r.id == role_id)
+
+    def read_stamps(self, result: DetectionResult, dataset: D) -> dict[str, int]:
+        """Worker: the files ``dataset`` was read from, with their dates: a newer one makes the
+        figure stale (spec 135 R2). A module that reads more than its roles overrides this."""
+        return stamp_files(path for paths in result.files.values() for path in paths)
+
+    def figure_availability(
+        self, result: DetectionResult, memory: FolderMemory | None
+    ) -> dict[str, str]:
+        """Worker: of ``figures``, those that cannot open for ``result``, with the reason.
+        ``LoadError``: the folder gives no figure at all."""
+        return {}
 
     def badge_tooltip(self) -> str:
         """The name and the sentence the badge tooltip shows (two lines)."""
@@ -257,17 +282,18 @@ class CalculationModule(Generic[D, P]):
         # The user's mapping wins over the exclusion, while one of its files exists.
         if not result.files and any(s.kind in self.excluded_by for s in sniffs.values()):
             return None
+        files = without_unrun_copies(listing.files)
         for role in self.roles:
             if role.id in result.files:
                 continue
             named = [
                 p
-                for p in listing.files
+                for p in files
                 if role.accepts(sniffs[p]) and _glob_match(listing.relative(p), role.globs)
             ]
             candidates, method = (named, Method.NAME)
             if not named:
-                candidates = [p for p in listing.files if role.accepts(sniffs[p])]
+                candidates = [p for p in files if role.accepts(sniffs[p])]
                 method = Method.CONTENT
             if candidates:
                 chosen = self.select(role, candidates, sniffs, result)
@@ -354,12 +380,24 @@ class CalculationModule(Generic[D, P]):
         """File name (without extension) of the exported figure in ``plots/``."""
         return self.kind
 
+    def export_stems(self) -> tuple[str, ...]:
+        """Every name ``export_stem`` can give: how the figure's files in ``plots/`` are found."""
+        return (self.kind,)
+
     def table(self, dataset: D, params: P) -> PlotTable | None:
         """What the figure plots, as columns (the CSV an export writes next to it; spec 32 R4):
         the values as drawn, whole (the view's limits do not cut them). None: no data to give;
         a module that returns one also sets ``has_table``, which the export plan reads without
         computing it."""
         return None
+
+    def method(self, dataset: D, params: P) -> tuple[MethodBlock, ...]:
+        """How the figure is made, as drawn with ``params`` (an exported document, spec 146)."""
+        return ()
+
+    def formula(self, dataset: D) -> str | None:
+        """The chemical formula of the calculation, for the caption of an exported figure."""
+        return getattr(dataset, "formula", None)
 
     def load(self, result: DetectionResult, sniff: SniffFn) -> D:
         """Read the dataset of ``result``. ``sniff`` is the caller's cache (the detection

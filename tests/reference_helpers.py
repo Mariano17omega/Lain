@@ -12,6 +12,12 @@ needs_reference = pytest.mark.skipif(
     not REFERENCE.is_dir(), reason="Documentation/ is only in the development repository"
 )
 
+# The user's convergence tests (spec 148), with the same rule.
+CONVERGENCE = REFERENCE.parent / "Referencia_testes_convergencia"
+needs_convergence = pytest.mark.skipif(
+    not CONVERGENCE.is_dir(), reason="Documentation/ is only in the development repository"
+)
+
 # QE's own .gitignore leaves its ``*.out`` (the reference outputs the examples corpus is built
 # from) out of git, so a checkout of the development repository has the sources but not the
 # outputs: only the developer's disk does. A test that needs them carries ``needs_qe_outputs``.

@@ -1,7 +1,7 @@
 """The "Calcular adsorção…" item of the context menu (spec 78 R3.2): a new window per request.
 
 The outputs are read in a worker (``core/analysis/adsorption_energy.read_rows``: the GUI never reads
-them), under the footer spinner "Lendo energias…"; then an ``AdsorptionEnergyDialog`` opens on the
+them), under the busy toast "Lendo energias…"; then an ``AdsorptionEnergyDialog`` opens on the
 rows. Its "Salvar resultado" writes the report in a worker too, beside the outputs and never over a
 file (``save_report``), refreshes the panels and says the name written in a toast. The open windows
 are kept here and closed with the main window (``shutdown.close_dialogs``).
@@ -57,7 +57,7 @@ class AdsorptionEnergyController(QObject):
 
     @classmethod
     def for_window(cls, window) -> AdsorptionEnergyController:
-        """The controller of a ``MainWindow``: its context menu, footer spinner and toast."""
+        """The controller of a ``MainWindow``: its context menu, busy toast and toast."""
 
         def refresh(folder: Path) -> None:
             window.service.invalidate(folder)

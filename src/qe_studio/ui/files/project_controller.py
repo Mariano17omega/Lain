@@ -50,7 +50,7 @@ class ProjectController(QObject):
     listed = pyqtSignal(list)  # the names, after every list (tests wait on it)
     created = pyqtSignal(object)  # Path of the new project's folder
     failed = pyqtSignal(str)  # why a project was not created
-    message = pyqtSignal(str, str, int)  # footer text, level, timeout (ms)
+    message = pyqtSignal(str, str, int)  # a notice (spec 130): text, level, timeout (ms)
 
     def __init__(
         self,
@@ -104,7 +104,7 @@ class ProjectController(QObject):
         explorer.projects.create_requested.connect(controller.open_new)
         explorer.outside_scope.connect(controller.on_outside_scope)
         window.first_run.refreshed.connect(controller.update_available)
-        controller.message.connect(window.status.set_message)
+        controller.message.connect(window.toast.tell)
         controller.start()
         return controller
 

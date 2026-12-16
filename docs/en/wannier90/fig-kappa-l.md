@@ -16,7 +16,8 @@ model**, from the elastic constants computed by thermo_pw and from the bulk stru
 | the mean Debye velocity (directional) | thermo_pw ("Average Debye sound velocity") | the directional average |
 | $\nu$, the Hill Poisson ratio | thermo_pw | $\gamma$ |
 
-The bulk comes from the SCF chosen for it or, without one, from the `pw.x` input that thermo_pw read.
+The bulk comes from the SCF chosen for it or, without one, from the `pw.x` input that thermo_pw read (a
+[layer's](layer-2d.md#layer) thermo_pw, with vacuum, does not count as the bulk).
 
 ## The model {#model}
 
@@ -124,7 +125,7 @@ ZT_{ii} = \frac{T\cdot \mathrm{PF}_{ii}}{\kappa_{e,ii} + \kappa_L}.
 $$
 
 PF and κ_e are those of [κ_e, PF and ZT](fig-derived.md), on the diagonal and, on a surface, with the
-[surface correction](layer-2d.md#surface-correction). κ_L is the bulk's or, with the **2D correction (layer)** on, the
+[surface correction](layer-2d.md#surface-correction). κ_L is the bulk's or, with the **2D approximation** on, the
 [layer's](layer-2d.md#layer); it is **not** multiplied by the surface factor and is the same in all components
 (isotropic). Since PF and κ_e are proportional to τ and κ_L is not, the total ZT depends on the chosen
 [τ](fig-transport.md#tau).

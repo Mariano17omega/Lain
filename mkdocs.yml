@@ -25,6 +25,8 @@ nav:
       - features/palette.md
       - features/projects.md
       - features/view3d.md
+      - features/convert-input.md
+      - features/project-export.md
       - features/adsorption-energy.md
       - features/sync.md
       - features/appearance.md
@@ -36,11 +38,13 @@ nav:
       - plots/bands-dos.md
       - plots/relax.md
       - plots/scf.md
+      - plots/convergence.md
       - plots/wannier90.md
       - plots/grids.md
   - Create calculation:
       - create-calc/index.md
       - create-calc/scf.md
+      - create-calc/convergence.md
       - create-calc/relax.md
       - create-calc/thermo-pw.md
       - create-calc/bands.md

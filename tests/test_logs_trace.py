@@ -232,9 +232,9 @@ def test_the_cluster_state_is_traced_only_when_it_changes(qtbot, info):
 def test_what_the_user_was_told_is_traced(main_window, caplog):
     caplog.set_level(logging.INFO, logger="qe_studio")
     main_window.toast.show_message("aviso no toast", "warning")
-    main_window.status.set_message("erro na barra", "error")
+    main_window.toast.tell("erro na barra", "error")
     main_window.toast.show_message("toast comum")
-    main_window.status.set_message("barra comum")
+    main_window.toast.tell("barra comum")
     told = [r for r in caplog.records if r.getMessage().startswith("told: ")]
     assert [r.getMessage() for r in told] == ["told: aviso no toast", "told: erro na barra"]
     assert {r.levelno for r in told} == {logging.INFO}  # the cause has a line of its own
@@ -242,11 +242,11 @@ def test_what_the_user_was_told_is_traced(main_window, caplog):
     caplog.clear()
     caplog.set_level(logging.DEBUG, logger="qe_studio")
     main_window.toast.show_message("toast em debug")
-    main_window.status.set_message("barra em debug")
+    main_window.toast.tell("barra em debug")
     assert "told: toast em debug" in caplog.text and "told: barra em debug" in caplog.text
 
     caplog.clear()
-    main_window.status.set_message("")  # the timer clearing the bar
+    main_window.toast.tell("")  # what cleared the bar: nothing is told (spec 130 R2)
     assert "told: " not in caplog.text
 
 

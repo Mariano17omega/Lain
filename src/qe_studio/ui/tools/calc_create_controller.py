@@ -72,7 +72,7 @@ class CalcCreateController(QObject):
 
     @classmethod
     def for_window(cls, window) -> CalcCreateController:
-        """The controller of a ``MainWindow``: its activity bar button, footer spinner and toast."""
+        """The controller of a ``MainWindow``: its activity bar button, busy toast and toast."""
 
         def refresh(folder: Path) -> None:
             window.service.invalidate(folder)

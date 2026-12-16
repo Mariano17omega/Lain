@@ -6,9 +6,9 @@ no directional one, with a note. Here also what the figures and the diagnostics 
 temperatures drawn below θ_a, where the law 1/T is an extrapolation (Slack, 1979; Morelli & Slack,
 2006), the lines of both averages and the check of the bulk's density against thermo_pw's.
 
-With its "Correção 2D (camada)" on (spec 123), a figure takes the layer's κ_L instead
-(``kappa_layer.py``), and the bulk's with a note when the layer's cannot be computed: ``figure_kappa``
-is the one a figure draws.
+With "Usar aproximação 2D" on (specs 123, 149), a figure takes the layer's κ_L instead
+(``kappa_layer.py``), and the bulk's with a note when the layer's cannot be computed; off on a surface,
+the note recommends it when the layer's can be computed. ``figure_kappa`` is the one a figure draws.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import numpy as np
 from ....i18n import _
 from ...analysis.slack import SlackInfo
 from .data import T_REF
-from .kappa_layer import layer_model, unavailable_note
+from .kappa_layer import layer_model, recommend_2d, unavailable_note
 from .params import chosen_temperatures
 
 if TYPE_CHECKING:
@@ -84,7 +84,7 @@ class FigureKappa:
 
 
 def figure_kappa(ds: WannierDataset, params: WannierParams) -> FigureKappa | None:
-    """The layer's κ_L when the 2D correction is on and it can be computed, else the bulk's by the
+    """The layer's κ_L when the 2D approximation is on and it can be computed, else the bulk's by the
     panel's average; None without either."""
     if params.layer_2d and ds.layer is not None:
         info, __ = layer_model(ds, params)
@@ -109,15 +109,18 @@ def reference_temperature(ds: WannierDataset) -> float:
 
 
 def slack_notes(ds: WannierDataset, params: WannierParams) -> list[str]:
-    """Why the 2D correction asked for is not used (spec 123 R2), and the note of the directional
-    average asked for and Hill used (spec 122 R1) when the bulk's κ_L is drawn."""
+    """Why the 2D approximation asked for is not used (spec 123 R2) or, off on a surface whose layer
+    can be computed, that it is recommended (spec 149); and the note of the directional average asked for and Hill used (spec 122
+    R1) when the bulk's κ_L is drawn."""
     notes = []
+    used = used_slack(ds, params.slack_average)
     if params.layer_2d:
         info, reason = layer_model(ds, params)
         if info is not None:
             return []
-        notes.append(unavailable_note(reason))
-    used = used_slack(ds, params.slack_average)
+        notes.append(unavailable_note(reason, bulk=used is not None))
+    elif ds.is_surface and used is not None and layer_model(ds, params)[0] is not None:
+        notes.append(recommend_2d())
     if used is not None and used[0] != params.slack_average:
         notes.append(missing_directional())
     return notes
@@ -179,7 +182,9 @@ def density_lines(ds: WannierDataset) -> list[str]:
     """The bulk's density (M̄ / volume per atom) against thermo_pw's "Density of this solid", when
     they differ by more than ``DENSITY_TOL`` (R3)."""
     bulk, thermo = ds.bulk, ds.thermo
-    if bulk is None or thermo is None or thermo.density is None or thermo.density <= 0:
+    if ds.layer_run or bulk is None or thermo is None:  # a layer's density has its vacuum
+        return []
+    if thermo.density is None or thermo.density <= 0:
         return []
     difference = bulk.density / thermo.density - 1.0
     if abs(difference) <= DENSITY_TOL:

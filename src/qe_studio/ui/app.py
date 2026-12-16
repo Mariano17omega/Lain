@@ -203,6 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     window = MainWindow(loaded, theme, settings)
     set_excepthook_window(window)  # from here on an unexpected error is a toast, not a box
     window.show()
+    window.welcome.show_at_startup()  # over the window, when a step is to do (spec 131)
     run_task(logs.log_versions)  # in a worker: the GUI does not read the packages' metadata
     code = app.exec()
     pool = QThreadPool.globalInstance()

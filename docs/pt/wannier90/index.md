@@ -29,8 +29,8 @@ flowchart TD
    `wannier90.qsub`. Nada roda no seu computador. As [janelas de energia](windows.md) e as
    [projeções iniciais](projections.md) são as escolhas que mais pesam no resultado.
 2. **Rodar no cluster**: o script encadeia os seis programas e confere cada passo pela última linha que ele escreve.
-3. **[Plotar](plot-algorithm.md)**: depois do pull, **Gerar gráfico** lê os arquivos, confere a convergência e abre onze
-   figuras. Sem a pasta do thermo_pw, o κ_L e o ZT total não abrem; sem a de bandas ou a de PDOS, as figuras saem sem a
+3. **[Plotar](plot-algorithm.md)**: depois do pull, **Gerar gráfico** lê os arquivos, confere a convergência e abre
+   dezenove figuras. Sem a pasta do thermo_pw, o κ_L e o ZT total (contra μ e contra T) não abrem; sem a de bandas ou a de PDOS, as figuras saem sem a
    comparação com o DFT.
 
 ## A física em uma cadeia

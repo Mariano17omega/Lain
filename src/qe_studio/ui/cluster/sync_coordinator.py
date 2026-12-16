@@ -1,6 +1,6 @@
 """Cluster pull (PRD §5) and push of new files (spec 27) from the window: password of the session,
-the sync window (preview and conflict prompts), final report, the scope shown by the Rsync button,
-the "Cluster" menu and the context menu's "Enviar ao cluster" (spec 17), and the cluster label of
+the sync window (preview, and a pull's conflicts inside it: spec 138), final report, the scope
+shown by the Rsync button, the "Cluster" menu and the context menu's "Enviar ao cluster" (spec 17), and the cluster label of
 the reachability monitor.
 
 ``core/sync`` decides (``prepare_sync``, ``prepare_push``, ``sync_scope``) and runs
@@ -27,7 +27,6 @@ from ...core.remote.failure import RemoteFailure
 from ...core.sync._process import RsyncRun
 from ...core.sync.controller import SyncController, SyncReport, SyncStatus
 from ...core.sync.monitor import ConnectionMonitor
-from ...core.sync.planner import PlanItem
 from ...core.sync.push import PushController
 from ...core.sync.push_files import FilePushController
 from ...core.sync.request import (
@@ -45,7 +44,7 @@ from ...core.sync.request import (
 )
 from ...core.sync.rsync import Endpoint
 from ...i18n import _
-from ..dialogs.sync_dialog import ConflictDialog, SyncDialog
+from ..dialogs.sync_dialog import SyncDialog
 from ..theme.manager import ThemeManager
 from ..widgets.files.context_menu import ItemActions
 
@@ -54,11 +53,16 @@ PUSH_TITLE = _("Envio ao cluster")
 WAIT_RUNNING = _("Aguarde a sincronização em andamento.")
 
 
+def _login(cluster: ClusterConfig) -> tuple[object, ...]:
+    """What a typed password belongs to."""
+    return cluster.host, cluster.port, cluster.user
+
+
 class SyncCoordinator(QObject):
     finished = pyqtSignal(object)  # SyncReport, after its message was shown
     synced = pyqtSignal(object)  # Path: the local folder a sync may have changed
     cluster_changed = pyqtSignal(str, str)  # label (user@host), monitor state
-    message = pyqtSignal(str, str, int)  # status bar: text, level, timeout (ms)
+    message = pyqtSignal(str, str, int)  # a notice (spec 130): text, level, timeout (ms)
     notice = pyqtSignal(str, str, str)  # toast: text, level, details (the full report)
     scope_changed = pyqtSignal(str)  # tooltip of the Rsync button: what it would pull
 
@@ -81,7 +85,6 @@ class SyncCoordinator(QObject):
         self.controller: RsyncRun | None = None
         self.dialog: SyncDialog | None = None
         self.scope: SyncScope | None = None  # of the run in progress
-        self.conflict_dialog: ConflictDialog | None = None
         self._session_password: str | None = None  # typed once per run, never saved
         self._on_ready: Callable[[Path], None] | None = None  # of the copy in progress (spec 66)
         self._scope_folder: Path = config.paths.local_root
@@ -132,7 +135,10 @@ class SyncCoordinator(QObject):
         self.monitor.start()
 
     def set_config(self, config: AppConfig) -> None:
-        """Config reload: a new monitor for the new cluster."""
+        """Config reload: a new monitor for the new cluster. The password typed for another account
+        is forgotten: it never reaches a server it was not typed for."""
+        if _login(config.cluster) != _login(self.config.cluster):
+            self.forget_password()
         self.config = config
         self._project = None  # the window says it again, after the views follow the new config
         self._set_root()
@@ -324,8 +330,7 @@ class SyncCoordinator(QObject):
         if only:  # the preview and the title say the file
             scope = replace(scope, file=only, remote=scope.remote + only)
         dialog = self._open(controller, scope)
-        controller.conflict_needed.connect(dialog.await_decision)
-        controller.conflict_needed.connect(self._ask_conflict)
+        dialog.bind_conflicts(controller)
         controller.start(folder, endpoint)
 
     def start_scratch(self, mirror: Path, on_ready: Callable[[Path], None]) -> None:
@@ -370,18 +375,6 @@ class SyncCoordinator(QObject):
         dialog.open()
         return dialog
 
-    def _ask_conflict(self, item: PlanItem) -> None:
-        assert isinstance(self.controller, SyncController)
-        dialog = ConflictDialog(item, self.dialog or self._dialog_parent)
-        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        dialog.decided.connect(self.controller.resolve)
-        dialog.finished.connect(self._on_conflict_closed)
-        self.conflict_dialog = dialog
-        dialog.open()
-
-    def _on_conflict_closed(self, _result: int) -> None:
-        self.conflict_dialog = None
-
     def _on_finished(self, report: SyncReport) -> None:
         # The dialog deletes itself on close; the controller goes on the next loop turn.
         controller, dialog, scope = self.controller, self.dialog, self.scope
@@ -408,8 +401,7 @@ class SyncCoordinator(QObject):
         if report.status is SyncStatus.CANCELLED:
             self.message.emit(report.message, "warning", 5000)
         elif report.status in (SyncStatus.DONE, SyncStatus.UP_TO_DATE):
-            headline = report.headline
-            self.message.emit(headline, "warning" if report.left_out else "info", 6000)
+            headline = report.headline  # one toast: the status bar no longer repeats it (spec 130)
             level = "success" if report.status is SyncStatus.DONE else "info"
             if report.left_out:
                 level = "warning"  # files were left out: the toast says so

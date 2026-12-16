@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QPoint, QProcess
-from PyQt6.QtWidgets import QMenu
+from PyQt6.QtCore import QPoint, QProcess, Qt
+from PyQt6.QtWidgets import QLineEdit, QMenu
 
 from qe_studio.core.appdirs import data_dir
 from qe_studio.core.remote.failure import RemoteFailure
@@ -16,6 +16,7 @@ from qe_studio.core.sync.request import SYNC_OFF, SYNC_RUNNING
 from qe_studio.ui.cluster import remote_terminal
 from qe_studio.ui.cluster.remote_controller import CONFIG_CHANGED, LISTING, ONE_ITEM
 from qe_studio.ui.widgets.cluster.remote_model import RemotePath
+from toast_helpers import busy_shown, busy_text, told
 
 from remote_helpers import ACCOUNT, REMOTE, FakeListing, entries, menu_spy, remote_window, turn_on
 
@@ -66,7 +67,7 @@ def test_the_button_swaps_both_panels_and_back(qtbot, window, demo_project, fake
     assert grid_names(window) == ["..", "orbitals", "bands.out", "scf.out"]
     assert not window.top_bar.breadcrumb.isEnabled()
     assert not window.top_bar.back_button.isEnabled()
-    assert window.status.path.full_text() == f"{ACCOUNT}:{BANDS}"
+    assert remote.file_panel.path.full_text() == BANDS  # the grid's header says where
     qtbot.waitUntil(lambda: tree_names(window) == ["01_relax", "02_scf", "03_bands"])
     assert remote.tree_panel.current_dir() == BANDS  # the tree follows the grid
 
@@ -77,12 +78,50 @@ def test_the_button_swaps_both_panels_and_back(qtbot, window, demo_project, fake
     assert window.files.folder == local  # the local panels as they were
     assert [p.name for p in window.files.selected_paths()] == ["bands.out"]
     assert window.top_bar.breadcrumb.isEnabled()
-    assert window.status.path.full_text() == "03_bands"
+
+
+# -- spec 129 R4: the mode is visible, and Esc leaves it ------------------------------------------
+def test_the_badge_says_the_mode_and_its_host(qtbot, window):
+    badge = window.top_bar.cluster_badge
+    assert badge.isHidden()
+    turn_on(qtbot, window)
+    assert badge.isVisible() and badge.label.text() == "MODO CLUSTER · hpc.example"
+    assert window.remote.tree_panel.header.title.text() == "PASTAS DO CLUSTER"
+    assert window.remote.file_panel.header.tabs["files"].text() == "Arquivos do cluster"
+    badge.exit_button.click()
+    assert not window.remote.active and badge.isHidden()
+
+
+def test_esc_leaves_the_mode(qtbot, window):
+    window.show()
+    qtbot.waitExposed(window)
+    turn_on(qtbot, window)
+    window.remote.file_panel.view.setFocus()
+    qtbot.keyClick(window.remote.file_panel.view, Qt.Key.Key_Escape)
+    assert not window.remote.active
+    assert window.files.pages.currentWidget() is window.files.local_page
+
+
+def test_esc_in_a_text_field_does_not_leave(qtbot, window):
+    window.show()
+    qtbot.waitExposed(window)
+    turn_on(qtbot, window)
+    field = QLineEdit(window.top_bar)  # a text field of the window, with the focus
+    field.show()
+    field.setFocus()
+    qtbot.waitUntil(field.hasFocus)
+    qtbot.keyClick(field, Qt.Key.Key_Escape)
+    assert window.remote.active
+
+
+def test_esc_without_the_mode_does_nothing(qtbot, window):
+    qtbot.keyClick(window, Qt.Key.Key_Escape)
+    assert not window.remote.active
 
 
 def test_the_menu_action_toggles_too(qtbot, window):
     action = window._actions["remote.toggle"]
-    assert action.text() == "Ver arquivos do cluster"
+    assert action.text() == "Modo cluster"
     with qtbot.waitSignal(window.remote.listed, timeout=5000):
         action.trigger()
     assert window.remote.active
@@ -108,7 +147,7 @@ def test_no_cluster_no_mode(main_window):
     assert not button.isEnabled() and button.toolTip() == SYNC_OFF
     main_window.remote.toggle()
     assert not main_window.remote.active
-    assert main_window.status.message.text() == SYNC_OFF
+    assert told(main_window) == SYNC_OFF
 
 
 def test_reloading_the_config_turns_the_mode_off(qtbot, window, demo_project, tmp_path):
@@ -150,11 +189,11 @@ def test_the_spinner_shows_while_the_folder_is_listed(qtbot, window, fake):
     fake.hold()
     window.activity.remote.click()
     panel = window.remote.file_panel
-    assert panel.loading and window.status.busy.text() == LISTING
-    assert not window.status.busy.isHidden()
+    assert panel.loading and busy_text(window) == LISTING
+    assert busy_shown(window)
     with qtbot.waitSignal(window.remote.listed, timeout=5000):
         fake.release()
-    qtbot.waitUntil(lambda: window.status.busy.isHidden())
+    qtbot.waitUntil(lambda: not busy_shown(window))
     assert not panel.loading
 
 
@@ -164,7 +203,7 @@ def test_a_cached_folder_shows_at_once_and_is_listed_again_when_old(qtbot, windo
     turn_on(qtbot, window)
     with qtbot.waitSignal(window.remote.listed, timeout=5000):
         window.remote.open(BANDS)
-    qtbot.waitUntil(lambda: len(window.status.busy.text()) == 0 or window.status.busy.isHidden())
+    qtbot.waitUntil(lambda: len(busy_text(window)) == 0 or not busy_shown(window))
     calls = len(fake.calls)
     window.remote.go_up()
     assert grid_names(window)[:3] == ["01_relax", "02_scf", "03_bands"]  # at once, no listing
@@ -175,7 +214,7 @@ def test_a_cached_folder_shows_at_once_and_is_listed_again_when_old(qtbot, windo
     window.remote.open(BANDS)
     assert grid_names(window) == ["..", "orbitals", "bands.out", "scf.out"]  # the cache, shown
     assert not window.remote.file_panel.loading  # listed again behind it: the footer only
-    assert window.status.busy.text() == LISTING
+    assert busy_text(window) == LISTING
     with qtbot.waitSignal(window.remote.listed, timeout=5000):
         fake.release()
     assert fake.calls[-1] == BANDS and len(fake.calls) == calls + 1

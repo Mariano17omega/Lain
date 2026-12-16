@@ -1,8 +1,8 @@
 # κ_e, PF e ZT_e (e Outra direção)
 
 As três figuras desta página não vêm de uma tabela do BoltzWann: o Lain as calcula combinando as de
-[S, σ, σS e K](fig-transport.md), no mesmo bloco do plano, com os mesmos pontos mascarados e, em σ, σS, K, κ_e e PF, com a
-mesma [correção de superfície](layer-2d.md#surface-correction), se ligada. Todas partem do mesmo produto de tensores:
+[S, σ, σS e K](fig-transport.md), no mesmo bloco do plano, com os mesmos
+[pontos sem portadores](fig-transport.md#masks) e, em σ, σS, K, κ_e e PF, com a mesma [correção de superfície](layer-2d.md#surface-correction), se ligada. Todas partem do mesmo produto de tensores:
 
 $$
 P = S^{\mathsf T}\,\sigma\,S, \qquad P_{il} = \sum_{jk} S_{ji}\,\sigma_{jk}\,S_{kl} .
@@ -13,7 +13,7 @@ flowchart TD
     A["tensores do plano: σ, S e K<br/>(com a correção de superfície, se ligada)"] --> B["P = Sᵀ σ S"]
     B --> C["κ_e = K − T·P"]
     B --> D["PF_ii = P_ii"]
-    C --> E["ruído numérico:<br/>κ_e,ii ≤ 10⁻⁶·K_ii vira NaN"]
+    C --> E["ruído numérico:<br/>κ_e,ii ≤ 10⁻⁶·K_ii vira zero"]
     D --> F["ZT_e = T·PF_ii / κ_e,ii"]
     E --> F
     A --> G{"Outra direção ligada?"}
@@ -32,13 +32,13 @@ $$
 
 A transposta importa porque S não é simétrico (a relação de Onsager liga os dois coeficientes cruzados por uma transposição).
 
-**Passos.** $K$ do arquivo menos $T\,P$ em cada ponto (μ, T), contra $\mu - E_F$. Os pontos ruins ficam NaN. Dentro de um gap, K e
-$T\,P$ são dois números quase iguais e a diferença perde dígitos: quando $\kappa_{e,ii} \le 10^{-6}\,K_{ii}$ (mais de seis dígitos
-perdidos, ou valor negativo), a diagonal é descartada (NaN) em vez de desenhada como ruído.
+**Passos.** $K$ do arquivo menos $T\,P$ em cada ponto (μ, T), contra $\mu - E_F$. Nos pontos sem portadores, κ_e é zero.
+Dentro de um gap, K e $T\,P$ são dois números quase iguais e a diferença perde dígitos: quando $\kappa_{e,ii} \le 10^{-6}\,K_{ii}$ (mais de seis dígitos
+perdidos, ou valor negativo), a diagonal também é posta em zero, em vez de desenhada como ruído.
 
 **Unidades.** W/(m·K), **proporcional a τ**, por volume da célula (precisa da correção de superfície numa superfície).
 
-**Avisos.** Os pontos mascarados e os descartados por ruído.
+**Avisos.** Os pontos sem portadores e os postos em zero por ruído.
 
 ## Fator de potência (PF) {#pf}
 
@@ -59,7 +59,7 @@ $$
 
 que vale em cada componente porque PF e κ_e usam a mesma contração.
 
-**Passos.** O tensor $P$ já calculado, só a diagonal, mascarado e com a correção de superfície, se ligada.
+**Passos.** O tensor $P$ já calculado, só a diagonal, com a correção de superfície, se ligada.
 
 ## ZT eletrônico (ZT_e) {#zt-e}
 
@@ -75,10 +75,10 @@ Com $x = T\cdot\mathrm{PF}/K$, vale $ZT_e = x/(1-x)$: o ZT_e diverge quando $x \
 cancelam. Por isso a figura não tem a seção de correção de superfície.
 
 **Passos.** $T\cdot\mathrm{PF}_{ii}/\kappa_{e,ii}$ em cada ponto, na diagonal, em **escala log a partir de 1e-4**. Onde $\kappa_{e,ii} = 0$
-o ZT_e é descartado (NaN) e o número de pontos descartados é contado no diagnóstico.
+a razão não tem valor finito, e o ZT_e é posto em zero. O diagnóstico conta esses pontos fora do gap.
 
 **Avisos.** O máximo de ZT_e por componente (a 300 K, ou a temperatura mais próxima da grade), em que μ ele ocorre, e os
-pontos mascarados. Um ZT_e alto com μ dentro de um gap é sinal de ruído ou de banda espúria
+pontos sem portadores. Um ZT_e alto com μ dentro de um gap é sinal de ruído ou de banda espúria
 ([Como confiar num resultado](quality.md#spurious)), não de um bom termoelétrico.
 
 O ZT com a condução da rede está em [κ_L e ZT total](fig-kappa-l.md#zt-total).
@@ -96,7 +96,7 @@ X_n = \hat n^{\mathsf T}\, X\, \hat n, \qquad
 $$
 
 para S, σ, σS, K e κ_e. O PF_n **não** é $S_n^2\,\sigma_n$ (pelo mesmo motivo da diagonal), e $T\,\mathrm{PF}_n + \kappa_{e,n} = K_n$
-continua valendo. O $\kappa_{e,n}$ também vira NaN quando é menor que $10^{-6}K_n$; o ZT_e,n e o ZT_n seguem a mesma forma.
+continua valendo. O $\kappa_{e,n}$ também é posto em zero quando não passa de $10^{-6}K_n$; o ZT_e,n e o ZT_n seguem a mesma forma.
 
 A figura passa a ter um só painel, com uma curva por temperatura, o eixo Y com o subscrito n e o título com
 `n = (1, 0, 1)`; **Painéis** e **Componentes** ficam desligados. Numa superfície (`boltz_2d_dir`) só os dois eixos do plano

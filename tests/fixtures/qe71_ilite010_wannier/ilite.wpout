@@ -1,0 +1,346 @@
+ 
+             +---------------------------------------------------+
+             |                                                   |
+             |                   WANNIER90                       |
+             |                                                   |
+             +---------------------------------------------------+
+             |                                                   |
+             |        Welcome to the Maximally-Localized         |
+             |        Generalized Wannier Functions code         |
+             |            http://www.wannier.org                 |
+             |                                                   |
+             |                                                   |
+             |  Wannier90 Developer Group:                       |
+             |    Giovanni Pizzi    (EPFL)                       |
+             |    Valerio Vitale    (Cambridge)                  |
+             |    David Vanderbilt  (Rutgers University)         |
+             |    Nicola Marzari    (EPFL)                       |
+             |    Ivo Souza         (Universidad del Pais Vasco) |
+             |    Arash A. Mostofi  (Imperial College London)    |
+             |    Jonathan R. Yates (University of Oxford)       |
+             |                                                   |
+             |  For the full list of Wannier90 3.x authors,      |
+             |  please check the code documentation and the      |
+             |  README on the GitHub page of the code            |
+             |                                                   |
+             |                                                   |
+             |  Please cite                                      |
+             |                                                   |
+             |  [ref] "Wannier90 as a community code:            |
+             |        new features and applications",            |
+             |        G. Pizzi et al., J. Phys. Cond. Matt. 32,  |
+             |        165902 (2020).                             |
+             |        http://doi.org/10.1088/1361-648X/ab51ff    |
+             |                                                   |
+             |  in any publications arising from the use of      |
+             |  this code. For the method please cite            |
+             |                                                   |
+             |  [ref] "Maximally Localized Generalised Wannier   |
+             |         Functions for Composite Energy Bands"     |
+             |         N. Marzari and D. Vanderbilt              |
+             |         Phys. Rev. B 56 12847 (1997)              |
+             |                                                   |
+             |  [ref] "Maximally Localized Wannier Functions     |
+             |         for Entangled Energy Bands"               |
+             |         I. Souza, N. Marzari and D. Vanderbilt    |
+             |         Phys. Rev. B 65 035109 (2001)             |
+             |                                                   |
+             |                                                   |
+             | Copyright (c) 1996-2020                           |
+             |        The Wannier90 Developer Group and          |
+             |        individual contributors                    |
+             |                                                   |
+             |      Release: 3.1.0        5th March    2020      |
+             |                                                   |
+             | This program is free software; you can            |
+             | redistribute it and/or modify it under the terms  |
+             | of the GNU General Public License as published by |
+             | the Free Software Foundation; either version 2 of |
+             | the License, or (at your option) any later version|
+             |                                                   |
+             | This program is distributed in the hope that it   |
+             | will be useful, but WITHOUT ANY WARRANTY; without |
+             | even the implied warranty of MERCHANTABILITY or   |
+             | FITNESS FOR A PARTICULAR PURPOSE. See the GNU     |
+             | General Public License for more details.          |
+             |                                                   |
+             | You should have received a copy of the GNU General|
+             | Public License along with this program; if not,   |
+             | write to the Free Software Foundation, Inc.,      |
+             | 675 Mass Ave, Cambridge, MA 02139, USA.           |
+             |                                                   |
+             +---------------------------------------------------+
+             |    Execution started on 27Nov2026 at 09:47:59     |
+             +---------------------------------------------------+
+ 
+ ******************************************************************************
+ * -> Using CODATA 2006 constant values                                       *
+ *    (http://physics.nist.gov/cuu/Constants/index.html)                      *
+ * -> Using Bohr value from CODATA                                            *
+ ******************************************************************************
+ 
+
+ Running in parallel on  64 CPUs
+
+ Exiting.......
+ No ilite.eig file found. Needed for disentanglement
+ 
+             +---------------------------------------------------+
+             |                                                   |
+             |                   WANNIER90                       |
+             |                                                   |
+             +---------------------------------------------------+
+             |                                                   |
+             |        Welcome to the Maximally-Localized         |
+             |        Generalized Wannier Functions code         |
+             |            http://www.wannier.org                 |
+             |                                                   |
+             |                                                   |
+             |  Wannier90 Developer Group:                       |
+             |    Giovanni Pizzi    (EPFL)                       |
+             |    Valerio Vitale    (Cambridge)                  |
+             |    David Vanderbilt  (Rutgers University)         |
+             |    Nicola Marzari    (EPFL)                       |
+             |    Ivo Souza         (Universidad del Pais Vasco) |
+             |    Arash A. Mostofi  (Imperial College London)    |
+             |    Jonathan R. Yates (University of Oxford)       |
+             |                                                   |
+             |  For the full list of Wannier90 3.x authors,      |
+             |  please check the code documentation and the      |
+             |  README on the GitHub page of the code            |
+             |                                                   |
+             |                                                   |
+             |  Please cite                                      |
+             |                                                   |
+             |  [ref] "Wannier90 as a community code:            |
+             |        new features and applications",            |
+             |        G. Pizzi et al., J. Phys. Cond. Matt. 32,  |
+             |        165902 (2020).                             |
+             |        http://doi.org/10.1088/1361-648X/ab51ff    |
+             |                                                   |
+             |  in any publications arising from the use of      |
+             |  this code. For the method please cite            |
+             |                                                   |
+             |  [ref] "Maximally Localized Generalised Wannier   |
+             |         Functions for Composite Energy Bands"     |
+             |         N. Marzari and D. Vanderbilt              |
+             |         Phys. Rev. B 56 12847 (1997)              |
+             |                                                   |
+             |  [ref] "Maximally Localized Wannier Functions     |
+             |         for Entangled Energy Bands"               |
+             |         I. Souza, N. Marzari and D. Vanderbilt    |
+             |         Phys. Rev. B 65 035109 (2001)             |
+             |                                                   |
+             |                                                   |
+             | Copyright (c) 1996-2020                           |
+             |        The Wannier90 Developer Group and          |
+             |        individual contributors                    |
+             |                                                   |
+             |      Release: 3.1.0        5th March    2020      |
+             |                                                   |
+             | This program is free software; you can            |
+             | redistribute it and/or modify it under the terms  |
+             | of the GNU General Public License as published by |
+             | the Free Software Foundation; either version 2 of |
+             | the License, or (at your option) any later version|
+             |                                                   |
+             | This program is distributed in the hope that it   |
+             | will be useful, but WITHOUT ANY WARRANTY; without |
+             | even the implied warranty of MERCHANTABILITY or   |
+             | FITNESS FOR A PARTICULAR PURPOSE. See the GNU     |
+             | General Public License for more details.          |
+             |                                                   |
+             | You should have received a copy of the GNU General|
+             | Public License along with this program; if not,   |
+             | write to the Free Software Foundation, Inc.,      |
+             | 675 Mass Ave, Cambridge, MA 02139, USA.           |
+             |                                                   |
+             +---------------------------------------------------+
+             |    Execution started on 27Nov2026 at 12:31:02     |
+             +---------------------------------------------------+
+ 
+ ******************************************************************************
+ * -> Using CODATA 2006 constant values                                       *
+ *    (http://physics.nist.gov/cuu/Constants/index.html)                      *
+ * -> Using Bohr value from CODATA                                            *
+ ******************************************************************************
+ 
+
+ Running in parallel on  64 CPUs
+
+ 
+                                    ------
+                                    SYSTEM
+                                    ------
+ 
+                              Lattice Vectors (Ang)
+                    a_1    10.446167   0.000000  -0.016888
+                    a_2     0.000000  29.009503   0.000000
+                    a_3    -1.960107   0.000000   9.913585
+ 
+                   Unit Cell Volume:    3003.23371  (Ang^3)
+ 
+                        Reciprocal-Space Vectors (Ang^-1)
+                    b_1     0.601675   0.000000   0.118963
+                    b_2     0.000000   0.216591   0.000000
+                    b_3     0.001025   0.000000   0.633998
+  
+ *----------------------------------------------------------------------------*
+ |   Site       Fractional Coordinate          Cartesian Coordinate (Ang)     |
+ +----------------------------------------------------------------------------+
+ | H    1   0.08975   0.33182   0.22274   |    0.50097   9.62586   2.20665    |
+ | H    2   0.41029   0.33182   0.77728   |    2.76245   9.62580   7.69871    |
+ | H    3   0.35938   0.32091   0.39410   |    2.98162   9.30945   3.90090    |
+ | H    4   0.14065   0.32093   0.60571   |    0.28197   9.30994   6.00234    |
+ | H    5   0.58971   0.33182   0.22272   |    5.72361   9.62580   2.19799    |
+ | H    6   0.91025   0.33182   0.77726   |    7.98509   9.62586   7.69004    |
+ | H    7   0.85935   0.32093   0.39429   |    8.20410   9.30994   3.89436    |
+ | H    8   0.64062   0.32091   0.60590   |    5.50444   9.30945   5.99580    |
+ | O    1   0.01222   0.31312   0.19102   |   -0.24676   9.08336   1.89344    |
+ | O    2   0.48782   0.31311   0.80901   |    3.51010   9.08304   8.01192    |
+ | O    3   0.27313   0.30710   0.38444   |    2.09962   8.90882   3.80656    |
+ | O    4   0.22698   0.30714   0.61538   |    1.16485   8.91000   6.09680    |
+ | O    5   0.51218   0.31311   0.19099   |    4.97596   9.08304   1.88478    |
+ | O    6   0.98778   0.31312   0.80898   |    8.73282   9.08336   8.00326    |
+ | O    7   0.77302   0.30714   0.38462   |    7.32121   8.91000   3.79990    |
+ | O    8   0.72687   0.30710   0.61556   |    6.38644   8.90882   6.09013    |
+ | O    9   0.07314   0.25122   0.39529   |   -0.01078   7.28766   3.91747    |
+ | O   10   0.42686   0.25121   0.60470   |    3.27380   7.28760   5.98755    |
+ | O   11   0.57314   0.25121   0.39530   |    5.21226   7.28760   3.90915    |
+ | O   12   0.92686   0.25122   0.60471   |    8.49684   7.28766   5.97923    |
+ | O   13   0.15229   0.23552   0.16362   |    1.27011   6.83245   1.61949    |
+ | O   14   0.34771   0.23552   0.83636   |    1.99285   6.83245   8.28548    |
+ | O   15   0.65229   0.23552   0.16364   |    6.49321   6.83245   1.61122    |
+ | O   16   0.84771   0.23552   0.83638   |    7.21595   6.83245   8.27721    |
+ | O   17   0.40598   0.22937   0.16485   |    3.91781   6.65387   1.62737    |
+ | O   18   0.09402   0.22938   0.83515   |   -0.65484   6.65411   8.27773    |
+ | O   19   0.90598   0.22938   0.16485   |    9.14090   6.65411   1.61897    |
+ | O   20   0.59402   0.22937   0.83515   |    4.56825   6.65387   8.26932    |
+ | O   21   0.32236   0.21466   0.39410   |    2.59494   6.22719   3.90146    |
+ | O   22   0.17764   0.21468   0.60590   |    0.66806   6.22775   6.00366    |
+ | O   23   0.82236   0.21468   0.39410   |    7.81800   6.22775   3.89304    |
+ | O   24   0.67764   0.21466   0.60590   |    5.89112   6.22719   5.99523    |
+ | O   25   0.26174   0.15529   0.17872   |    2.38393   4.50475   1.76730    |
+ | O   26   0.23826   0.15529   0.82128   |    0.87905   4.50475   8.13784    |
+ | O   27   0.02784   0.15529   0.39932   |   -0.49192   4.50475   3.95826    |
+ | O   28   0.47216   0.15529   0.60068   |    3.75490   4.50475   5.94688    |
+ | O   29   0.76174   0.15529   0.17872   |    7.60701   4.50475   1.75885    |
+ | O   30   0.73826   0.15529   0.82128   |    6.10213   4.50475   8.12940    |
+ | O   31   0.52784   0.15529   0.39932   |    4.73116   4.50475   3.94981    |
+ | O   32   0.97216   0.15529   0.60068   |    8.97798   4.50475   5.93844    |
+ | O   33   0.32081   0.09508   0.39435   |    2.57823   2.75819   3.90397    |
+ | O   34   0.17919   0.09508   0.60565   |    0.68475   2.75819   6.00117    |
+ | O   35   0.82081   0.09508   0.39435   |    7.80131   2.75819   3.89553    |
+ | O   36   0.67919   0.09508   0.60565   |    5.90783   2.75819   5.99272    |
+ | O   37   0.40488   0.08143   0.16248   |    3.91101   2.36220   1.60387    |
+ | O   38   0.09512   0.08143   0.83752   |   -0.64804   2.36220   8.30127    |
+ | O   39   0.90488   0.08143   0.16248   |    9.13410   2.36220   1.59543    |
+ | O   40   0.59512   0.08143   0.83752   |    4.57505   2.36220   8.29282    |
+ | O   41   0.15488   0.07386   0.16248   |    1.29947   2.14255   1.60810    |
+ | O   42   0.34512   0.07386   0.83752   |    1.96350   2.14255   8.29704    |
+ | O   43   0.65488   0.07386   0.16248   |    6.52256   2.14255   1.59965    |
+ | O   44   0.84512   0.07386   0.83752   |    7.18659   2.14255   8.28860    |
+ | O   45   0.07081   0.06021   0.39435   |   -0.03331   1.74656   3.90820    |
+ | O   46   0.42919   0.06021   0.60565   |    3.29629   1.74656   5.99694    |
+ | O   47   0.57081   0.06021   0.39435   |    5.18977   1.74656   3.89975    |
+ | O   48   0.92919   0.06021   0.60565   |    8.51937   1.74656   5.98850    |
+ | O   49   0.01174   0.00000   0.17872   |   -0.22762   0.00000   1.77153    |
+ | O   50   0.48826   0.00000   0.82128   |    3.49059   0.00000   8.13362    |
+ | O   51   0.27784   0.00000   0.39933   |    2.11962   0.00000   3.95405    |
+ | O   52   0.22216   0.00000   0.60067   |    1.14336   0.00000   5.95109    |
+ | O   53   0.51174   0.00000   0.17872   |    4.99547   0.00000   1.76308    |
+ | O   54   0.98826   0.00000   0.82128   |    8.71368   0.00000   8.12517    |
+ | O   55   0.77784   0.00000   0.39933   |    7.34270   0.00000   3.94561    |
+ | O   56   0.72216   0.00000   0.60067   |    6.36644   0.00000   5.94264    |
+ | Al   1   0.25002   0.25908   0.49997   |    1.63172   7.51577   4.95223    |
+ | Al   2   0.74998   0.25908   0.50003   |    6.85434   7.51577   4.94447    |
+ | Al   3  -0.00000   0.20790   0.50000   |   -0.98005   6.03111   4.95679    |
+ | Al   4   0.50000   0.20789   0.50000   |    4.24303   6.03086   4.94835    |
+ | Al   5  -0.00000   0.10482   0.50000   |   -0.98005   3.04091   4.95679    |
+ | Al   6   0.50000   0.10482   0.50000   |    4.24303   3.04091   4.94835    |
+ | Al   7   0.25000   0.05046   0.50000   |    1.63149   1.46386   4.95257    |
+ | Al   8   0.75000   0.05046   0.50000   |    6.85457   1.46386   4.94413    |
+ | Si   1   0.03707   0.25897   0.23115   |   -0.06583   7.51249   2.29094    |
+ | Si   2   0.46294   0.25896   0.76884   |    3.32890   7.51229   7.61413    |
+ | Si   3   0.53706   0.25896   0.23116   |    5.15716   7.51229   2.28257    |
+ | Si   4   0.96293   0.25897   0.76885   |    8.55189   7.51249   7.60575    |
+ | Si   5   0.28672   0.20897   0.23101   |    2.54237   6.06206   2.28525    |
+ | Si   6   0.21326   0.20897   0.76899   |    0.72047   6.06211   7.61980    |
+ | Si   7   0.78674   0.20897   0.23101   |    7.76559   6.06211   2.27689    |
+ | Si   8   0.71328   0.20897   0.76899   |    5.94369   6.06206   7.61145    |
+ | Si   9   0.28776   0.10224   0.23377   |    2.54781   2.96596   2.31264    |
+ | Si  10   0.21224   0.10224   0.76623   |    0.71517   2.96596   7.59250    |
+ | Si  11   0.78776   0.10224   0.23377   |    7.77089   2.96596   2.30420    |
+ | Si  12   0.71224   0.10224   0.76623   |    5.93825   2.96596   7.58406    |
+ | Si  13   0.03776   0.05304   0.23377   |   -0.06373   1.53880   2.31687    |
+ | Si  14   0.46224   0.05304   0.76623   |    3.32671   1.53880   7.58827    |
+ | Si  15   0.53776   0.05304   0.23377   |    5.15935   1.53880   2.30842    |
+ | Si  16   0.96224   0.05304   0.76623   |    8.54979   1.53880   7.57983    |
+ | K    1   0.00000   0.15529   0.00000   |    0.00000   4.50475   0.00000    |
+ | K    2   0.50000   0.15529   0.00000   |    5.22308   4.50475  -0.00844    |
+ | K    3   0.25000   0.00000   0.00000   |    2.61154   0.00000  -0.00422    |
+ | K    4   0.75000   0.00000   0.00000   |    7.83463   0.00000  -0.01267    |
+ *----------------------------------------------------------------------------*
+  
+  
+ *-------------------------------- POSTW90 -----------------------------------*
+ |  Number of Wannier Functions               :               192             |
+ |  Number of electrons per state             :                 2             |
+ |  Scissor shift applied to conduction bands :             0.000             |
+ |  Number of valence bands                   :       not defined             |
+ |  Fermi energy (eV)                         :             0.000             |
+ |  Output verbosity (1=low, 5=high)          :                 1             |
+ |  Timing Level (1=low, 5=high)              :                 1             |
+ |  Optimisation (0=memory, 3=speed)          :                 3             |
+ |  Length Unit                               :               Ang             |
+ *----------------------------------------------------------------------------*
+ *---------------------------------------------------------------------------*
+ |                   Boltzmann Transport (BoltzWann module)                  |
+ *---------------------------------------------------------------------------*
+ | Please cite the following paper when publishing results obtained using    |
+ | the BoltzWann module:                                                     |
+ | G. Pizzi, D. Volja, B. Kozinsky, M. Fornari, and N. Marzari,              |
+ | Comp. Phys. Comm. 185, 422 (2014); DOI:10.1016/j.cpc.2013.09.015          |
+ *---------------------------------------------------------------------------*
+ 
+ >                                                                           <
+ > NOTE! Using the 2D version for the calculation of the Seebeck             <
+ >       coefficient, where the non-periodic direction is y.                 <
+ >                                                                           <
+ 
+   Calculating Transport Distribution function (TDF) and DOS...
+     k-grid used for band interpolation in BoltzWann: 60x1x60
+     Number of electrons per state: 2
+     Relaxation time (fs):    1.000000000    
+   TDF and DOS calculated.
+ 
+ > WARNING! There are 29695 (mu,T) pairs for which the electrical
+ >          conductivity has zero determinant.
+ >          Seebeck coefficient set to zero for those pairs.
+ >          Check if this is physical or not.
+ >          (If you are dealing with a 2D system, set the boltz_2d_dir flag.)
+ 
+   Transport properties calculated.
+ 
+ *---------------------------------------------------------------------------*
+ |                        End of the BoltzWann module                        |
+ *---------------------------------------------------------------------------*
+ 
+
+ Time for BoltzWann (Boltzmann transport)      46.247 (sec)
+
+ Total Execution Time          46.753 (sec)
+
+ *===========================================================================*
+ |                             TIMING INFORMATION                            |
+ *===========================================================================*
+ |    Tag                                                Ncalls      Time (s)|
+ |---------------------------------------------------------------------------|
+ |kmesh: get                                        :         1         0.018|
+ |boltzwann_main                                    :         1        46.247|
+ |calcTDF                                           :         1        42.264|
+ |boltzwann_main: calc_props                        :         1         1.600|
+ *---------------------------------------------------------------------------*
+ 
+
+ All done: postw90 exiting

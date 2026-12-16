@@ -23,12 +23,14 @@ from .base import (
 )
 from .charge import ChargeType
 from .charge_diff import ChargeDiffType
+from .convergence import ConvergenceType
 from .files import InputFile
 from .pdos import PdosType
 from .relax import RelaxType
 from .scf import ScfType
 from .slab import SlabType
 from .supercell import SupercellType
+from .table import FieldTable
 from .thermo_pw import ThermoPwType
 from .wannier90 import Wannier90Type
 
@@ -38,6 +40,7 @@ __all__ = [
     "REGISTRY",
     "CalcPlan",
     "CalcType",
+    "FieldTable",
     "FormField",
     "InputFile",
     "Mode",
@@ -51,6 +54,7 @@ __all__ = [
 
 REGISTRY: tuple[CalcType, ...] = (
     ScfType(),
+    ConvergenceType(),
     RelaxType(),
     ThermoPwType(),
     BandasType(),

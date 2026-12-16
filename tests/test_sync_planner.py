@@ -213,3 +213,10 @@ def test_recheck_does_not_trust_a_file_it_cannot_stat(tmp_path):
         assert recheck_local([PlanItem("a.out/x", Action.NEW, 1, T0), item], tmp_path).keep == []
     finally:
         os.chmod(tmp_path / "a.out", 0o755)
+
+
+def test_what_cannot_be_compared_is_said_not_dropped(tmp_path):
+    local_file(tmp_path, "out", T0)  # a file where the cluster has a folder
+    plan = build_plan([record("out/x.dat", T0), record("new.out", T0)], tmp_path)
+    assert [item.path for item in plan.items] == ["new.out"]
+    assert plan.not_read == ["out/x.dat"]

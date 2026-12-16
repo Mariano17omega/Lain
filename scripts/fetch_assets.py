@@ -105,6 +105,11 @@ ICONS = [
     "remove",
     "star",  # favorites (spec 16)
     "history",  # recent folders (spec 16)
+    # pieces of the redesign (spec 128)
+    "search",
+    "check",
+    "lock",
+    "chevron_left",
 ]
 
 

@@ -38,6 +38,26 @@ def pytest_collection_modifyitems(items):
 
 
 @pytest.fixture(autouse=True)
+def _quiet_heap_for_perf(request):
+    """A ``perf`` test times milliseconds in a process that has run thousands of tests: the heap they
+    left makes a full garbage collection a pause as long as the budgets (a grid's stall budget is
+    0.25 s). Freeze what is alive (the collector skips it) and close the matplotlib figures left open,
+    so a full run times what ``-m perf`` alone does."""
+    if request.node.get_closest_marker("perf") is None:
+        yield
+        return
+    import gc
+
+    import matplotlib.pyplot as plt
+
+    plt.close("all")
+    gc.collect()
+    gc.freeze()
+    yield
+    gc.unfreeze()
+
+
+@pytest.fixture(autouse=True)
 def _source_language():
     """A test may install another language (spec end R4); the next one starts in Portuguese."""
     from qe_studio import i18n

@@ -4,6 +4,15 @@
 QPushButton:focus,
 QPushButton[variant="primary"]:focus,
 QPushButton[variant="danger"]:focus,
+QPushButton[variant="ghost"]:focus,
+QPushButton[variant="figureName"]:focus,
+QPushButton[variant="selectionButton"]:focus,
+QPushButton[variant="gridOpenPlot"]:focus,
+QPushButton[variant="sectionRestore"]:focus,
+QToolButton[variant="segment"]:focus,
+QToolButton[variant="segment"]:checked:focus,
+QToolButton[variant="typeCard"]:focus,
+QToolButton[variant="typeCard"]:checked:focus,
 QToolButton:focus,
 QToolButton[variant="activity"]:focus,
 QToolButton[variant="toggle"]:focus,
@@ -16,8 +25,17 @@ QToolButton[variant="viewerTool"]:focus,
 QToolButton[variant="sectionHeader"]:focus,
 QToolButton[variant="summaryToggle"]:focus,
 QToolButton[variant="swatch"]:focus,
-#jobsIndicator:focus,
-#jobsCancel:focus {
+QToolButton[variant="valueRemove"]:focus,
+QPushButton[variant="quickCard"]:focus,
+QPushButton[variant="link"]:focus,
+QToolButton[variant="stripChip"]:focus,
+QToolButton[variant="stripChip"]:checked:focus,
+QToolButton[variant="stripToggle"]:focus,
+QToolButton[variant="historyChip"]:focus,
+QToolButton[variant="historyChip"]:checked:focus,
+#calcLines:focus,
+#kpathText:focus,
+#jobsIndicator:focus {
     border-color: ${focus_ring};
 }
 QTabBar::tab:selected:focus {
@@ -26,6 +44,7 @@ QTabBar::tab:selected:focus {
 QListWidget#navList::item:focus {
     border-color: ${focus_ring};
 }
-QCheckBox::indicator:focus {
+QCheckBox::indicator:focus,
+QRadioButton::indicator:focus {
     border-color: ${focus_ring};
 }

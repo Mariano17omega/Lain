@@ -63,11 +63,11 @@ def test_the_box_starts_unchecked(dialog):
 
 def test_checking_numbers_the_preview(qtbot, dialog):
     fill_setup(qtbot, dialog, "bandas")
-    assert preview_of(dialog) == "Será criada: Bands_Al"
+    assert preview_of(dialog) == "Será criada em Bands_Al"
     dialog.setup.number_check.setChecked(True)
-    assert preview_of(dialog) == "Será criada: 2_Bands_Al"
+    assert preview_of(dialog) == "Será criada em 2_Bands_Al"
     dialog.setup.number_check.setChecked(False)
-    assert preview_of(dialog) == "Será criada: Bands_Al"
+    assert preview_of(dialog) == "Será criada em Bands_Al"
 
 
 @pytest.mark.parametrize("calc_type", REGISTRY, ids=lambda t: t.id)
@@ -78,7 +78,7 @@ def test_every_type_can_be_numbered(dialog, calc_type):
     setup.suffix_edit.setText("Al")
     setup.number_check.setChecked(True)
     assert setup.number_check.isEnabled()
-    assert preview_of(dialog) == f"Será criada: 2_{calc_type.folder_prefix}_Al"
+    assert preview_of(dialog) == f"Será criada em 2_{calc_type.folder_prefix}_Al"
 
 
 def test_the_number_follows_the_place(dialog, tmp_path):
@@ -89,10 +89,10 @@ def test_the_number_follows_the_place(dialog, tmp_path):
     other = tmp_path / "outro"
     (other / "7_x").mkdir(parents=True)
     setup.set_location(other)
-    assert preview_of(dialog) == "Será criada: 8_PDOS_Al"
+    assert preview_of(dialog) == f"Será criada em {other / '8_PDOS_Al'}"  # outside the root
     (other / "8_PDOS").mkdir()  # the place changed: the next update counts it
     setup.suffix_edit.setText("Fe")
-    assert preview_of(dialog) == "Será criada: 9_PDOS_Fe"
+    assert preview_of(dialog) == f"Será criada em {other / '9_PDOS_Fe'}"
 
 
 def test_the_files_tab_and_the_request_carry_it(qtbot, dialog, place):

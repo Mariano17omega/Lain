@@ -7,15 +7,19 @@ import shutil
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QDialog, QMessageBox, QPushButton, QWidget
+from PyQt6.QtWidgets import QDialog, QMessageBox, QWidget
 
 from qe_studio.core.config import parse_config
+from qe_studio.core.files.file_kinds import human_size
 from qe_studio.core.sync.controller import SyncStatus
 from qe_studio.core.sync.planner import LARGE_FILE_BYTES, Action, Decision, PlanItem, SyncPlan
-from qe_studio.core.sync.preview import LARGE_TIP
+from qe_studio.core.sync.preview import LARGE_TIP, format_mtime
+from qe_studio.core.sync.push import PushController
+from qe_studio.core.sync.request import Direction, sync_scope
 from qe_studio.core.sync.rsync import Endpoint
 from qe_studio.ui.cluster.sync_coordinator import SyncCoordinator
-from qe_studio.ui.dialogs.sync_dialog import ConflictDialog
+from qe_studio.ui.dialogs.sync_conflict import ConflictNotice
+from qe_studio.ui.dialogs.sync_dialog import SyncDialog
 from qe_studio.ui.dialogs.sync_pages import PreviewPage
 from qe_studio.ui.theme.manager import ThemeManager
 
@@ -119,43 +123,158 @@ def tree_preview(qtbot, plan):
     return page
 
 
-def conflict(qtbot) -> ConflictDialog:
+def notice(qtbot) -> ConflictNotice:
     item = PlanItem("relax.out", Action.UPDATE, 2048, T0, T0 - 60, 1)
-    dialog = ConflictDialog(item)
-    qtbot.addWidget(dialog)
-    dialog.show()
-    return dialog
+    widget = ConflictNotice(ThemeManager("dark"))
+    qtbot.addWidget(widget)
+    widget.show_item(item)
+    widget.show()
+    return widget
 
 
-def test_enter_on_a_conflict_keeps_the_local_file(qtbot):
-    """The Enter that confirmed the preview, or one that repeats, never cancels the pull nor
-    overwrites anything: the default button is "Manter local", like Esc."""
-    dialog = conflict(qtbot)
-    buttons = dialog.findChildren(QPushButton)
-    assert [button for button in buttons if button.isDefault()] == [dialog.keep_button]
-    assert dialog.keep_button.text() == "Manter local"
-    assert dialog.focusWidget() is dialog.keep_button  # the window is not active offscreen
-    assert not any(button.autoDefault() for button in buttons)
-    with qtbot.waitSignal(dialog.decided) as blocker:
-        QTest.keyClick(dialog, Qt.Key.Key_Return)
-    assert blocker.args == [Decision.SKIP]
-
-
-def test_a_conflict_is_decided_only_by_its_buttons_or_escape(qtbot):
-    for text, decision in (
-        ("Cancelar sincronização", Decision.CANCEL),
-        ("Sobrescrever este", Decision.OVERWRITE),
-        ("Sobrescrever todos nesta pasta", Decision.OVERWRITE_FOLDER),
+def test_the_conflict_buttons_take_the_decisions_of_the_old_dialog(qtbot):
+    for button, decision in (
+        ("keep_button", Decision.SKIP),
+        ("overwrite_button", Decision.OVERWRITE),
+        ("folder_button", Decision.OVERWRITE_FOLDER),
     ):
-        dialog = conflict(qtbot)
-        button = next(b for b in dialog.findChildren(QPushButton) if b.text() == text)
-        with qtbot.waitSignal(dialog.decided) as blocker:
-            button.click()
-        assert blocker.args == [decision]
-    dialog = conflict(qtbot)
-    with qtbot.waitSignal(dialog.decided) as blocker:
-        QTest.keyClick(dialog, Qt.Key.Key_Escape)
-    assert blocker.args == [Decision.SKIP]
+        widget = notice(qtbot)
+        decided = []
+        widget.decided.connect(decided.append)
+        getattr(widget, button).click()
+        getattr(widget, button).click()  # a double click decides once
+        assert decided == [decision] and not widget.pending
+    assert [b.text() for b in widget.buttons] == [
+        "Manter o local",
+        "Sobrescrever este",
+        "Sobrescrever todos nesta pasta",
+    ]
+
+
+def test_no_conflict_button_answers_enter(qtbot):
+    """Spec 138, assumed decision 1: no default button, none takes Enter on focus."""
+    widget = notice(qtbot)
+    assert not any(b.isDefault() or b.autoDefault() for b in widget.buttons)
+    assert widget.focusPolicy() == Qt.FocusPolicy.StrongFocus
+
+
+def test_the_conflict_says_both_dates_and_sizes(qtbot):
+    widget = notice(qtbot)
+    assert "relax.out" in widget.text.text() and "mudou aqui e no cluster." in widget.text.text()
+    assert widget.cluster.text() == f"{format_mtime(T0)} · 2.0 KB"
+    assert widget.local.text() == f"{format_mtime(T0 - 60)} · {human_size(1)}"
+
+
+def steps(dialog) -> list[str]:
+    return [label.text() for label in dialog.stepper.names]
+
+
+@rsync
+def test_the_steps_and_the_footer_follow_the_pages(qtbot, rig, boxes):
+    coordinator, remote, project = rig
+    write(remote, "a.out", "a")
+    dialog = start(qtbot, coordinator, project / "run", remote)
+    assert steps(dialog) == ["Listar", "Prévia", "Transferir"]
+    assert dialog.stepper.current == 0 and dialog.note.text() == ""
+    qtbot.waitUntil(lambda: dialog.current_page() is dialog.preview, timeout=15_000)
+    assert dialog.stepper.current == 1
+    assert dialog.note.text() == "Simulação (dry run) concluída: nada foi copiado ainda."
+    with qtbot.waitSignal(coordinator.finished, timeout=30_000):
+        dialog.download_button.click()
+        assert dialog.stepper.current == 2 and dialog.note.text() == "Copiando…"
+
+
+def test_a_push_ends_with_its_own_step(qtbot, rig):
+    coordinator, _remote, project = rig
+    scope = sync_scope(coordinator.config, project / "run", direction=Direction.PUSH)
+    controller = PushController(coordinator.config)
+    dialog = SyncDialog(ThemeManager("dark"), controller, scope)
+    qtbot.addWidget(dialog)
+    assert steps(dialog) == ["Listar", "Prévia", "Enviar"]
+    controller.transfer_started.emit(1)
+    assert dialog.stepper.current == 2 and dialog.note.text() == "Enviando…"
+
+
+def conflicted(qtbot, rig, *names):
+    """A pull of ``run`` whose ``names`` are older here than on the cluster, plus a new file, past
+    "Baixar": the first conflict is open."""
+    coordinator, remote, project = rig
+    local = project / "run"
+    for name in names:
+        write(local, name, "local", T0)
+        write(remote, name, "cluster", T0 + 3600)
+    write(remote, "new.out", "new")
+    dialog = start(qtbot, coordinator, local, remote)
+    qtbot.waitUntil(lambda: dialog.current_page() is dialog.preview, timeout=15_000)
+    dialog.download_button.click()
+    assert dialog.conflict.pending
+    return coordinator, dialog, local
+
+
+@rsync
+def test_a_conflict_is_decided_inside_the_window(qtbot, rig, boxes):
+    coordinator, dialog, local = conflicted(qtbot, rig, "a.out")
+    assert dialog.parent().findChildren(QDialog) == [dialog]  # no window of its own
+    assert dialog.current_page() is dialog.preview and dialog.conflict.isVisible()
+    assert dialog.conflict.item.path == "a.out"
+    assert dialog.stepper.current == 1 and not dialog.download_button.isVisible()
+    assert dialog.note.text() == "Simulação (dry run) concluída: nada foi copiado ainda."
+    assert dialog.focusWidget() is dialog.conflict  # the window is not active offscreen
+    QTest.keyClick(dialog, Qt.Key.Key_Return)  # Enter chooses nothing
+    assert dialog.conflict.pending and coordinator.running
+    with qtbot.waitSignal(coordinator.finished, timeout=30_000) as blocker:
+        dialog.conflict.keep_button.click()
+    report = blocker.args[0]
+    assert report.status is SyncStatus.DONE and report.skipped == ["a.out"]
+    assert (local / "a.out").read_text() == "local"
+    assert (local / "a.out").stat().st_mtime == T0
+    assert (local / "new.out").read_text() == "new"
+
+
+@rsync
+def test_overwrite_this_one_replaces_the_local_file(qtbot, rig, boxes):
+    coordinator, dialog, local = conflicted(qtbot, rig, "a.out")
+    with qtbot.waitSignal(coordinator.finished, timeout=30_000) as blocker:
+        dialog.conflict.overwrite_button.click()
+    assert blocker.args[0].status is SyncStatus.DONE
+    assert (local / "a.out").read_text() == "cluster"
+
+
+@rsync
+def test_overwrite_all_in_the_folder_asks_no_more_there(qtbot, rig, boxes):
+    coordinator, dialog, local = conflicted(qtbot, rig, "sub/x.out", "sub/y.out", "top.out")
+    asked = []
+    with qtbot.waitSignal(coordinator.finished, timeout=30_000) as blocker:
+        while dialog.conflict.pending:
+            path = dialog.conflict.item.path
+            asked.append(path)
+            button = "folder_button" if path.startswith("sub/") else "keep_button"
+            getattr(dialog.conflict, button).click()
+            # The next conflict comes on the next loop turn, or the run goes on to the copy.
+            qtbot.waitUntil(lambda: dialog.conflict.pending or not dialog.conflict.isVisible())
+    assert blocker.args[0].status is SyncStatus.DONE
+    assert len([path for path in asked if path.startswith("sub/")]) == 1
+    assert "top.out" in asked
+    assert (local / "sub" / "x.out").read_text() == "cluster"
+    assert (local / "sub" / "y.out").read_text() == "cluster"
+    assert (local / "top.out").read_text() == "local"
+
+
+@rsync
+@pytest.mark.parametrize("how", ["close", "escape", "cancel"])
+def test_leaving_with_a_conflict_open_cancels(qtbot, rig, boxes, how):
+    coordinator, dialog, local = conflicted(qtbot, rig, "a.out")
+    with qtbot.waitSignal(coordinator.finished, timeout=10_000) as blocker:
+        if how == "close":
+            dialog.close()
+        elif how == "escape":
+            QTest.keyClick(dialog, Qt.Key.Key_Escape)
+        else:
+            dialog.cancel_button.click()
+    assert blocker.args[0].status is SyncStatus.CANCELLED
+    assert (local / "a.out").read_text() == "local"
+    assert not (local / "new.out").exists()
+    assert not dialog.isVisible()
 
 
 def test_large_files_stand_out(qtbot):

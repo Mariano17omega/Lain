@@ -116,17 +116,29 @@ def energy_text(value: float | None) -> str:
 def energy_notes(rules: Mapping[str, str]) -> dict[str, str]:
     """The end-of-line comments of the energy lines: the rule of each value computed (nothing for a
     typed one). As in the user's file, the outer and frozen windows comment only their ``_max`` line,
-    which then carries the rules of both ends (``max / min``)."""
+    which then carries the rules of both ends (``max / min``); when only the ``_min`` end was computed,
+    its own line carries the rule, so a comment never sits on the line of a typed value."""
 
     def note(spaces: str, *keys: str) -> str:
         texts = [rules[key] for key in keys if key in rules]
         return f"{spaces}! {' / '.join(texts)}" if texts else ""
 
+    def window(high: str, low: str) -> tuple[str, str]:
+        """The comments of a pair of lines: both rules on the ``_max`` line unless only the ``_min``
+        was computed."""
+        if low in rules and high not in rules:
+            return "", note("  ", low)
+        return note("  ", high, low), ""
+
+    win_max_note, win_min_note = window(WIN_MAX, WIN_MIN)
+    froz_max_note, froz_min_note = window(FROZ_MAX, FROZ_MIN)
     return {
         "mu_min_note": note("   ", MU_MIN),
         "mu_max_note": note("   ", MU_MAX),
-        "win_max_note": note("  ", WIN_MAX, WIN_MIN),
-        "froz_max_note": note("  ", FROZ_MAX, FROZ_MIN),
+        "win_max_note": win_max_note,
+        "win_min_note": win_min_note,
+        "froz_max_note": froz_max_note,
+        "froz_min_note": froz_min_note,
     }
 
 
@@ -179,4 +191,6 @@ def win_values(
         "kpoint_rows": kmesh_wannier(mesh) if mesh is not None else [],
         # SCDM's line in place of the ``random`` block (spec 126): the plan sets it with its choice.
         "auto_projections": False,
+        # The lines after ``random`` (spec 142, ``orbitals.py``): the plan sets them with its choice.
+        "projection_lines": [],
     }

@@ -8,6 +8,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QMenu
 
 from grid_helpers import reset_modifiers
+from toast_helpers import told
 
 
 @pytest.fixture
@@ -87,7 +88,7 @@ def test_breadcrumb_menu_copies_the_absolute_path(deep, main_window, monkeypatch
     crumb = window.top_bar.breadcrumb
     crumb._on_context_menu(crumb.rect().center())
     assert QApplication.clipboard().text() == str(deep)
-    assert window.status.message.text() == f"Copiado: {deep}"
+    assert told(window) == f"Copiado: {deep}"
 
 
 # -- R2: history ---------------------------------------------------------------------------------
@@ -163,7 +164,7 @@ def test_a_vanished_folder_is_skipped_with_a_message(deep, main_window, demo_pro
     shutil.rmtree(x)
     window.navigation.back()  # a ← x is gone → runs
     assert window.files.folder == runs
-    assert window.status.message.text() == "Pasta não existe mais: x"
+    assert told(window) == "Pasta não existe mais: x"
     window.navigation.back()
     assert window.files.folder == demo_project
     window.navigation.forward()

@@ -40,6 +40,7 @@ class TextPreview:
     renderable: bool = False  # Markdown small and whole enough to be rendered (spec 38 R1.5)
     is_script: bool = False  # a ``.qsub``: color it as a shell script
     script_issues: tuple[LintIssue, ...] = ()  # its write checks; empty when too big to check
+    is_output: bool = False  # a QE output (not a job log): it has a "Resumo" (spec 141)
 
     @property
     def truncated(self) -> bool:
@@ -128,4 +129,5 @@ def read_preview(path: Path, full: bool = False) -> TextPreview:
         renderable,
         script,
         issues,
+        output,
     )

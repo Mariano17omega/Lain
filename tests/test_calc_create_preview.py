@@ -79,10 +79,16 @@ def test_file_rows():
 
 def test_target_text(tmp_path):
     bandas = by_id("bandas")
-    assert target_text(tmp_path, bandas, "Al") == "Será criada: Bands_Al"
-    assert target_text(tmp_path, bandas, "") == "Será criada: Bands"
+    root = tmp_path.parent
+    here = tmp_path.name
+    assert target_text(tmp_path, bandas, "Al", root=root) == f"Será criada em {here}/Bands_Al"
+    assert target_text(tmp_path, bandas, "", root=root) == f"Será criada em {here}/Bands"
+    assert target_text(tmp_path, bandas, "Al") == f"Será criada em {tmp_path / 'Bands_Al'}"
+    outside = target_text(tmp_path, bandas, "Al", root=tmp_path / "proj")
+    assert outside == f"Será criada em {tmp_path / 'Bands_Al'}"
     (tmp_path / "Bands_Al").mkdir()
-    assert target_text(tmp_path, bandas, "Al") == "Será criada: Bands_Al_1 — já existe Bands_Al"
+    taken = target_text(tmp_path, bandas, "Al", root=tmp_path)
+    assert taken == "Será criada em Bands_Al_1 — já existe Bands_Al"
 
 
 def test_outside_project(tmp_path):

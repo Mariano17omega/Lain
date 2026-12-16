@@ -1,11 +1,18 @@
-/* Buttons: primary (Gerar Gráfico, Sincronizar), secondary, danger. */
+/* Buttons: primary (Gerar Gráfico, Sincronizar), secondary, ghost, danger; `compact="true"` is the
+   small size. */
 QPushButton {
     background: ${card};
     color: ${text_secondary};
     border: 1px solid ${border_strong};
-    border-radius: 4px;
-    padding: 4px 12px;
-    min-height: 18px;
+    border-radius: 6px;
+    padding: 0 12px;
+    min-height: ${btn_h};
+    font-weight: 500;
+}
+QPushButton[compact="true"] {
+    padding: 0 9px;
+    min-height: ${btn_sm_h};
+    font-size: 12px;
 }
 QPushButton:hover {
     background: ${hover};
@@ -34,8 +41,6 @@ QPushButton[variant="primary"]:hover {
 }
 QPushButton[variant="primary"]:pressed {
     background: ${primary_pressed};
-    padding-top: 5px;
-    padding-bottom: 3px;
 }
 /* After the variant: same specificity, so a disabled primary button would keep its fill. */
 QPushButton[variant="primary"]:disabled {
@@ -46,7 +51,7 @@ QPushButton[variant="primary"]:disabled {
 QPushButton[variant="danger"] {
     background: transparent;
     color: ${error};
-    border: 1px solid ${error};
+    border: 1px solid ${badge_error_border};
 }
 QPushButton[variant="danger"]:hover {
     background: ${error_soft};
@@ -54,6 +59,22 @@ QPushButton[variant="danger"]:hover {
 QPushButton[variant="danger"]:disabled {
     color: ${text_dim};
     border-color: ${border};
+}
+/* Neither border nor background until the pointer is over it. */
+QPushButton[variant="ghost"] {
+    background: transparent;
+    border: 1px solid transparent;
+}
+QPushButton[variant="ghost"]:hover {
+    background: ${hover};
+    border-color: transparent;
+}
+QPushButton[variant="ghost"]:pressed {
+    background: ${pressed};
+}
+QPushButton[variant="ghost"]:disabled {
+    background: transparent;
+    border-color: transparent;
 }
 QToolButton {
     background: transparent;

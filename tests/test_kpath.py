@@ -17,6 +17,8 @@ from qe_studio.core.calc_create.kpath import (
     collapse_note,
     collapsed_segments,
     distribute,
+    format_path,
+    parse_path,
     segment_progress,
     to_card,
 )
@@ -170,3 +172,93 @@ def test_mesh_card_and_parse():
     assert KMesh((0, 1, 1)).problems() and KMesh((2, 2, 2), (2, 0, 0)).problems()
     card = parse_kpoints(["K_POINTS automatic", *mesh.card()[1]])
     assert card.points.tolist() == [[8, 8, 4]] and card.weights.tolist() == [1, 1, 0]
+
+
+# -- the path as text (spec 150) -------------------------------------------------------------------
+EXAMPLE = """0.50000000 0.00000000 0.00000000   20  ! X
+0.00000000 0.00000000 0.00000000   20  ! GAMMA"""
+
+
+def test_the_lines_of_an_input_are_the_path():
+    parsed = parse_path(EXAMPLE)
+    assert parsed.path == KPath((KPoint("X", (0.5, 0.0, 0.0)), KPoint("GAMMA", (0.0, 0.0, 0.0))))
+    assert parsed.invalid == () and [where.line for where in parsed.lines] == [0, 1]
+    start, end = parsed.lines[0].weight
+    assert EXAMPLE.split("\n")[0][start:end] == "   20"
+    assert to_card(parsed.path)[1] == [
+        "2",
+        " 0.50000000  0.00000000  0.00000000   20  ! X",
+        " 0.00000000  0.00000000  0.00000000    1  ! GAMMA",  # nothing follows the last point
+    ]
+
+
+def test_blank_and_comment_lines_and_the_other_ways_to_write_a_number():
+    text = "! path\n\n  0,5 0d0 -5.0D-1 20 # W  \n# end\n0 0 0 20\r\n"
+    parsed = parse_path(text)
+    assert parsed.path == KPath((KPoint("W", (0.5, 0.0, -0.5)), KPoint("", (0.0, 0.0, 0.0))))
+    assert [where.line for where in parsed.lines] == [2, 4]
+
+
+@pytest.mark.parametrize("header", ["K_POINTS crystal_b", "k_points {CRYSTAL_B}", ""])
+def test_a_pasted_card_loses_its_header_and_count(header):
+    parsed = parse_path(f"{header}\n2\n{EXAMPLE}")
+    assert parsed.path == parse_path(EXAMPLE).path and parsed.path.errors == ()
+
+
+@pytest.mark.parametrize("weight", [0, 1])
+def test_a_weight_of_0_or_1_is_a_break(weight):
+    path = parse_path(f"0 0 0 10\n0.5 0 0 {weight}\n0 0.5 0 10\n0 0 0.5 {weight}").path
+    assert path.breaks == frozenset({1})  # never after the last point
+    assert path.weights() == [10, 1, 10, 1]
+    assert distribute(path, np.eye(3), 25).points[1].npts == 1  # a jump keeps being one
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "0 0 0",  # no number of points
+        "0 0 0 20 X",  # a label without !
+        "0 0 0 20.5",
+        "0 0 0 -1",
+        "0 0 0 1001",
+        "0 0 nan 20",
+        "0 0 1e999 20",
+        "0 0 1_0 20",
+        "1/3 0 0 20",
+        "K_POINTS tpiba_b",
+        "K_POINTS",
+    ],
+)
+def test_a_line_that_cannot_be_read_blocks_the_path(line):
+    parsed = parse_path(f"{line}\n{EXAMPLE}")
+    assert parsed.invalid == (0,) and len(parsed.path.points) == 2  # the others are still read
+    assert len(parsed.path.problems()) == 1
+    assert parsed.path.problems()[0].startswith("Linha 1: ")
+
+
+@pytest.mark.parametrize("number", ["20", "20.0", "20.", "2d1", "20,0"])
+def test_a_whole_number_of_points_may_be_written_as_a_real(number):
+    parsed = parse_path(f"0 0 0 {number}\n0.5 0 0 20")
+    assert parsed.invalid == () and parsed.path.points[0].npts == 20
+
+
+@pytest.mark.parametrize("last", [0, 1, 40])
+def test_a_point_added_after_the_shown_path_makes_no_break(last):
+    """The card writes 1 on the last line; the text must not, or that 1 becomes a jump (the
+    automatic path of Wannier90 ends with ``npts`` = 1)."""
+    path = KPath((KPoint("G", (0.0, 0.0, 0.0), 30), KPoint("X", (0.5, 0.0, 0.0), last)))
+    text = format_path(path)
+    grown = parse_path(f"{text}\n0.5 0.5 0 20 ! M").path
+    assert grown.breaks == frozenset()
+    assert grown.weights() == [30, last if last > 1 else 20, 1]
+    assert to_card(parse_path(text).path) == to_card(path)
+
+
+def test_a_count_is_only_taken_before_the_points():
+    parsed = parse_path(f"{EXAMPLE}\n2")
+    assert parsed.invalid == (2,)
+    assert parse_path("2\n2").invalid == (1,)
+
+
+def test_no_text_is_an_empty_path():
+    assert parse_path("").path == KPath(()) and format_path(KPath(())) == ""

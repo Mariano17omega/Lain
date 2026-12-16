@@ -1,12 +1,18 @@
-"""Spec 50 R2: the run error of a folder (a CRASH file, a job stdout log with content)."""
+"""Spec 50 R2: the run error of a folder (a CRASH file, a job stdout log with content). Only the
+latest run counts: the highest job number."""
+
+import os
 
 import pytest
 
-from qe_studio.core.files.file_kinds import is_job_log, is_job_stdout
-from qe_studio.core.files.run_errors import RunError, run_error
+from qe_studio.core.files.file_kinds import is_job_log
+from qe_studio.core.files.job_log import stdout_job_id
+from qe_studio.core.files.run_errors import SAME_RUN_SECONDS, RunError, run_error
 from qe_studio.core.sniff import SniffCache
 
 from conftest import FIXTURES
+
+HOST = "ther02 32 physica.q@ther02 UNDEFINED\n"
 
 
 def put(folder, name, text=""):
@@ -48,11 +54,64 @@ def test_crash_wins_over_a_job_log(tmp_path):
     assert run_error(tmp_path) == RunError("crash", "CRASH")
 
 
-def test_of_several_logs_the_first_by_name_with_content_is_named(tmp_path):
-    put(tmp_path, "job.o10", "b")
-    put(tmp_path, "job.o02", "")
-    put(tmp_path, "job.o03", "a")
-    assert run_error(tmp_path) == RunError("job_log", "job.o03")
+def test_of_several_logs_the_highest_job_number_decides(tmp_path):
+    put(tmp_path, "job.o9", "a")
+    put(tmp_path, "job.o10", "b")  # before job.o9 by name, after it by number
+    assert run_error(tmp_path) == RunError("job_log", "job.o10")
+
+
+@pytest.mark.parametrize("latest", ["", HOST])
+def test_a_later_run_that_went_well_clears_an_earlier_error(tmp_path, latest):
+    put(tmp_path, "job.o9", "Segmentation fault\n")
+    put(tmp_path, "job.o10", latest)
+    assert run_error(tmp_path, SniffCache().sniff) is None
+
+
+def test_the_latest_job_decides_whatever_its_name(tmp_path):
+    put(tmp_path, "scf.o100", "Segmentation fault\n")
+    put(tmp_path, "bands.o105")
+    assert run_error(tmp_path) is None
+    put(tmp_path, "scf.o106", "Segmentation fault\n")
+    assert run_error(tmp_path) == RunError("job_log", "scf.o106")
+
+
+def test_every_task_of_the_latest_array_job_counts(tmp_path):
+    put(tmp_path, "job.o122.1", "an older run")
+    put(tmp_path, "job.o123.1")
+    put(tmp_path, "job.o123.2", "boom")
+    put(tmp_path, "job.o123.3", "boom")
+    assert run_error(tmp_path) == RunError("job_log", "job.o123.2")
+
+
+def test_a_directory_or_a_broken_link_is_not_the_latest_log(tmp_path):
+    put(tmp_path, "job.o5", "boom")
+    (tmp_path / "job.o6").mkdir()
+    (tmp_path / "job.o7").symlink_to(tmp_path / "nowhere")
+    assert run_error(tmp_path) == RunError("job_log", "job.o5")
+
+
+def dated(folder, name, mtime, text=""):
+    put(folder, name, text)
+    os.utime(folder / name, (mtime, mtime))
+
+
+START = 1_700_000_000
+
+
+def test_a_crash_file_older_than_the_latest_log_was_left_by_an_earlier_run(tmp_path):
+    dated(tmp_path, "CRASH", START - SAME_RUN_SECONDS - 1)
+    dated(tmp_path, "job.o2", START)
+    assert run_error(tmp_path) is None
+    dated(tmp_path, "job.o2", START, "boom")  # the log of the latest run still counts
+    assert run_error(tmp_path) == RunError("job_log", "job.o2")
+
+
+@pytest.mark.parametrize("delay", [-SAME_RUN_SECONDS, 0, 3600])
+def test_a_crash_file_of_the_latest_run_counts(tmp_path, delay):
+    dated(tmp_path, "job.o1", START - 86_400)
+    dated(tmp_path, "job.o2", START)
+    dated(tmp_path, "CRASH", START + delay)
+    assert run_error(tmp_path) == RunError("crash", "CRASH")
 
 
 def test_only_the_folder_itself_is_read(tmp_path):
@@ -86,13 +145,9 @@ def test_a_log_holding_a_finished_qe_output_is_no_error(tmp_path):
 def test_a_log_holding_a_truncated_qe_output_or_plain_text_is_an_error(tmp_path):
     text = (FIXTURES / "al_bands" / "al.scf.out").read_text(encoding="utf-8")
     put(tmp_path, "job.o1", text[: text.index("JOB DONE")])  # killed at the walltime
-    put(tmp_path, "job.o2", "Segmentation fault\n")
     assert run_error(tmp_path, SniffCache().sniff) == RunError("job_log", "job.o1")
-    (tmp_path / "job.o1").unlink()
+    put(tmp_path, "job.o2", "Segmentation fault\n")
     assert run_error(tmp_path, SniffCache().sniff) == RunError("job_log", "job.o2")
-
-
-HOST = "ther02 32 physica.q@ther02 UNDEFINED\n"
 
 
 def test_a_log_that_only_lists_the_machines_of_the_job_is_no_error(tmp_path):
@@ -119,7 +174,7 @@ def test_crash_wins_over_a_clean_log(tmp_path):
     assert run_error(tmp_path, SniffCache().sniff) == RunError("crash", "CRASH")
 
 
-def test_a_clean_log_does_not_hide_the_next_one_with_an_error(tmp_path):
+def test_a_clean_log_does_not_hide_a_later_one_with_an_error(tmp_path):
     put(tmp_path, "job.o1", HOST)
     put(tmp_path, "job.o2", "Segmentation fault\n")
     assert run_error(tmp_path, SniffCache().sniff) == RunError("job_log", "job.o2")
@@ -151,9 +206,9 @@ def test_the_tooltip_names_the_file(tmp_path):
         ("job.o", False),
     ],
 )
-def test_job_stdout_is_the_o_half_of_the_job_log(tmp_path, name, stdout):
-    assert is_job_stdout(tmp_path / name) is stdout
+def test_job_stdout_is_the_o_half_of_the_job_log(name, stdout):
+    assert stdout_job_id(name) == (123 if stdout else None)
 
 
 def test_the_stderr_half_stays_a_job_log_for_the_file_panels(tmp_path):
-    assert is_job_log(tmp_path / "job.e123") and not is_job_stdout(tmp_path / "job.e123")
+    assert is_job_log(tmp_path / "job.e123") and stdout_job_id("job.e123") is None

@@ -201,6 +201,8 @@ def plot_problems(files: Sequence[PlannedFile]) -> list[str]:
 class ChargeType(CalcType):
     id: ClassVar[str] = "charge"
     label: ClassVar[str] = _("Carga")
+    badge: ClassVar[str] = "ρ"
+    summary: ClassVar[str] = "pp.x"
     folder_prefix: ClassVar[str] = "Charge"
     script_stem: ClassVar[str] = "charge"
     script_template: ClassVar[str] = "qsub/charge.qsub.j2"

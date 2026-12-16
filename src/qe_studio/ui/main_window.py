@@ -30,7 +30,7 @@ from ..core.project.compounds import CompoundStore
 from ..core.project.folder_memory import FolderMemory
 from ..core.project.nav_store import NavigationStore
 from ..i18n import _
-from .actions import build_menus
+from .actions import bind_actions, build_menus
 from .cluster import RunHistoryController, cluster_controllers
 from .cluster.jobs_controller import JobsController
 from .cluster.remote_controller import RemoteController
@@ -45,22 +45,22 @@ from .plot.plot_settings import PlotSettingsStore
 from .plot.plot_workflow import PlotWorkflow
 from .shell.first_run import FirstRunController
 from .shell.focus_controller import FocusController
-from .shell.footer_path import FooterPath
-from .shell.help_controller import HelpController
 from .shell.layout_controller import LayoutController
 from .shell.palette_controller import PaletteController
 from .shell.restart_notice import reload_notices
+from .shell.start_controllers import start_controllers
 from .shutdown import ShutdownReport, close_dialogs, run_shutdown
 from .theme.manager import ThemeManager
-from .tools import tool_controllers
+from .tools import ProjectExportController, tool_controllers
 from .tools.calc_create_controller import CalcCreateController
-from .tools.derive_controller import DeriveController
 from .widgets.files.context_menu import ItemActions
 from .widgets.files.explorer import ExplorerPanel
 from .widgets.files.file_grid import FilePanel
 from .widgets.plot.plot_params import ParamsPanel
 from .widgets.plot.plot_view import PlotView
-from .widgets.shell.bars import ActivityBar, StatusBar, TopBar
+from .widgets.shell.bars import ActivityBar
+from .widgets.shell.busy_toast import BusyToast
+from .widgets.shell.top_bar import TopBar
 from .widgets.shell.workspace import Workspace
 from .widgets.toast import Toast
 
@@ -74,6 +74,7 @@ class MainWindow(QMainWindow):
     export_finished = pyqtSignal(object)  # list[Path]
     sync_finished = pyqtSignal(object)  # SyncReport
     run_history: RunHistoryController  # set by ``cluster_controllers`` (spec 118)
+    project_export: ProjectExportController  # set by ``tool_controllers`` (spec 146)
 
     def __init__(
         self,
@@ -87,8 +88,7 @@ class MainWindow(QMainWindow):
     ):
         super().__init__(parent)
         self.setObjectName("mainWindow")
-        self.loaded = loaded
-        self.theme = theme
+        self.loaded, self.theme = loaded, theme
         self.settings = settings or QSettings()
         self.memory = memory or FolderMemory()
         self.navigation_store = navigation or NavigationStore()
@@ -112,7 +112,7 @@ class MainWindow(QMainWindow):
         # A corrupt folders.json or navigation.json is set aside once: say so before any config warning.
         stored = self.memory.load_warning() or self.navigation_store.load_warning()
         if warning := stored or next(iter(loaded.warnings), None):
-            self.status.set_message(warning, "warning")
+            self.toast.tell(warning, "warning")
 
     # -- properties ---------------------------------------------------------------------------------
     @property
@@ -142,7 +142,6 @@ class MainWindow(QMainWindow):
         self.activity = ActivityBar(self.theme)
         body.addWidget(self.activity)
 
-        hidden = self.config.ui.hidden_dirs
         self.explorer = ExplorerPanel(self.theme, self.service, self.root, self.config.ui)
         self.left = QStackedWidget()
         self.left.setObjectName("leftPanel")
@@ -150,7 +149,7 @@ class MainWindow(QMainWindow):
         self.left.addWidget(self.explorer)
         self.params = ParamsPanel(self.theme, settings=self.settings)
         self.left.addWidget(self.params)
-        self.files = FilePanel(self.theme, self.service, self.root, hidden)
+        self.files = FilePanel(self.theme, self.service, self.root, self.config.ui.hidden_dirs)
         self.files.setMinimumWidth(170)
         self.workspace = Workspace(self.theme, settings=self.settings)
         self.workspace.setMinimumWidth(320)
@@ -160,9 +159,9 @@ class MainWindow(QMainWindow):
         body.addWidget(self.splitter, 1)
         outer.addLayout(body, 1)
         self.setCentralWidget(central)
-        self.status = StatusBar(self.theme)
-        self.setStatusBar(self.status)
-        self.toast = Toast(self.theme, self, footer=self.status)  # notices, e.g. a pull's end
+        # No status bar (spec 130): its messages are notices, and what runs shows above them.
+        self.toast = Toast(self.theme, self)
+        self.busy_toast = BusyToast(self.theme, self.toast, self)
 
     def _build_controllers(self) -> None:
         panels = {"tree": self.left, "grid": self.files, "workspace": self.workspace}
@@ -179,7 +178,6 @@ class MainWindow(QMainWindow):
             parent=self,
         )
         self.item_actions = ItemActions(self, self.service, self.navigation.is_favorite)
-        self.footer = FooterPath.for_window(self)  # the path on the right of the status bar
         self.plot_settings = PlotSettingsStore(self)
         self.plot_workflow = PlotWorkflow(
             service=self.service,
@@ -187,7 +185,7 @@ class MainWindow(QMainWindow):
             params=self.params,
             memory=self.memory,
             settings=self.plot_settings,
-            status=self.status,
+            busy_toast=self.busy_toast,
             theme=self.theme,
             config=lambda: self.config,
             dialog_parent=self,
@@ -203,7 +201,6 @@ class MainWindow(QMainWindow):
             refresh=self.refresh_folder,
         )
         self.jobs = JobsController.for_window(self)  # the cluster's jobs on the top bar (spec 64)
-        self.help = HelpController.for_window(self)
         self.command_palette = PaletteController.for_window(self)
         self.first_run = FirstRunController.for_window(self)
         self.project = ProjectController.for_window(self)  # "Projeto" dropdown (spec 31)
@@ -213,16 +210,20 @@ class MainWindow(QMainWindow):
             cluster_controllers(self)
         )
         self.focus_areas = FocusController.for_window(self)  # tab order and Ctrl+1..4
-        self.grids, self.figure_choice, self.panel_actions = plot_controllers(self)  # 23, 121, 122
-        self.derive = DeriveController.for_window(self)  # "Gerar SCF convergido" (spec 24)
+        self.grids, self.panel_actions, self.gallery = plot_controllers(self)  # 23, 122, 135
+        # The tools of the context menu and of "Ferramentas" (specs 24, 43, 78, 110, 144)
+        self.derive, self.structure3d, self.adsorption, self.summary_export, self.convert = (
+            tool_controllers(self)
+        )
         self.calc_create = CalcCreateController.for_window(self)  # "Criar cálculo" (spec 26)
         self.renamer = RenameController.for_window(self)  # "Renomear", after what it asks (27-3)
-        # "Visualização 3D" (43), "Calcular adsorção…" (78), "Salvar resumo" (110)
-        self.structure3d, self.adsorption, self.summary_export = tool_controllers(self)
+        self.help, self.welcome, self.empty_hint = start_controllers(self)  # Ajuda, spec 131
 
     def _build_menus(self) -> None:
         self._actions = build_menus(self)
-        self.sync.bind_actions(self._actions)
+        bound = self.sync, self.jobs, self.structure3d, self.plot_workflow, self.project_export
+        bind_actions(self._actions, *bound)
+        self.empty_hint.bind_keys()
         self.sync.bind_menu(self.item_actions)  # "Enviar ao cluster" of a folder (spec 27)
 
     def _connect(self) -> None:
@@ -234,7 +235,7 @@ class MainWindow(QMainWindow):
         self.files.files_activated.connect(self.open_files)
         self.explorer.item_menu_requested.connect(self._show_item_menu)
         self.files.item_menu_requested.connect(self._show_item_menu)
-        self.item_actions.message.connect(self.status.set_message)
+        self.item_actions.message.connect(self.toast.tell)
         self.item_actions.rename_requested.connect(self.rename_path)
         self.item_actions.plot_file_requested.connect(self.plot_file)
         self.item_actions.summary_requested.connect(self.open_summary)
@@ -247,26 +248,24 @@ class MainWindow(QMainWindow):
         self.top_bar.plot_file_requested.connect(self.plot_workflow.plot_open_file)
         self.workspace.external_open_requested.connect(self.item_actions.open_default)
         self.workspace.reveal_requested.connect(self.reveal_in_explorer)
-        self.workspace.message.connect(self.status.set_message)
+        self.workspace.message.connect(self.toast.tell)
         self.params.back_requested.connect(self.panel_layout.show_tree)
         self.params.generate_requested.connect(self.generate_plot)
-        layout, workflow, sync = self.panel_layout, self.plot_workflow, self.sync
-        layout.workspace_visibility_changed.connect(workflow.update_readout)
+        workflow, sync = self.plot_workflow, self.sync
         workflow.panel_requested.connect(self._show_panel)
-        workflow.message.connect(self.status.set_message)
+        workflow.message.connect(self.toast.tell)
         workflow.plot_file_available.connect(self.top_bar.set_plot_file)
         workflow.export_finished.connect(self._on_exported)
         workflow.export_finished.connect(self.export_finished)
         workflow.plot_ready.connect(self.plot_ready)
         workflow.plot_failed.connect(self.plot_failed)
-        self.navigation.message.connect(self.status.set_message)
-        self.help.message.connect(self.status.set_message)
-        self.first_run.message.connect(self.status.set_message)
-        self.service.message.connect(self.status.set_message)
-        self.focus_areas.message.connect(self.status.set_message)
-        sync.cluster_changed.connect(self.top_bar.set_cluster)
+        self.navigation.message.connect(self.toast.tell)
+        self.help.message.connect(self.toast.tell)
+        self.first_run.message.connect(self.toast.tell)
+        self.service.message.connect(self.toast.tell)
+        self.focus_areas.message.connect(self.toast.tell)
         sync.cluster_changed.connect(self.activity.set_cluster)
-        sync.message.connect(self.status.set_message)
+        sync.message.connect(self.toast.tell)
         sync.notice.connect(self.toast.show_message)
         sync.scope_changed.connect(self.activity.set_sync_tooltip)
         sync.finished.connect(self.sync_finished)
@@ -294,7 +293,6 @@ class MainWindow(QMainWindow):
             self.files.set_folder(folder)
         self.navigation.visited(folder)
         self.sync.show_scope(folder)
-        self.footer.show_folder(folder)
 
     def open_file(self, path: Path) -> None:
         kind = viewer_kind(path)
@@ -337,12 +335,16 @@ class MainWindow(QMainWindow):
     def refresh(self) -> None:
         if self.remote.refresh():  # the cluster mode: F5 lists the cluster's folder again
             return
+        self._read_again()
+        self.toast.tell(_("Atualizado."))
+
+    def _read_again(self) -> None:
+        """F5 without its notice: a reloaded config says what it did itself (spec 130)."""
         self.service.invalidate()
         self.command_palette.invalidate()  # its folder index is rebuilt on the next open
         self.project.reload()
         self.explorer.refresh()
         self.files.refresh()
-        self.status.set_message(_("Atualizado."), timeout_ms=2500)
 
     def refresh_folder(self, folder: Path) -> None:
         """What changed on disk under ``folder`` (a pull): detection, tree and grid read it again."""
@@ -397,9 +399,7 @@ class MainWindow(QMainWindow):
     # -- theme & config -------------------------------------------------------------------------
     def toggle_theme(self) -> None:
         self.settings.setValue("ui/theme", self.theme.toggle())  # the mode, not the concrete theme
-        self.status.set_message(
-            _("Tema: {theme}.").format(theme=self.theme.label()), timeout_ms=2000
-        )
+        self.toast.tell(_("Tema: {theme}.").format(theme=self.theme.label()))
 
     def open_config(self) -> None:
         if self.loaded.path is None:
@@ -419,7 +419,7 @@ class MainWindow(QMainWindow):
             return
         self._apply_loaded(loaded)
         message = loaded.warnings[0] if loaded.warnings else _("config.yaml recarregado.")
-        self.status.set_message(message, "warning" if loaded.warnings else "info", 5000)
+        self.toast.tell(message, "warning" if loaded.warnings else "info")
         if notice := reload_notices(loaded):
             self.toast.show_message(notice)
 
@@ -443,7 +443,8 @@ class MainWindow(QMainWindow):
         self.explorer.apply_config(self.root, self.config.ui)
         self.files.apply_config(self.root, self.config.ui.hidden_dirs)
         self.project.config_applied(old_root)  # the views were reset to the root (spec 31)
-        self.refresh()
+        if not self.remote.refresh():
+            self._read_again()
         if self.root != old_root:  # a new project: start at its top
             self.explorer.select_path(self.root)
         self.first_run.refresh()

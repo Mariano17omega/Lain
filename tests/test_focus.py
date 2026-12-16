@@ -13,6 +13,7 @@ from qe_studio.ui.shell.focus_controller import (
     tab_order,
 )
 from test_plot_workflow import generate
+from toast_helpers import told
 
 from remote_helpers import REMOTE, FakeListing, entries, remote_window, turn_on
 
@@ -111,7 +112,9 @@ def test_widgets_created_later_keep_their_place(qtbot, main_window, demo_project
     activate(qtbot, window)
     regions = [region_of(window, w) for w in tab_around(qtbot, window)]
     assert regions == sorted(regions)
-    assert regions.count(1) >= 5  # the crumbs are in the top bar, not after the grid
+    # The crumbs are in the top bar, not after the grid; the panel selector is one stop (a button
+    # group: the arrows move inside it, spec 129).
+    assert regions.count(1) >= 4
 
 
 def test_tab_order_groups_by_region_and_keeps_the_inner_order(qapp):
@@ -221,7 +224,7 @@ def test_ctrl_3_shows_a_hidden_workspace_and_focuses_it(qtbot, main_window, demo
 def test_ctrl_4_without_a_plot_says_so(qtbot, main_window):
     window = main_window
     window._actions["focus.params"].trigger()
-    assert "Nenhum gráfico" in window.status.message.text()
+    assert "Nenhum gráfico" in told(window)
     assert window.left.currentWidget() is window.explorer
 
 

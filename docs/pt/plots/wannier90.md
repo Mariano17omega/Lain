@@ -1,7 +1,7 @@
 # Wannier90 (BoltzWann)
 
 Uma pasta do Wannier90 + BoltzWann (detectada pelo `.win` e pelas tabelas `_seebeck.dat`, `_elcond.dat`,
-`_sigmas.dat` e `_kappa.dat`) não tem um gráfico só: **Gerar gráfico** abre **onze figuras**, uma aba cada, cada uma
+`_sigmas.dat` e `_kappa.dat`) não tem um gráfico só: **Gerar gráfico** abre **dezenove figuras** numa só aba, cada uma
 com o seu `<tipo>.plot`, a sua exportação (com o CSV) e o seu painel. Os dados são lidos uma vez para todas.
 
 Esta página é a referência do painel e dos botões. Como cada figura é calculada (os passos, as equações e os artigos em
@@ -22,13 +22,17 @@ gráfico** até elas.
 | [ZT eletrônico (ZT_e)](../wannier90/fig-derived.md#zt-e) | `T·Sᵀσ S/κ_e`, diagonais, escala log a partir de 1e-4 |
 | [κ_L (Slack)](../wannier90/fig-kappa-l.md) | a condutividade térmica de rede do bulk (ou da camada 2D) pelo modelo de Slack × T, com a faixa T < θ_a marcada (veja [Condutividade térmica de rede](#condutividade-termica-de-rede-slack)) |
 | [ZT total](../wannier90/fig-kappa-l.md#zt-total) | `T·Sᵀσ S/(κ_e + κ_L)`, diagonais |
+| [Figuras × T](#figuras-contra-t) | as oito grandezas de transporte acima × T, numa energia μ − E_F fixa |
 
 As figuras contra `μ − E_F` mostram, a uma temperatura, um painel das componentes diagonais e outro das fora da
-diagonal (tracejadas); **Temperaturas** aceita várias (`100, 300, 500`), e então cada componente diagonal tem o seu
-painel, com uma curva por temperatura. Uma temperatura fora da grade do BoltzWann usa a mais próxima, com um aviso.
+diagonal (tracejadas); **Temperaturas** aceita várias, e então cada componente diagonal tem o seu painel, com uma
+curva por temperatura. Cada valor é um chip (`300 K`): digite outro em **+ K** e tecle Enter para acrescentar, e use
+o **×** do chip para remover (o último não sai). A vírgula digitada vale como ponto, e as curvas seguem a ordem dos
+chips. Uma temperatura digitada fora da grade do BoltzWann vira a mais próxima (o chip mostra a usada);
+uma gravada no `.plot` fora da grade usa a mais próxima, com um aviso.
 Os gaps DFT ficam sombreados e a linha tracejada marca μ = E_F. O título, sem um digitado, diz a grandeza, a
 temperatura e o τ do BoltzWann nas grandezas proporcionais a ele. Os avisos do painel são as verificações do cálculo
-que tocam a figura (volume, convenção de sinal, pontos mascarados, ∫DOS, estados espúrios, ZT_e máximo).
+que tocam a figura (volume, convenção de sinal, pontos sem portadores, ∫DOS, estados espúrios, ZT_e máximo).
 
 O fator de potência é a diagonal de `Sᵀσ S`, a mesma contração do κ_e, e não `S_ii²·σ_ii`: com os termos fora da
 diagonal de σ e de S, `T·PF + κ_e = K` em cada componente. Com S e σ diagonais os dois coincidem.
@@ -51,12 +55,33 @@ Um **gap DFT** é um intervalo de pelo menos 0.1 eV sem estado DFT (bandas do `b
 `E − E_F`. Ele aparece inteiro, mesmo quando vai além de ±3 eV (o gap de quase 4 eV de uma superfície não é cortado
 em +3), desde que alcance a janela externa, a grade de μ ou ±2 eV.
 
+## Figuras contra T
+
+Cada figura de transporte (S, σ, σS, K, κ_e, PF, ZT_e e ZT total) tem uma irmã com o mesmo nome mais **× T**
+(**Seebeck (S) × T**, **σS × T**, **ZT total × T**…): a mesma grandeza, com a mesma fórmula, unidade, sinal, correção
+de superfície e κ_L, desenhada contra a temperatura numa energia fixa. Elas vêm depois das outras em **Tipo de
+gráfico**.
+
+- **Energias μ − E_F (eV)** (seção Transporte) toma o lugar de **Temperaturas**: uma ou mais, nos mesmos chips, com o
+  campo **+ eV** (aceita negativas); o padrão é `0`, o E_F. A energia fixa é o potencial químico μ que o BoltzWann tabula, então a densidade de
+  portadores muda com T. Sem E_F o campo vira **Energias μ (eV)**, absoluto. Uma energia fora da grade usa a mais
+  próxima, com um aviso.
+- Com uma energia, os painéis são os da irmã (diagonais e fora da diagonal); com várias, um painel por componente
+  diagonal e uma curva por energia (legenda `0.5 eV`). **Outra direção** dá um painel com uma curva por energia.
+- O eixo X é `T (K)`, entre **T mín (K)** e **T máx (K)** (vazios: a grade inteira). Não há gaps sombreados: uma
+  energia dentro de um gap DFT gera um aviso, e a curva fica em zero onde o BoltzWann não tem estados.
+- O título é o da irmã com `μ − E_F = 0 eV` no lugar da temperatura.
+- **ZT total × T** usa o κ_L de Slack de cada temperatura da grade, com a seção **κ_L (Slack)** do ZT total, e
+  **Marcar T < θ_a** (marcada) sombreia a faixa abaixo de θ_a, como na figura κ_L.
+- O CSV tem `T (K)` na primeira coluna e uma coluna por curva, como `S_xx μ−E_F=0 eV (μV/K)` ou, numa direção,
+  `PF_n(1 1 0) μ−E_F=0 eV (W/(m·K²))`.
+
 ## Convergência da Wannierização
 
 O que cada aviso significa e o que fazer: [Como confiar num resultado](../wannier90/quality.md#convergence).
 
 Antes de confiar nas bandas e no transporte interpolados, veja nos avisos do painel se o `wannier90.x` convergiu. As
-onze figuras leem o `.wout` com o mesmo nome do `.win` e mostram:
+figuras leem o `.wout` com o mesmo nome do `.win` e mostram:
 
 - **O desemaranhamento não convergiu**: o `wannier90.x` chegou a `dis_num_iter` sem convergir. Fora da janela
   congelada o subespaço não é o ótimo e a interpolação perde precisão: aumente `dis_num_iter`. Sem desemaranhamento
@@ -92,18 +117,18 @@ O algoritmo da comparação e as equações: [Bandas DFT × Wannier90](../wannie
 ## As outras pastas
 
 As figuras leem, além da pasta do Wannier90, a **pasta de bandas** (a comparação DFT), a **pasta de PDOS** (a DOS do
-`projwfc.x`), a **pasta do thermo_pw** do bulk (o κ_L e o ZT total) e, numa superfície, a **pasta do thermo_pw da
-camada 2D** (veja [κ_L de uma camada (2D)](#_l-de-uma-camada-2d)) e o **SCF do bulk** (quando não há o thermo_pw, cujo
-input do `pw.x` é o bulk). De onde vêm, em ordem:
+`projwfc.x`), a **pasta do thermo_pw** (o κ_L e o ZT total; em geral a do bulk) e, numa superfície, o **SCF do bulk**
+(quando não há um thermo_pw do bulk, cujo input do `pw.x` é o bulk). De onde vêm, em ordem:
 
 1. o que você escolheu no diálogo **Pastas do Wannier90**, que o Lain guarda no `.lain/` da raiz;
 2. o `fingerprint.md` da pasta, escrito pelo [Criar cálculo](../create-calc/wannier90.md) (o Lain nunca o altera);
 3. o diálogo, uma vez, com o que falta.
 
 No diálogo, cada linha mostra o caminho e de onde veio, com **Escolher…** e **Limpar**; uma pasta escolhida é
-conferida pelo conteúdo, e uma errada diz por quê. Uma linha deixada vazia não é perguntada de novo; a da camada 2D
-só é perguntada sozinha quando o `.win` tem `boltz_2d_dir` = `x`, `y` ou `z`. Sem a pasta do
-thermo_pw, **κ_L (Slack)** e **ZT total** não abrem (a barra de status diz isso); sem a de bandas ou a de PDOS, as
+conferida pelo conteúdo, e uma errada diz por quê. Uma linha deixada vazia não é perguntada de novo. Numa superfície o
+diálogo tem também a caixa **Usar aproximação 2D** (veja [κ_L de uma camada (2D)](#_l-de-uma-camada-2d)) e abre uma vez para
+essa escolha, mesmo com todas as pastas conhecidas. Sem a pasta do
+thermo_pw, **κ_L (Slack)**, **ZT total** e **ZT total × T** não abrem (um aviso diz isso); sem a de bandas ou a de PDOS, as
 figuras saem sem a comparação. O botão **Pastas do Wannier90…** da seção **Arquivos** do painel reabre o diálogo e
 refaz as figuras abertas com as pastas novas.
 
@@ -147,40 +172,59 @@ diz por quê.
 
 O fluxo de cálculo e a origem de cada módulo: [Camada 2D](../wannier90/layer-2d.md#layer).
 
-Numa superfície ou num material 2D, o κ_L pode sair das constantes elásticas da própria camada, de um thermo_pw rodado
-na supercélula da camada, com vácuo, numa pasta ao lado da do bulk. Escolha-a na linha **Pasta do thermo_pw (camada
-2D)** do diálogo **Pastas do Wannier90**; uma estrutura sem vácuo é recusada. Com o vácuo ao longo de um eixo
-cartesiano, o plano é o dos outros dois, e os C_ij desse plano (C11, C22, C12 e C66 em xy) viram módulos 2D, com h a
-altura da célula ao longo da normal:
+Numa superfície, o κ_L pode sair de uma **aproximação 2D**. A caixa **Usar aproximação 2D** está no diálogo **Pastas do
+Wannier90**, abaixo da **Pasta do thermo_pw**, e na seção **κ_L (Slack)** do painel; é uma só escolha, guardada por pasta.
+Ela nasce desmarcada: o κ_L é o do bulk, com um aviso que recomenda a aproximação quando ela pode ser calculada, e você
+pode continuar sem ela. O diálogo recomenda sempre, porque não lê os arquivos para saber isso.
 
-- `C2D = h·C` (N/m), `K2D = (C11 + C22 + 2·C12)/4`, `Y2D = (C11·C22 − C12²)/C11`, `G2D = C66` e
-  `ν2D = (K2D − G2D)/(K2D + G2D)`;
+- Com o thermo_pw do **bulk** (o caso comum), os C_ij do bulk no plano da superfície, vezes a espessura t da camada, viram
+  módulos 2D (`C2D = t·C`). O slab precisa estar nos eixos do bulk;
+- com o thermo_pw da **própria camada** (rodado com vácuo, de pelo menos 5 Å), `C2D = h·C`, com h a altura da célula. A caixa
+  fica marcada e desativada, porque os C_ij diluídos pelo vácuo não dão um κ_L 3D.
+
+No plano da camada (C11, C22, C12 e C66 em xy):
+
+- `K2D = (C11 + C22 + 2·C12)/4`, `Y2D = (C11·C22 − C12²)/C11`, `G2D = C66` e `ν2D = (K2D − G2D)/(K2D + G2D)`;
 - as velocidades no plano `v_L = √((K2D + G2D)/ρ2D)` e `v_T = √(G2D/ρ2D)`, com ρ2D a massa da célula sobre a área A;
-- o resto é o Slack do bulk, com γ de ν2D, a massa média e o n da camada e o volume por átomo `A·t / átomos`. Com as
-  velocidades fixas, κ_L ∝ t^(−2/3).
+- o resto é o Slack do bulk, com γ de ν2D, a massa média e o n da camada e o volume por átomo `A·t / átomos`.
 
-Na seção **κ_L (Slack)** de uma superfície, **Correção 2D (camada)** liga essa conta; ela vem marcada quando o `.win`
-tem `boltz_2d_dir`. Marcada, **Média das velocidades** fica desligada e o título diz "κ_L de Slack da camada 2D". A
-**Espessura da camada t (Å)** vazia é a da correção de superfície, `t = N·(volume por átomo do bulk)/A`, com N os
-átomos da camada de elementos do bulk, e o campo mostra o valor usado. Sem a pasta da camada, sem vácuo, com o plano
-fora dos eixos, sem t ou com ν2D fora de (−1, 2/3), κ_L e o ZT total usam o bulk, com um aviso que diz por quê. Os
+Marcada, **Média das velocidades** fica desligada e o título diz "κ_L de Slack da camada 2D". A **Espessura da camada t
+(Å)** vazia é a da correção de superfície, `t = N·(volume por átomo do bulk)/A`, com N os átomos da camada de elementos do
+bulk, e o campo mostra o valor usado. Quando a conta 2D não é possível (slab fora dos eixos do bulk, plano fora dos eixos
+cartesianos, sem t ou ν2D fora de (−1, 2/3)), κ_L e o ZT total usam o bulk, com um aviso que diz por quê. Os
 avisos trazem K2D, Y2D, G2D, ν2D, t, θ_a e κ_L(300 K) da camada e os módulos K3D, Y3D e G3D (= X2D/t, em GPa), e
-**Salvar grandezas** ganha a seção "Camada (2D)" com todas essas grandezas, κ_L da camada ao lado do do bulk e se a
-figura usa a camada ou o bulk. O γ de Slack, deduzido para 3D, não foi verificado para uma camada.
+**Salvar grandezas** ganha a seção "Camada (2D)" com todas essas grandezas, a origem das constantes e, quando há o κ_L
+do bulk, os dois lado a lado e se a figura usa a camada ou o bulk. O γ de Slack, deduzido para 3D, não foi verificado para uma camada.
 
-## Todas de uma vez ou uma só
+## Uma aba com todas as figuras
 
-Com uma pasta do Wannier90 selecionada na árvore, o painel **Ajuste do gráfico** mostra, logo abaixo de **Gerar
-Plot**, a seção **Tipo de gráfico**: **Todos os gráficos** (o padrão) ou uma das onze figuras. **Gerar Plot** (e
-Ctrl+G) abre só a escolhida, ou refaz a aba dela com os ajustes. A escolha fica guardada por pasta no `.lain/` da
-raiz. Uma figura cuja pasta foi deixada vazia no diálogo (κ_L e ZT total sem o thermo_pw) aparece desabilitada, com o
-motivo na dica.
+Todas as figuras de uma pasta ficam numa só aba, **Wannier90 · _pasta_**, em quatro grupos: **Janela** (bandas e DOS),
+**Transporte × μ − E_F**, **Transporte × T** e **Rede e ZT total** (κ_L, ZT total e ZT total × T).
 
-Com **Todos os gráficos** as onze abrem juntas; com `plot.ask_figures: true` no `config.yaml`, **Gerar gráfico**
-pergunta quais abrir (**Quais gráficos?**, com as que não podem abrir desabilitadas) e lembra a última escolha.
+- A barra da aba começa com **‹**, o nome **grupo › figura** e **›**. Com o foco na figura, **←** e **→** fazem o mesmo,
+  e **Home** e **End** vão à primeira e à última. As que não podem abrir são puladas.
+- Um clique no nome abre a lista por grupo, com ✓ na atual; um grupo que não pode abrir aparece apagado, com o motivo
+  (**precisa do thermo_pw**).
+- O painel **Ajuste do gráfico** mostra, abaixo de **Gerar Plot**, o nome da figura à vista com os mesmos **‹ ›**. Cada
+  ajuste vale só para ela e vai para o `.plot` dela.
+- A figura vista por último fica guardada por pasta no `.lain/` da raiz: é nela que a aba abre da próxima vez.
+
+Embaixo da figura, uma **tira de miniaturas** mostra todas por grupo, com a atual marcada. Os chips **Todas** e um por
+grupo a filtram (e a abrem, se recolhida); **Recolher** / **Mostrar** é lembrado. Na tira, uma figura pode estar gerada,
+desatualizada (ponto âmbar), ainda não gerada (moldura tracejada com ⚡: clique para gerar) ou indisponível (cadeado:
+falta uma pasta). A [aba Gráficos](index.md) mostra só as exportadas, e um clique numa figura de uma pasta sem aba aberta
+gera só aquela.
+
+**Gerar gráfico** (ou Ctrl+G) sem a aba aberta gera e salva as dezenove; se os arquivos já existem em `plots/`, a
+pergunta de sobrescrita é uma só. Com a aba aberta, refaz e salva só a figura à vista: para refazer todas, feche a aba.
+Com `plot.ask_figures: true` no `config.yaml`, o Lain pergunta quais gerar (**Quais gráficos?**) e lembra a última
+escolha; uma figura que ficou de fora é gerada, sem salvar, quando você vai até ela.
+
+**Exportar** (Ctrl+E) salva a figura à vista. **Exportar todas**, na barra da aba (ou **Gráficos › Exportar todas do
+contêiner**, Ctrl+Shift+E), salva em `plots/` todas as já geradas e diz quantas faltaram.
 
 Código: `core/calculations/wannier90/` (`module.py`, `figure_base.py`, `transport_figures.py`, `window_figures.py`,
-`params.py`, `render_mu.py`, `render_kappa.py`, `render_bands.py`, `kappa_slack.py`, `quantities.py`, `table.py`,
+`params.py`, `t_figures.py`, `energies.py`, `render_mu.py`, `render_t.py`, `render_kappa.py`, `render_bands.py`, `kappa_slack.py`, `quantities.py`, `table.py`,
 `figure_sources.py`, `convergence.py`), `core/qe/wannier90/wout.py`, `core/analysis/slack.py`,
-`core/analysis/band_match.py`, `ui/plot/figure_set.py`, `ui/plot/figure_choice.py`, `ui/plot/panel_actions.py`,
+`core/analysis/band_match.py`, `ui/plot/figure_set.py`, `ui/plot/figure_tabs.py`, `ui/plot/figure_strips.py`, `ui/plot/panel_actions.py`,
 `ui/dialogs/wannier_sources.py` e `ui/dialogs/choose_figures.py`.

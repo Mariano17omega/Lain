@@ -487,3 +487,81 @@ def test_a_tolerance_out_of_range_never_reaches_spglib(monkeypatch, symprec):
     monkeypatch.setattr(symmetry, "_spglib_call", spglib)
     with pytest.raises(IbravConversionError, match="no máximo 0.1 Å"):
         convert_to_ibrav(BASE, symprec)
+
+
+# -- the keys that name the old axes or origin (``ibrav/frame.py``) -----------------------------------
+def slab(heights, control="", system="", tail="", sides=(4.0, 4.0, 20.0), axis=2) -> str:
+    """Atoms of one species at ``heights`` along ``axis`` of a right-angled cell, with more keys."""
+    frac = np.zeros((len(heights), 3))
+    frac[:, axis] = heights
+    text = ibrav0_input(np.diag(sides), ["Al"] * len(heights), frac)
+    text = text.replace("  ibrav = 0\n", f"  ibrav = 0\n{system}")
+    return f"&CONTROL\n{control}/\n{text.replace('ATOMIC_SPECIES', tail + 'ATOMIC_SPECIES', 1)}"
+
+
+FIELD = {"control": "  tefield = .true.\n  dipfield = .true.\n"}
+RAMP = "  edir = 3\n  emaxpos = 0.9\n  eopreg = 0.05\n"
+CENTRED, OFF_CENTRE = (0.4, 0.6), (0.2, 0.4)  # the conversion moves only the second one's origin
+ON_ITS_SIDE = {"sides": (20.0, 3.0, 4.0), "axis": 0}  # the long axis is a: the conversion turns it
+
+
+def test_a_dipole_field_stays_when_its_axis_and_origin_do():
+    text = convert_to_ibrav(slab(CENTRED, **FIELD, system=RAMP)).text
+    assert "emaxpos = 0.9" in text and "edir = 3" in text
+    _labels, frac = positions(text)
+    assert sorted(frac[:, 2]) == pytest.approx(CENTRED)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        slab(OFF_CENTRE, **FIELD, system=RAMP),
+        slab(CENTRED, **FIELD, system=RAMP.replace("3", "1"), **ON_ITS_SIDE),
+        slab(CENTRED, **FIELD, **ON_ITS_SIDE),  # pw.x's default is edir = 1
+    ],
+    ids=["origin", "axis", "default axis"],
+)
+def test_a_dipole_field_the_conversion_would_misplace_is_refused(text):
+    with pytest.raises(IbravConversionError, match="tefield"):
+        convert_to_ibrav(text)
+
+
+def test_an_unreadable_edir_is_refused():
+    with pytest.raises(IbravConversionError, match="edir deve ser"):
+        convert_to_ibrav(slab(CENTRED, **FIELD, system="  edir = 4\n"))
+
+
+def test_a_field_switched_off_does_not_matter():
+    off = "  tefield = .false.\n  gate = .false.\n"
+    assert convert_to_ibrav(slab(OFF_CENTRE, control=off, system=RAMP)).nat_after == 2
+
+
+def test_a_gate_and_a_berry_field_are_refused_when_they_would_move():
+    gate, berry = "  gate = .true.\n", "  lelfield = .true.\n"
+    assert convert_to_ibrav(slab(CENTRED, control=gate)).nat_after == 2
+    with pytest.raises(IbravConversionError, match="gate"):
+        convert_to_ibrav(slab(OFF_CENTRE, control=gate))
+    assert convert_to_ibrav(slab(OFF_CENTRE, control=berry)).nat_after == 2  # the origin is free
+    with pytest.raises(IbravConversionError, match="lelfield"):
+        convert_to_ibrav(slab(CENTRED, control=berry, **ON_ITS_SIDE))
+
+
+def test_cell_dofree_and_the_angles_get_a_note_when_the_axes_change():
+    def notes(dofree="2Dxy", soc=".true.", **cell):
+        return " ".join(
+            convert_to_ibrav(
+                slab(
+                    CENTRED,
+                    system=f"  lspinorb = {soc}\n  angle1(1) = 90\n",
+                    tail=f"&CELL\n  cell_dofree = '{dofree}'\n/\n",
+                    **cell,
+                )
+            ).notes
+        )
+
+    turned = notes(**ON_ITS_SIDE)
+    assert "cell_dofree = '2Dxy'" in turned and "angle1/angle2" in turned
+    plain = notes(dofree="all", soc=".false.", **ON_ITS_SIDE)
+    assert "cell_dofree" not in plain and "angle1" not in plain
+    same = notes()
+    assert "cell_dofree" not in same and "angle1" not in same

@@ -76,7 +76,7 @@ class RsyncRun(QObject):
         self._delivered: list[str] = []  # the files of ``_transfer`` that arrived
         # Files of ``_transfer`` it skipped on purpose (``--ignore-existing``): not left out.
         self._kept: tuple[str, ...] = ()
-        self._not_read: tuple[str, ...] = ()  # what rsync could not read: left out of the sync
+        self._not_read: tuple[str, ...] = ()  # what could not be read: left out of the sync
         self._env: dict[str, str] = {}  # of every child of this run (``_prepare_env``)
         self._stderr = ""
         self._version: tuple[int, ...] | None = None
@@ -251,6 +251,9 @@ class RsyncRun(QObject):
 
     def _on_plan(self, plan: Any) -> None:
         if self._running:  # a cancelled run's plan never arrives: cancel() dropped it
+            if plan.not_read:
+                log.warning("sync: %d local file(s) could not be compared", len(plan.not_read))
+            self._not_read += tuple(plan.not_read)
             self._step(self._use_plan, plan)
 
     def _on_plan_failed(self, error: Exception) -> None:

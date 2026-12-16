@@ -11,6 +11,8 @@ One page per interface feature:
 | [Command palette](palette.md) | `Ctrl+K` |
 | [Projects](projects.md) | first level of `local_root`, `.lain/` |
 | [3D view](view3d.md) | structure, measures, `view3d.plot` |
+| [Convert an input](convert-input.md) | cell and position units, `ibrav = 0`, CIF to input |
+| [Export a project](project-export.md) | the plots and the notes in a LaTeX document and PDF |
 | [Adsorption energy](adsorption-energy.md) | calculation window with an editable equation |
 | [Synchronization](sync.md) | pull/push with preview |
 | [Appearance and language](appearance.md) | themes, font, accessibility, language |

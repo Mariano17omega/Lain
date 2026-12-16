@@ -17,6 +17,7 @@ from grid_helpers import (
     show_folder,
 )
 from qe_studio.ui.widgets.viewer.diff_view import diff_key
+from toast_helpers import told
 
 from viewer_helpers import CTRL, key
 
@@ -46,18 +47,17 @@ def test_grid_selects_several_and_the_tree_stays_single(main_window):
     )
 
 
-def test_ctrl_and_shift_click_select_and_the_footer_counts(qtbot, main_window, bands):
-    window, files = main_window, main_window.files
+def test_ctrl_and_shift_click_select(qtbot, main_window, bands):
+    files = main_window.files
     click(qtbot, files, "bands.in")
-    assert window.status.path.full_text() == "03_bands/bands.in"
+    assert [p.name for p in files.selected_paths()] == ["bands.in"]
     click(qtbot, files, "bands.out", ctrl=True)
     click(qtbot, files, "scf.out", ctrl=True)
     assert [p.name for p in files.selected_paths()] == ["bands.in", "bands.out", "scf.out"]
-    assert window.status.path.full_text() == "3 itens selecionados"
     click(qtbot, files, "bands.out", ctrl=True)  # toggles it off
-    assert window.status.path.full_text() == "2 itens selecionados"
+    assert [p.name for p in files.selected_paths()] == ["bands.in", "scf.out"]
     click(qtbot, files, "bands.in")  # a plain click goes back to one
-    assert window.status.path.full_text() == "03_bands/bands.in"
+    assert [p.name for p in files.selected_paths()] == ["bands.in"]
     click(qtbot, files, "bands.out", shift=True)  # range from bands.in
     assert len(files.selected_paths()) >= 2
 
@@ -96,7 +96,7 @@ def test_copy_puts_every_item_on_the_clipboard(main_window, bands, menus):
     assert data.text() == "\n".join(str(p) for p in paths)
     gnome = bytes(data.data("x-special/gnome-copied-files")).decode()
     assert gnome == "copy\n" + "\n".join(p.as_uri() for p in paths)
-    assert main_window.status.message.text() == "Copiados: 3 itens"
+    assert told(main_window) == "Copiados: 3 itens"
 
 
 def test_reveal_shows_every_item(main_window, bands, menus, monkeypatch):

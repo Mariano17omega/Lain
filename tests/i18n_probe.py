@@ -44,6 +44,9 @@ from i18n_scenarios_57 import SCENARIOS as SCENARIOS_57
 from i18n_scenarios_58 import SCENARIOS as SCENARIOS_58
 from i18n_scenarios_59 import SCENARIOS as SCENARIOS_59
 from i18n_scenarios_60 import SCENARIOS as SCENARIOS_60
+from i18n_scenarios_144 import SCENARIOS as SCENARIOS_144
+from i18n_scenarios_145 import SCENARIOS as SCENARIOS_145
+from i18n_scenarios_146 import SCENARIOS as SCENARIOS_146
 from qe_studio import i18n  # no texts: the language is installed before the modules that have them
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,6 +144,13 @@ def overwrite_scenario(window, project: Path) -> None:
     from qe_studio.ui.dialogs.overwrite import OverwriteDialog
 
     OverwriteDialog([project / "plots" / "bands.png"], "bands", window).show()
+
+
+def welcome_scenario(window, project: Path) -> None:
+    """The empty workspace and "Primeiros passos", closed again."""
+    while window.workspace.tabs.count():
+        window.workspace.close_tab(0)
+    window.welcome.show()
 
 
 def first_run_scenario(window, project: Path) -> None:
@@ -264,6 +274,7 @@ SCENARIOS: dict[str, Callable[..., list[str] | None]] = {
     "rename": rename_scenario,
     "new_project": new_project_scenario,
     "overwrite": overwrite_scenario,
+    "welcome": welcome_scenario,
     "first_run": first_run_scenario,
     "toast": toast_scenario,
     "tree": tree_scenario,
@@ -278,6 +289,9 @@ SCENARIOS: dict[str, Callable[..., list[str] | None]] = {
     **SCENARIOS_57,  # spec 57: the fields and checks of each type, the files of a Slab (…_57.py)
     **SCENARIOS_58,  # spec 58: the sync window, its reports, menu and failures (…_58.py)
     **SCENARIOS_59,  # spec 59: the 3D window, panel, measures and Print (…_59.py)
+    **SCENARIOS_144,  # spec 144: the windows that convert an input (…_144.py)
+    **SCENARIOS_145,  # spec 145: the window that converts a CIF (…_145.py)
+    **SCENARIOS_146,  # spec 146: "Exportar projeto" (…_146.py)
     **SCENARIOS_60,  # spec 60: what is persisted, and the files of before the series (…_60.py)
 }
 

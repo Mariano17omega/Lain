@@ -91,10 +91,26 @@ def test_line_numbers_pass_aa(theme):
 def test_badges_pass_aa_on_their_own_background(theme):
     tokens = load_tokens(theme)
     foregrounds = [t for t in tokens if t.startswith("badge_") and t.endswith("_fg")]
-    assert len(foregrounds) == 7
+    assert len(foregrounds) == 8
     for fg in foregrounds:
         ground = composite(tokens[fg.replace("_fg", "_bg")], tokens["card"])
         assert contrast_ratio(tokens[fg], ground) >= AA_TEXT, fg
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("ground", ("panel", "popover"))
+@pytest.mark.parametrize(
+    "fg, bg",
+    (
+        ("accent_text", "accent_soft"),
+        ("badge_other_fg", "badge_other_bg"),
+        ("badge_error_fg", "badge_error_bg"),
+    ),
+)
+def test_callouts_pass_aa(theme, ground, fg, bg):
+    """The info, warning and error callouts (spec 128), over a panel or a dialog."""
+    tokens = load_tokens(theme)
+    assert contrast_ratio(tokens[fg], composite(tokens[bg], tokens[ground])) >= AA_TEXT
 
 
 @pytest.mark.parametrize("theme", THEMES)

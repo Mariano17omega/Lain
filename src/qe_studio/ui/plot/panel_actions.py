@@ -1,7 +1,7 @@
 """The buttons of the plot panel (fields of kind ``"action"``, spec 122), such as "Salvar grandezas".
 
 The module runs the action in a worker (``CalculationModule.run_action``) with a copy of the plot's
-parameters, so an edit made meanwhile is not this run's; the status bar then says the field's
+parameters, so an edit made meanwhile is not this run's; a notice then says the field's
 ``PanelAction.done`` with the path written, or its ``failed`` with the cause, and the grid shows the
 new file. Closing the window waits for the files still being written.
 """
@@ -24,7 +24,7 @@ from ...core.tasks import TaskGroup
 log = logging.getLogger(__name__)
 
 Key = tuple[int, str, str]  # a number of its own (two clicks both run), the plot's key, the field
-DONE_MS = 10_000  # how long the status bar keeps the path written
+DONE_MS = 10_000  # the bar's old timeout; the notice lasts its own (spec 130)
 
 
 class PanelActionController(QObject):
@@ -37,7 +37,7 @@ class PanelActionController(QObject):
         refresh: Callable[[], None],
         parent: QObject | None = None,
     ):
-        """``tell(text, level, timeout_ms)``: the status bar; ``refresh``: the grid, after a write."""
+        """``tell(text, level, timeout_ms)``: the window's notices; ``refresh``: the grid, after a write."""
         super().__init__(parent)
         self.tell, self.refresh = tell, refresh
         self._tasks = TaskGroup()
@@ -46,8 +46,8 @@ class PanelActionController(QObject):
 
     @classmethod
     def for_window(cls, window) -> PanelActionController:
-        """The controller of a ``MainWindow``: its panel, status bar and grid."""
-        controller = cls(window.status.set_message, window.files.refresh, window)
+        """The controller of a ``MainWindow``: its panel, notices and grid."""
+        controller = cls(window.toast.tell, window.files.refresh, window)
         window.params.action_requested.connect(controller.run)
         return controller
 

@@ -17,7 +17,6 @@ from PyQt6.QtWidgets import (
     QLabel,
     QPushButton,
     QStackedWidget,
-    QTreeView,
     QVBoxLayout,
     QWidget,
 )
@@ -25,11 +24,12 @@ from PyQt6.QtWidgets import (
 from ....core.remote.listing import RemoteEntry, sort_entries
 from ....i18n import _
 from ...theme.manager import ThemeManager
-from ..common import IconButton, PanelHeader, selection_of, viewport_of
+from ..common import IconButton, PanelHeader, SelectionBarTree, selection_of, viewport_of
 from ..elided_label import ElidedLabel
 from ..files.file_card import apply_view_mode, name_lines, name_metrics, name_width
 from ..files.fs_model import SORT_DATE, SORT_NAME, SORT_SIZE
 from ..files.grid_view import GridView
+from ..files.pane_tabs import PaneTabs
 from ..files.view_controls import ViewControls
 from ..spinner import CircularProgress
 from .remote_card import RemoteCardDelegate
@@ -58,14 +58,14 @@ class RemoteTreePanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        self.header = PanelHeader(theme, _("Cluster"), "cloud_done")
+        self.header = PanelHeader(theme, _("Pastas do cluster"), "cloud_done")
         self.header.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)  # the red band
         self.refresh_button = self.header.add_button(
             IconButton(theme, "refresh", _("Atualizar (F5)"))
         )
         layout.addWidget(self.header)
         self.model = RemoteTreeModel(theme, self)
-        self.tree = QTreeView()
+        self.tree = SelectionBarTree(theme)
         self.tree.setObjectName("remoteTree")
         self.tree.setAccessibleName(_("Pastas do cluster"))
         self.tree.setModel(self.model)
@@ -153,8 +153,8 @@ class RemoteFilePanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        self.header = PanelHeader(theme, _("Arquivos do cluster"), "cloud_done")
-        self.header.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.header = PaneTabs(theme)  # spec 129 R5: one tab, no count
+        self.header.add_tab("files", "cloud_done", _("Arquivos do cluster"))
         self.controls = ViewControls(theme, self.header, token="text_meta")
         layout.addWidget(self.header)
         self.path = ElidedLabel()
@@ -236,7 +236,6 @@ class RemoteFilePanel(QWidget):
     def set_folder(self, remote_dir: str, up: str | None) -> None:
         """Show ``remote_dir``, empty until its entries come; ``up``: the folder ``..`` opens."""
         self.path.set_full_text(remote_dir)
-        self.header.count.setText("")
         self.model.set_rows(remote_dir, [], up)
         self.pages.setCurrentWidget(self.view)
 
@@ -254,7 +253,6 @@ class RemoteFilePanel(QWidget):
     def show_entries(self, entries: list[RemoteEntry]) -> None:
         """The entries of the folder shown; the items selected before stay selected."""
         self._fill(entries)
-        self.header.count.setText(f"({len(entries)})")
         self.pages.setCurrentWidget(self.view)
         self.set_loading(False)
 
@@ -283,7 +281,6 @@ class RemoteFilePanel(QWidget):
 
     def show_failure(self, message: str) -> None:
         self.message.setText(message)
-        self.header.count.setText("")
         self.pages.setCurrentWidget(self.failure)
         self.set_loading(False)
 

@@ -15,6 +15,7 @@ from ...qe.pw_input import fortran_float, fortran_int
 from ..folders import FolderInfo
 from ..kpath import KMesh, KPath
 from ..scf_info import ScfInfo
+from .table import FieldTable
 
 if TYPE_CHECKING:
     from .base import FormField
@@ -85,6 +86,13 @@ def coerce(form_field: FormField, value: Any) -> Any:
         if not isinstance(value, FolderInfo):
             raise ValueError
         return value
+    if kind == "table":
+        # Read-only (spec 142): only what a plan computed, never a text.
+        if not isinstance(value, FieldTable):
+            raise ValueError
+        return value
+    if kind == "lines":  # as typed: a problem names its line by number (spec 147)
+        return str(value)
     return str(value).strip()
 
 

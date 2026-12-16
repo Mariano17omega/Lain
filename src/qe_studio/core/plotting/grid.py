@@ -14,6 +14,16 @@ from ...i18n import _
 MAX_SIZE = 6  # rows and columns: the figure size and the memory stay reasonable
 
 
+def panel_letter(index: int) -> str:
+    """The letter of the ``index``-th panel in reading order: ``a``…``z``, then ``aa``, ``ab``…"""
+    letters = ""
+    index += 1
+    while index:
+        index, rest = divmod(index - 1, 26)
+        letters = chr(ord("a") + rest) + letters
+    return letters
+
+
 @dataclass(frozen=True)
 class PlotRef:
     """A plot to put in a cell: what it shows (a folder, or the output file of a single-file module
@@ -42,6 +52,7 @@ class GridSpec:
     rows: int
     cols: int
     cells: list[GridCell] = field(default_factory=list)
+    letters: bool = False  # (a), (b)… on the panels (spec 136); off for grids saved before it
 
     def validate(self) -> list[str]:
         """What keeps the grid from being drawn, one sentence each (empty when it can be)."""
@@ -55,7 +66,7 @@ class GridSpec:
         if not sized:
             errors.append(_("Linhas e colunas vão de 1 a {MAX_SIZE}.").format(MAX_SIZE=MAX_SIZE))
         if not self.cells:
-            errors.append(_("Adicione ao menos uma célula."))
+            errors.append(_("Coloque ao menos uma figura na grade."))
         taken: dict[tuple[int, int], int] = {}
         for number, cell in enumerate(self.cells, 1):
             where = f"({cell.row + 1}, {cell.col + 1})"

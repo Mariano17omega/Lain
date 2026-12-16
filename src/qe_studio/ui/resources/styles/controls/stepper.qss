@@ -1,0 +1,18 @@
+/* Numbered steps (ui/widgets/stepper.py, spec 128); the marks are painted. */
+QFrame[variant="stepper"] {
+    background: ${panel_alt};
+    border: none;
+    border-bottom: 1px solid ${border};
+}
+QLabel[variant="stepName"] {
+    color: ${text_muted};
+    font-size: 12px;
+}
+QLabel[variant="stepName"][state="current"] {
+    color: ${text};
+    font-weight: 600;
+}
+QFrame[variant="stepLine"] {
+    background: ${border_strong};
+    border: none;
+}

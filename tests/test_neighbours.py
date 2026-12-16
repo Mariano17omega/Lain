@@ -83,6 +83,13 @@ def test_a_subfolder_with_pdos_files_feeds_its_parent(tmp_path):
     assert feeds_parent(calc / "gone")  # its files left the parent too
 
 
+def test_the_folders_of_a_convergence_test_feed_their_parent(tmp_path):
+    for name in ("inputs", "outputs", "inputs_old"):
+        (tmp_path / name).mkdir()
+    assert feeds_parent(tmp_path / "inputs") and feeds_parent(tmp_path / "outputs")
+    assert not feeds_parent(tmp_path / "inputs_old")
+
+
 def test_infer_from_neighbours_goes_through_neighbour_scf_folders(project, monkeypatch):
     shutil.copy(FIXTURES / "al_bands" / "al.scf.out", project / "scf_a" / "scf.out")
     bands = project / "bands_a"

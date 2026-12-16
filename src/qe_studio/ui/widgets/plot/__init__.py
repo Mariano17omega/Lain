@@ -6,5 +6,6 @@ spec 23).
   parameter schema; ``param_widgets``: its building blocks.
 - ``atom_table``: a table of atoms to pick from (the PDOS atoms, the "Átomos" tab of "Criar
   cálculo").
-- ``grid_preview``: the thumbnail of a grid of plots.
+- ``grid_board``, ``grid_picker``, ``grid_side``: the grid, the figures and the left column of the
+  "Grids" window (spec 136).
 """

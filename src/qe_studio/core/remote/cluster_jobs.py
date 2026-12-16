@@ -20,7 +20,7 @@ import re
 import shlex
 import time
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ...i18n import _
 from ..config import AppConfig
@@ -69,6 +69,8 @@ class JobsSnapshot:
     running: tuple[Job, ...]
     waiting: tuple[Job, ...]
     fetched_at: float  # epoch seconds
+    # Epoch seconds just before the query ran: a job submitted later may be missing from the answer.
+    asked_at: float | None = None
 
     def mine(self, user: str) -> tuple[Job, ...]:
         """The running jobs of ``user``, in the order of the listing."""
@@ -178,10 +180,12 @@ def fetch_jobs(config: AppConfig, password: str | None = None) -> JobsSnapshot |
     command = cluster.jobs_command
     argv = remote_command(config, command)
     log.debug("command: %s", shlex.join(argv))
+    asked_at = time.time()
     try:
         env = child_env(cluster, password=password)  # writes the askpass helper once
         result = run_command(argv, env, cluster.connect_timeout + EXTRA_SECONDS)
     except OSError as exc:
         message = _("Não foi possível executar o ssh ({error}).").format(error=exc)
         return RemoteFailure(message, local=True)
-    return classify(result, command)
+    jobs = classify(result, command)
+    return replace(jobs, asked_at=asked_at) if isinstance(jobs, JobsSnapshot) else jobs

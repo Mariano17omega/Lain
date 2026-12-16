@@ -43,9 +43,9 @@
 |---|---|
 | Criar cálculo | Create calculation |
 | Sincronizar / Baixar / Enviar ao cluster | Sync / Download / Send to cluster |
-| Modo cluster (Ver arquivos do cluster) | Cluster mode |
+| Modo cluster | Cluster mode |
 | Submeter… / Cancelar simulação… / Apagar… | Submit… / Cancel simulation… / Delete… |
-| Gerar gráfico / Exportar gráfico | Generate plot / Export plot |
+| Gerar gráfico / Exportar figura | Generate plot / Export figure |
 | Bandas com DOS | Bands with DOS |
 | Visualização 3D | 3D view |
 | Resumo / Comparar com… | Summary / Compare with… |

@@ -7,7 +7,6 @@ from typing import Any
 from PyQt6.QtCore import QSettings, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QLabel,
-    QPushButton,
     QScrollArea,
     QStackedWidget,
     QVBoxLayout,
@@ -20,12 +19,15 @@ from ....core.plotting.session import PlotSession
 from ....i18n import _
 from ...theme.manager import ThemeManager
 from ..common import IconButton, PanelHeader, set_variant
-from .figure_choice import FigureChoiceSection
+from .figure_nav import FigureLine
+from .panel_bars import GenerateButton, PanelFooter
 from .params_body import ParamsBody
 
 
 class ParamsPanel(QWidget):
-    """Header + a stack of per-session bodies, so switching tabs keeps each plot's widgets.
+    """Header, "Gerar Plot", the line of the figure on show (a calculation with several, spec 134), a
+    stack of per-session bodies (switching tabs keeps each plot's widgets) and the footer (spec
+    132).
 
     A body is built the first time its session is bound and dropped by ``discard`` when the plot
     tab closes (or rebuilt by ``bind`` when its schema changed). Every body sits in its own scroll
@@ -37,9 +39,10 @@ class ParamsPanel(QWidget):
     remap_requested = pyqtSignal()
     generate_requested = pyqtSignal()
     restore_requested = pyqtSignal()
+    export_requested = pyqtSignal()
     sources_requested = pyqtSignal()  # the other folders of the current plot (spec 114)
     action_requested = pyqtSignal(object, str)  # a panel button: session, field name (spec 122)
-    figure_chosen = pyqtSignal(str)  # "Tipo de gráfico" (spec 121): a figure's kind, "" = all
+    figure_step_requested = pyqtSignal(int)  # the ‹ › of the figure's line (spec 134)
 
     def __init__(
         self,
@@ -66,8 +69,7 @@ class ParamsPanel(QWidget):
         layout.addWidget(header)
         # Plots and saves the selected folder whatever ``ui.auto_generate_plot`` says (the sidebar
         # "Plot"), or the bands + DOS figure of two folders selected in the grid (``GeneratePlot``).
-        self.generate_button = set_variant(QPushButton(_("Gerar Plot")), "primary")
-        self.generate_button.setObjectName("generatePlotButton")
+        self.generate_button = GenerateButton(theme)
         self.generate_button.setToolTip(
             _(
                 "Detectar o tipo de cálculo, plotar a pasta selecionada e salvar em plots/ (Ctrl+G).\n"
@@ -78,16 +80,21 @@ class ParamsPanel(QWidget):
         bar = QWidget()
         bar_layout = QVBoxLayout(bar)
         bar_layout.setContentsMargins(10, 8, 10, 4)
+        bar_layout.setSpacing(8)
         bar_layout.addWidget(self.generate_button)
+        self.figure_line = FigureLine(theme)
+        self.figure_line.step_requested.connect(self.figure_step_requested)
+        bar_layout.addWidget(self.figure_line)
         layout.addWidget(bar)
-        # Which figure "Gerar Plot" makes of a calculation with several (spec 121): built the first
-        # time the selected folder is one (``FigureChoiceController``), between the button and the
-        # bodies; a window that never shows it does not have it.
-        self.figure_choice: FigureChoiceSection | None = None
         self.stack = QStackedWidget()
         layout.addWidget(self.stack, 1)
         self._placeholder_page = self._placeholder()
         self.stack.addWidget(self._placeholder_page)
+        self.footer = PanelFooter(theme)
+        self.footer.restore_requested.connect(self.restore_requested)
+        self.footer.export_requested.connect(self.export_requested)
+        self.footer.hide()
+        layout.addWidget(self.footer)
 
     @property
     def body(self) -> QWidget:
@@ -95,27 +102,14 @@ class ParamsPanel(QWidget):
         body = self._bodies.get(self.session.key) if self.session is not None else None
         return body if body is not None else self._placeholder_page
 
-    # -- "Tipo de gráfico" (spec 121) -----------------------------------------------------------
-    def show_figure_choice(self, rows: list[tuple[str, str, str]], chosen: str | None) -> None:
-        """The section with ``rows`` (``(kind, name, reason)``) and ``chosen`` selected."""
-        if self.figure_choice is None:
-            self.figure_choice = FigureChoiceSection(self.theme, self.settings)
-            self.figure_choice.figure_chosen.connect(self.figure_chosen)
-            layout = self.layout()
-            if isinstance(layout, QVBoxLayout):
-                layout.insertWidget(layout.indexOf(self.stack), self.figure_choice)
-        self.figure_choice.show_figures(rows, chosen)
-
-    def hide_figure_choice(self) -> None:
-        if self.figure_choice is not None:
-            self.figure_choice.hide()
-
     # -- binding --------------------------------------------------------------------------------
     def bind(self, session: PlotSession[Dataset, CommonParams] | None) -> None:
         """Show the body of ``session`` (built if new or if its schema changed) with fresh values."""
         self.session = session
+        self.figure_line.show_for(session)
         if session is None:
             self.stack.setCurrentWidget(self._placeholder_page)
+            self.footer.hide()
             return
         key = session.key
         body = self._bodies.get(key)
@@ -125,11 +119,13 @@ class ParamsPanel(QWidget):
         ):
             self.discard(key)
             self.session = session
+            self.figure_line.show_for(session)
             body = None
         if body is None:
             body = self._build(session)
         self.stack.setCurrentWidget(self._scrolls[session.key])
         body.refresh_values()
+        self.footer.show_for(session.kind, session.module.plot_file)
 
     def discard(self, key: str) -> None:
         """Drop the body of the plot ``key`` (its tab closed or it is being regenerated)."""
@@ -139,7 +135,9 @@ class ParamsPanel(QWidget):
             return
         if self.session is not None and self.session.key == key:
             self.session = None
+            self.figure_line.show_for(None)
             self.stack.setCurrentWidget(self._placeholder_page)
+            self.footer.hide()
         self.stack.removeWidget(scroll)
         scroll.deleteLater()
 
@@ -168,7 +166,6 @@ class ParamsPanel(QWidget):
         body = ParamsBody(self.theme, session, self.settings)
         body.changed.connect(self.changed)
         body.remap_requested.connect(self.remap_requested)
-        body.restore_requested.connect(self.restore_requested)
         body.sources_requested.connect(self.sources_requested)
         body.action_requested.connect(self.action_requested)
         scroll = QScrollArea()

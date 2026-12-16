@@ -103,7 +103,7 @@ def app_icon(app: DesktopApp) -> QIcon:
 
 
 class ItemActions(QObject):
-    message = pyqtSignal(str, str, int)  # footer text, level, timeout (ms)
+    message = pyqtSignal(str, str, int)  # a notice (spec 130): text, level, timeout (ms)
     rename_requested = pyqtSignal(Path)
     plot_file_requested = pyqtSignal(Path, str)  # file, kind of the module that plots it
     summary_requested = pyqtSignal(Path)  # "Resumo" of a QE output (spec 12)
@@ -400,7 +400,7 @@ class ItemActions(QObject):
 
     def open_in_xcrysden(self, path: Path, option: str, executable: Path | None) -> None:
         """ "Abrir com XCrysDen" (spec 45): ``xcrysden <option> <path>``, detached, no shell. A start
-        that fails is the footer's "Não foi possível abrir …"; what XCrySDen does after it starts
+        that fails is the notice "Não foi possível abrir …"; what XCrySDen does after it starts
         is not followed."""
         if executable is not None:
             self._launch(command(executable, option, path), path, "XCrysDen")

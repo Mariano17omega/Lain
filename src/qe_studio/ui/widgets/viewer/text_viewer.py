@@ -60,8 +60,9 @@ class TextViewer(QWidget):
     loaded = pyqtSignal()
     external_requested = pyqtSignal(Path)  # "Abrir no editor externo"
     compare_requested = pyqtSignal(Path)  # "Comparar com…" of an input: this file
+    summary_requested = pyqtSignal(Path)  # "Resumo" of a QE output: this file (spec 141)
     render_mode_changed = pyqtSignal(bool)  # the user clicked Texto / Renderizado (True: rendered)
-    message = pyqtSignal(str, str, int)  # footer text, level, timeout (ms): a link not followed
+    message = pyqtSignal(str, str, int)  # a notice: text, level, timeout (ms); a link not followed
 
     def __init__(
         self,
@@ -148,6 +149,7 @@ class TextViewer(QWidget):
         self.end_button.clicked.connect(self.editor.go_end)
         self.line_button.clicked.connect(self.ask_line)
         self.search.closed.connect(self._on_search_closed)
+        self.search.summary_button.clicked.connect(self._request_summary)
         self._shortcuts: dict[str, QShortcut] = {}
         slots = {
             "find": self.open_search,
@@ -239,6 +241,7 @@ class TextViewer(QWidget):
         fits = loaded.size <= textfile.LOAD_ALL_LIMIT
         self.load_all_button.setEnabled(fits)
         self.load_all_button.setToolTip("" if fits else TOO_BIG)
+        self.search.set_summary_available(loaded.is_output)
         self.search.set_busy(False)
         self.search.refresh()
         self._shortcuts["escape"].setEnabled(not self.search.isHidden())
@@ -308,6 +311,7 @@ class TextViewer(QWidget):
         self.load_all_button.setVisible(False)  # nothing was read: there is nothing to load more of
         self.external_button.setVisible(True)  # the one action left: another program may read it
         self.external_button.setEnabled(True)
+        self.search.set_summary_available(False)
         self.search.set_busy(False)
         self._shortcuts["escape"].setEnabled(not self.search.isHidden())
         if not isinstance(error, OSError):  # a parser bug: the banner says it, the log has it
@@ -332,6 +336,9 @@ class TextViewer(QWidget):
 
     def _request_compare(self) -> None:
         self.compare_requested.emit(self.path)
+
+    def _request_summary(self) -> None:
+        self.summary_requested.emit(self.path)
 
     # -- search and navigation ---------------------------------------------------------------
     def open_search(self) -> None:

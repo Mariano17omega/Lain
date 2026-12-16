@@ -66,6 +66,7 @@ def window_facts(dialog, controller) -> list[str]:
         f"confirm: {dialog.download_button.text()}",
         f"cancel: {dialog.cancel_button.text()}",
         f"search: {dialog.search.stage.text()}",
+        f"steps: {' | '.join(label.text() for label in dialog.stepper.names)}",
         f"stage listing: {controller.LISTING}",
         f"stage planning: {controller.PLANNING}",
     ]
@@ -76,6 +77,7 @@ def preview_facts(dialog) -> list[str]:
     return [
         f"summary: {page.summary.text()}",
         f"large: {page.large.text()}",
+        f"note: {dialog.note.text()}",
         *tree_lines(page.tree),
     ]
 
@@ -83,7 +85,7 @@ def preview_facts(dialog) -> list[str]:
 def transfer_facts(dialog, controller) -> list[str]:
     """The confirmed plan on the transfer page: the stage, the progress and the cancel."""
     dialog.download()
-    facts = [f"transfer: {dialog.transfer.stage.text()}"]
+    facts = [f"transfer: {dialog.transfer.stage.text()}", f"copying: {dialog.note.text()}"]
     for count in (1, 2):
         controller.stage_changed.emit(controller._sending(count))
         controller.progress_changed.emit(50, controller._files_done(1, count))
@@ -100,7 +102,7 @@ def sync_preview_pull(window, project: Path) -> list[str]:
     from qe_studio.core.sync.planner import Action, PlanItem
     from qe_studio.core.sync.preview import large_summary, plan_summary
     from qe_studio.core.sync.request import sync_scope
-    from qe_studio.ui.dialogs.sync_dialog import ConflictDialog, SyncDialog
+    from qe_studio.ui.dialogs.sync_dialog import SyncDialog
 
     from sync_helpers import T0, sample_pull_plan
 
@@ -118,10 +120,9 @@ def sync_preview_pull(window, project: Path) -> list[str]:
         facts.append(f"pull large {count}: {large_summary(sample_pull_plan(new=3 * count))}")
     facts += [f"pull {text}" for text in transfer_facts(dialog, controller)]
     item = PlanItem("relax.out", Action.UPDATE, 2 * 1024**2, T0, T0 - 60, 1)
-    conflict = ConflictDialog(item, dialog)
-    conflict.show()
-    dialog.await_decision(item)
-    facts.append(f"pull waiting: {dialog.transfer.stage.text()}")
+    dialog.show_conflict(item)
+    facts.append(f"pull conflict: {dialog.conflict.accessibleName()}")
+    facts.append(f"pull conflict buttons: {' | '.join(b.text() for b in dialog.conflict.buttons)}")
     return facts
 
 

@@ -1,14 +1,16 @@
-# Projeções iniciais: aleatórias × SCDM
+# Projeções iniciais: aleatórias, SCDM e orbitais da PDOS
 
 A minimização do espalhamento Ω não é convexa: o `wannier90.x` parte de um palpite, as projeções
 $A_{mn}(\mathbf{k}) = \langle \psi_{m\mathbf{k}} \mid g_n \rangle$ sobre funções iniciais $g_n$, e chega ao mínimo local mais
-próximo ([Marzari et al., 2012](https://arxiv.org/abs/1112.5411)). O Lain oferece dois palpites, na aba do `.win`:
+próximo ([Marzari et al., 2012](https://arxiv.org/abs/1112.5411)). O Lain oferece três palpites, em três botões de rádio
+na aba do `.win`; cada um mostra só os campos dele:
 
 ```mermaid
 flowchart LR
     A{"Projeções iniciais"} -- "Aleatórias (padrão)" --> B[".win: begin projections / random /<br/>end projections<br/>pw2wan.in sem chaves scdm"]
     A -- "SCDM" --> C[".win: auto_projections = true<br/>pw2wan.in: scdm_proj = .true.,<br/>scdm_entanglement = erfc,<br/>scdm_mu e scdm_sigma"]
     C --> D["pw2wannier90.x monta o .amn<br/>a partir da matriz densidade"]
+    A -- "Orbitais da PDOS" --> E[".win: begin projections / random /<br/>uma linha por espécie (Hg: s,d) /<br/>end projections<br/>pw2wan.in sem chaves scdm"]
 ```
 
 - **Aleatórias**: o bloco `random` do modelo. Não pede nada, mas com muitas funções a minimização cai em mínimos locais com
@@ -18,6 +20,8 @@ flowchart LR
   [Damle e Lin (2018)](https://arxiv.org/abs/1703.06958) e está no Wannier90 3
   ([Pizzi et al., 2020](https://doi.org/10.1088/1361-648X/ab51ff)), que exige `auto_projections` no `.win`. O
   desemaranhamento, as janelas e o `num_wann` (contado na PDOS) continuam como antes.
+- **Orbitais da PDOS**: o bloco `projections` recebe os orbitais que a PDOS mostra na janela externa, uma linha por
+  espécie, sem digitá-los. Detalhes [abaixo](#pdos-orbitals).
 
 ## O peso de cada estado
 
@@ -74,17 +78,53 @@ deixa **Criar** desabilitado, porque o `pw2wannier90.x` para com ele.
 
 O `geracao.md` registra os valores usados, de onde vieram, o ajuste da projetabilidade e, quando a regra não valeu, por quê.
 
+## Os orbitais da PDOS {#pdos-orbitals}
+
+Com **Orbitais da PDOS**, o Lain lê a pasta de PDOS na janela externa em vigor (`dis_win_min` a `dis_win_max`) com a
+mesma conta do `num_wann` ([Janelas de energia e `num_wann`](windows.md)): a fração dos estados da janela em cada
+arquivo de projeção, e o limiar de 1 %. Daí:
+
+- uma **espécie** entra com um orbital `l` quando **algum** átomo dela o tem com 1 % ou mais; dois `wfc` do mesmo `l`
+  (um `5s` de semicaroço e um `6s`) dão um `s` só;
+- o `.win` recebe, depois de `random`, uma linha por espécie, na ordem do `atoms_cart` e com os orbitais na ordem s, p,
+  d, f:
+
+```
+begin projections
+random
+O: p
+Hg: d
+end projections
+```
+
+- sob o rádio, uma tabela somente leitura mostra cada espécie e orbital, o "% da janela" (o maior entre os átomos dela) e
+  quantas funções dá: 2l+1 vezes o número de átomos da espécie no `atoms_cart`, porque o Wannier90 põe `Hg: d` em todo
+  átomo `Hg`. Se só alguns átomos da espécie passam do limiar, um aviso diz quantos;
+- o `num_wann` automático passa a ser a soma da tabela. Esta contagem é **por espécie** e pode diferir da contagem por
+  átomo, que continua valendo com os outros dois métodos.
+
+O `random` fica **sempre** na primeira linha do bloco, o único lugar em que o Wannier90 o lê. Com um `num_wann` digitado
+maior que a soma, ele completa o resto com gaussianas s de centro aleatório, e a janela diz quantas funções ficam
+aleatórias. Um `num_wann` menor que a soma deixa **Criar** desabilitado: o Wannier90 não confere esse caso e o
+resultado não teria sentido.
+
+O método pede a pasta de PDOS. Ele fica desligado, com o motivo na dica, quando a PDOS tem spin-órbita (projeções com
+`j`). Uma janela sem estados na PDOS, ou sem orbital acima de 1 %, é erro: mude a janela ou o método. A espécie é o nome
+da PDOS e precisa existir entre os rótulos do `atoms_cart`. O `geracao.md` registra o método, a tabela e quantas funções
+ficam aleatórias.
+
 ## Qual escolher
 
-| | Aleatórias | SCDM |
-|---|---|---|
-| Esforço | nenhum | uma PDOS com bandas suficientes, ou μ e σ digitados |
-| Risco | mínimo local, sobretudo com muitas funções | μ e σ mal escolhidos; um NSCF curto na PDOS |
-| Depois de rodar | confira a convergência e a localização | idem: o SCDM é só o ponto de partida |
+| | Aleatórias | SCDM | Orbitais da PDOS |
+|---|---|---|---|
+| Esforço | nenhum | uma PDOS com bandas suficientes, ou μ e σ digitados | uma PDOS sem spin-órbita |
+| Risco | mínimo local, sobretudo com muitas funções | μ e σ mal escolhidos; um NSCF curto na PDOS | uma janela larga demais traz orbitais demais |
+| Depois de rodar | confira a convergência e a localização | idem: o SCDM é só o ponto de partida | idem |
 
-Nos dois casos, o resultado só vale depois de conferir os avisos do `.wout` nas figuras
+Em todos os casos, o resultado só vale depois de conferir os avisos do `.wout` nas figuras
 ([Como confiar num resultado](quality.md)): o SCDM melhora o ponto de partida, mas o `wannier90.x` ainda precisa
 convergir.
 
 Código: `core/calc_create/wannier/scdm.py` e `core/calc_create/types/wannier90_scdm.py`; as projetabilidades são lidas por
-`core/qe/projectability.py`.
+`core/qe/projectability.py`. Os orbitais da PDOS: `core/calc_create/wannier/orbitals.py` e
+`core/calc_create/types/wannier90_orbitals.py`.

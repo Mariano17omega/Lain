@@ -1,9 +1,9 @@
 # κ_e, PF and ZT_e (and Other direction)
 
 The three figures on this page do not come from a BoltzWann table: Lain computes them by combining those of
-[S, σ, σS and K](fig-transport.md), in the same plane block, with the same masked points and, in σ, σS, K, κ_e and PF,
-with the same [surface correction](layer-2d.md#surface-correction), if on. All of them start from the same tensor
-product:
+[S, σ, σS and K](fig-transport.md), in the same plane block, with the same
+[points without carriers](fig-transport.md#masks) and, in σ, σS, K, κ_e and PF, with the same
+[surface correction](layer-2d.md#surface-correction), if on. All of them start from the same tensor product:
 
 $$
 P = S^{\mathsf T}\,\sigma\,S, \qquad P_{il} = \sum_{jk} S_{ji}\,\sigma_{jk}\,S_{kl} .
@@ -14,7 +14,7 @@ flowchart TD
     A["plane tensors: σ, S and K<br/>(with the surface correction, if on)"] --> B["P = Sᵀ σ S"]
     B --> C["κ_e = K − T·P"]
     B --> D["PF_ii = P_ii"]
-    C --> E["numerical noise:<br/>κ_e,ii ≤ 10⁻⁶·K_ii becomes NaN"]
+    C --> E["numerical noise:<br/>κ_e,ii ≤ 10⁻⁶·K_ii becomes zero"]
     D --> F["ZT_e = T·PF_ii / κ_e,ii"]
     E --> F
     A --> G{"Other direction on?"}
@@ -35,13 +35,13 @@ $$
 The transpose matters because S is not symmetric (the Onsager relation links the two cross coefficients by a
 transposition).
 
-**Steps.** The file's $K$ minus $T\,P$ at each (μ, T) point, against $\mu - E_F$. Bad points stay NaN. Inside a gap, K and
-$T\,P$ are two almost equal numbers and the difference loses digits: when $\kappa_{e,ii} \le 10^{-6}\,K_{ii}$ (more than
-six digits lost, or a negative value), the diagonal is discarded (NaN) instead of being drawn as noise.
+**Steps.** The file's $K$ minus $T\,P$ at each (μ, T) point, against $\mu - E_F$. At the points without carriers κ_e is
+zero. Inside a gap, K and $T\,P$ are two almost equal numbers and the difference loses digits: when $\kappa_{e,ii} \le 10^{-6}\,K_{ii}$ (more than
+six digits lost, or a negative value), the diagonal is also set to zero, instead of being drawn as noise.
 
 **Units.** W/(m·K), **proportional to τ**, per cell volume (it needs the surface correction on a surface).
 
-**Warnings.** The masked points and those discarded as noise.
+**Warnings.** The points without carriers and those set to zero as noise.
 
 ## Power factor (PF) {#pf}
 
@@ -62,7 +62,7 @@ $$
 
 which holds in each component because PF and κ_e use the same contraction.
 
-**Steps.** The tensor $P$ already computed, only the diagonal, masked and with the surface correction, if on.
+**Steps.** The tensor $P$ already computed, only the diagonal, with the surface correction, if on.
 
 ## Electronic ZT (ZT_e) {#zt-e}
 
@@ -78,10 +78,10 @@ With $x = T\cdot\mathrm{PF}/K$, $ZT_e = x/(1-x)$ holds: ZT_e diverges when $x \t
 ratio, they cancel. That is why the figure has no surface-correction section.
 
 **Steps.** $T\cdot\mathrm{PF}_{ii}/\kappa_{e,ii}$ at each point, on the diagonal, on a **log scale from 1e-4**. Where
-$\kappa_{e,ii} = 0$ the ZT_e is discarded (NaN) and the number of discarded points is counted in the diagnostic.
+$\kappa_{e,ii} = 0$ the ratio has no finite value, and ZT_e is set to zero. The diagnostic counts these points outside the gap.
 
 **Warnings.** The maximum of ZT_e per component (at 300 K, or the temperature nearest on the grid), at which μ it occurs,
-and the masked points. A high ZT_e with μ inside a gap is a sign of noise or of a spurious band
+and the points without carriers. A high ZT_e with μ inside a gap is a sign of noise or of a spurious band
 ([How to trust a result](quality.md#spurious)), not of a good thermoelectric.
 
 The ZT with the lattice conduction is in [κ_L and total ZT](fig-kappa-l.md#zt-total).
@@ -99,7 +99,7 @@ X_n = \hat n^{\mathsf T}\, X\, \hat n, \qquad
 $$
 
 for S, σ, σS, K and κ_e. PF_n is **not** $S_n^2\,\sigma_n$ (for the same reason as the diagonal), and
-$T\,\mathrm{PF}_n + \kappa_{e,n} = K_n$ still holds. $\kappa_{e,n}$ also becomes NaN when it is smaller than $10^{-6}K_n$;
+$T\,\mathrm{PF}_n + \kappa_{e,n} = K_n$ still holds. $\kappa_{e,n}$ is also set to zero when it does not exceed $10^{-6}K_n$;
 ZT_e,n and ZT_n follow the same form.
 
 The figure then has a single panel, with one curve per temperature, the Y axis with the subscript n and the title with

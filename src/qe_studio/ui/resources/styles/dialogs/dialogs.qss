@@ -10,6 +10,9 @@ QDialog QLabel[variant="dialogText"] {
 QDialog QLabel[variant="dialogError"] {
     color: ${error};
 }
+QDialog QLabel[variant="dialogSuccess"] {
+    color: ${success};
+}
 QDialog QLabel[variant="mono"] {
     font-family: "JetBrains Mono";
     font-size: 11px;
@@ -59,7 +62,7 @@ QDialog QLabel[variant="dialogWarning"] {
     border: 1px solid ${border};
     gridline-color: ${border};
 }
-#atomsTable QHeaderView::section, #gridCellsTable QHeaderView::section {
+#atomsTable QHeaderView::section {
     background: ${chrome};
     color: ${text_muted};
     border: none;
@@ -69,4 +72,9 @@ QDialog QLabel[variant="dialogWarning"] {
 }
 #atomsTable::item {
     padding: 2px 8px;
+}
+
+/* "Exportar projeto" (spec 146): the state does not touch the box beside it. */
+#exportTree::item {
+    padding: 1px 10px 1px 0;
 }

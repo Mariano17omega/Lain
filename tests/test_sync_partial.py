@@ -80,6 +80,17 @@ def test_up_to_date_but_for_an_unreadable_folder_says_so(qtbot, dirs):
     assert report.left_out and "ficou de fora" in report.message
 
 
+def test_a_local_file_where_the_cluster_has_a_folder_is_said(qtbot, dirs):
+    remote, local = dirs
+    write(remote, "out/x.dat", "x")
+    write(local, "out", "mine")
+    report = pull(qtbot, remote, local)
+    assert report.status is SyncStatus.UP_TO_DATE, report.error
+    assert report.not_read == ("out/x.dat",) and report.left_out
+    assert "1 item não pôde ser lido" in report.headline and "out/x.dat" in report.details
+    assert (local / "out").read_text() == "mine"
+
+
 @needs_permissions
 def test_an_unreadable_folder_to_sync_is_a_failure_and_no_refused_login(qtbot, dirs):
     remote, local = dirs

@@ -9,7 +9,7 @@ as structure and raw HTML is shown as the text it is. Two things are deliberate:
   ``#markdownView``; headings keep the importer's bold and size.
 - **Nothing local or remote is followed.** The viewer opens files of synced cluster folders the user
   did not write: only a web address opens (in the browser) and an ``#anchor`` scrolls
-  (``core/viewer/markdown_links``); other links say so in the footer, and an image loads only from a
+  (``core/viewer/markdown_links``); other links say so in a notice, and an image loads only from a
   relative path (never a URL, never fetched).
 """
 
@@ -52,7 +52,7 @@ def open_url(url: QUrl) -> bool:
 
 
 class MarkdownView(QTextBrowser):
-    message = pyqtSignal(str, str, int)  # footer text, level, timeout (ms)
+    message = pyqtSignal(str, str, int)  # a notice (spec 130): text, level, timeout (ms)
 
     def __init__(self, theme: ThemeManager, parent: QWidget | None = None):
         super().__init__(parent)

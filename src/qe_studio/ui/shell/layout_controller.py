@@ -6,12 +6,13 @@ Knows nothing of plots or sync: the workflow asks for a panel through the main w
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QObject, QSettings, pyqtSignal
+from PyQt6.QtCore import QObject, QSettings
 from PyQt6.QtWidgets import QMainWindow, QSplitter, QStackedWidget, QWidget
 
 from ..widgets.files.file_grid import FilePanel
 from ..widgets.files.fs_model import SORT_DATE, SORT_NAME, SORT_SIZE
-from ..widgets.shell.bars import ActivityBar, TopBar
+from ..widgets.shell.bars import ActivityBar
+from ..widgets.shell.top_bar import TopBar
 
 PANELS: tuple[str, ...] = ("tree", "grid", "workspace")  # splitter order
 DEFAULT_PANEL_WIDTHS = {"tree": 280, "grid": 320, "workspace": 840}
@@ -49,9 +50,22 @@ def fit_widths(
     return sizes
 
 
-class LayoutController(QObject):
-    workspace_visibility_changed = pyqtSignal(bool)
+def fill_last(widths: dict[str, int], minimums: dict[str, int], available: int) -> dict[str, int]:
+    """Every panel of ``widths`` but the last keeps its width and the last one takes the rest of
+    ``available`` (spec 129 R6). When the rest is below the last one's minimum, the others shrink
+    in proportion (``fit_widths``) and it gets its minimum."""
+    names = list(widths)
+    last, others = names[-1], names[:-1]
+    rest = available - sum(widths[name] for name in others)
+    if rest >= minimums[last] or not others:
+        return {**{name: widths[name] for name in others}, last: max(rest, minimums[last])}
+    shrunk = fit_widths(
+        {name: widths[name] for name in others}, minimums, available - minimums[last]
+    )
+    return {**shrunk, last: minimums[last]}
 
+
+class LayoutController(QObject):
     def __init__(
         self,
         window: QMainWindow,
@@ -87,7 +101,6 @@ class LayoutController(QObject):
         splitter.splitterMoved.connect(self._on_splitter_moved)
         top_bar.panel_toggled.connect(self.set_panel_visible)
         activity.explorer_requested.connect(self.toggle_tree)
-        activity.grid_toggled.connect(self._on_grid_toggled)
 
     # -- panels ---------------------------------------------------------------------------------
     def show_tree(self) -> None:
@@ -151,36 +164,34 @@ class LayoutController(QObject):
         if widget.isHidden() == visible:
             self._sync_panel_widths()
             widget.setVisible(visible)
-            self._apply_panel_layout(panel)
-        toggle = self.top_bar.toggles[panel]
-        toggle.blockSignals(True)
-        toggle.setChecked(visible)
-        toggle.blockSignals(False)
-        if panel == "grid":
-            self.activity.grid.blockSignals(True)
-            self.activity.grid.setChecked(visible)
-            self.activity.grid.blockSignals(False)
-        if panel == "tree":  # a sidebar button is on only while its page is in view
-            buttons = [b for b in (self.activity.tree, self.activity.history) if b is not None]
-            for button in buttons:
-                button.blockSignals(True)
-            self.activity.set_left_mode(self.left_mode() if visible else "")
-            for button in buttons:
-                button.blockSignals(False)
-        if panel == "workspace":
-            self.workspace_visibility_changed.emit(visible)
+            self._apply_panel_layout()
+        self.top_bar.set_toggle(panel, visible)
+        if panel == "tree":
+            self.sync_left_buttons()
 
-    def _on_grid_toggled(self, visible: bool) -> None:
-        self.set_panel_visible("grid", visible)
+    def sync_left_buttons(self) -> None:
+        """A sidebar button of a page is on only while its page is in view (also after a click
+        that showed nothing: "Ajustes" without a plot)."""
+        buttons = self.activity.page_buttons()
+        for button in buttons:
+            button.blockSignals(True)
+        shown = not self.panels["tree"].isHidden()
+        self.activity.set_left_mode(self.left_mode() if shown else "")
+        for button in buttons:
+            button.blockSignals(False)
 
     def _on_splitter_moved(self, _pos: int, _index: int) -> None:
         self._sync_panel_widths()
+
+    def _shown(self) -> list[str]:
+        return [name for name in PANELS if not self.panels[name].isHidden()]
 
     def _sync_panel_widths(self) -> None:
         """Take sizes the user changed (dragged divider, resized window) as working widths.
 
         While the splitter still shows the sizes set by ``_apply_panel_layout`` the working
-        widths stand, so hiding and showing a panel back restores the layout exactly.
+        widths stand, so hiding and showing a panel back restores the layout exactly. The last
+        column shown only fills the rest (spec 129 R6): its size is never a working width.
         """
         if not self.splitter.isVisible():
             return  # not laid out yet
@@ -191,20 +202,22 @@ class LayoutController(QObject):
             return
         if sizes == self._applied_sizes:
             return
+        shown = self._shown()
+        last = shown[-1] if shown else None
         for name, size in zip(PANELS, sizes, strict=True):
-            if size > 0:  # hidden panels report 0
+            if size > 0 and name != last:  # hidden panels report 0
                 self.panel_widths[name] = size
 
-    def _apply_panel_layout(self, changed: str) -> None:
-        """Resize the panels after ``changed`` was shown or hidden (spec 1 R3).
+    def _apply_panel_layout(self) -> None:
+        """Resize the panels after one was shown or hidden (spec 1 R3, spec 129 R6).
 
-        A hidden panel's space goes to the visible ones in proportion to their widths; a panel
-        shown again gets its working width back and the others shrink in proportion.
+        Every column shown keeps its working width and the last one takes the rest of the
+        window, and the window's resizes too: with the Workspace hidden the Grade reaches the
+        right edge, and showing it again gives the widths back.
         """
-        shown = [name for name in PANELS if not self.panels[name].isHidden()]
-        # The workspace absorbs window resizes; without it (no stretch factor at all) QSplitter
-        # shares them in proportion to the panel sizes.
-        self.splitter.setStretchFactor(PANELS.index("workspace"), int("workspace" in shown))
+        shown = self._shown()
+        for index, name in enumerate(PANELS):
+            self.splitter.setStretchFactor(index, int(bool(shown) and name == shown[-1]))
         self.splitter.refresh()  # handle visibility now, not on the next LayoutRequest
         widths = {name: self.panel_widths[name] for name in shown}
         visible = self.splitter.isVisible()
@@ -212,8 +225,7 @@ class LayoutController(QObject):
             handles = self.splitter.handleWidth() * (len(shown) - 1)
             available = self.splitter.contentsRect().width() - handles
             minimums = {name: self.panels[name].minimumWidth() for name in shown}
-            keep = changed if changed in shown else None
-            widths = fit_widths(widths, minimums, available, keep)
+            widths = fill_last(widths, minimums, available)
         # Before the first show the working widths go in as is; the first layout scales them.
         self.splitter.setSizes([widths.get(name, 0) for name in PANELS])
         self._applied_sizes = self.splitter.sizes() if visible else None

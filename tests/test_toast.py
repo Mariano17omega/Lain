@@ -8,29 +8,37 @@ import pytest
 from PyQt6.QtCore import QAbstractAnimation, QEvent, QPoint, QPointF, QSize, Qt
 from PyQt6.QtGui import QEnterEvent
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QMainWindow, QStatusBar
+from PyQt6.QtWidgets import QApplication, QMainWindow
 
 from qe_studio.ui.theme.manager import ThemeManager
-from qe_studio.ui.widgets.toast import FADE_MS, MARGIN, TOAST_MS, WIDTH, Toast, toast_position
+from qe_studio.ui.widgets.toast import (
+    FADE_MS,
+    INFO_MS,
+    MARGIN,
+    TOAST_MS,
+    WIDTH,
+    Notice,
+    Toast,
+    toast_position,
+)
 
 
 @pytest.mark.parametrize(
-    ("parent", "toast", "footer", "expected"),
+    ("parent", "toast", "above", "expected"),
     [
-        (QSize(800, 600), QSize(300, 80), 24, QPoint(484, 480)),
-        (QSize(800, 600), QSize(300, 80), 0, QPoint(484, 504)),
-        (QSize(200, 600), QSize(380, 80), 24, QPoint(16, 480)),  # narrowed to the parent
+        (QSize(800, 600), QSize(300, 80), 0, QPoint(484, 504)),  # the window's corner (spec 130)
+        (QSize(800, 600), QSize(300, 80), 24, QPoint(484, 480)),  # above another toast
+        (QSize(200, 600), QSize(380, 80), 0, QPoint(16, 504)),  # narrowed to the parent
         (QSize(20, 50), QSize(380, 80), 24, QPoint(4, 0)),  # no room: zero wide, never negative
     ],
 )
-def test_toast_position(parent, toast, footer, expected):
-    assert toast_position(parent, toast, MARGIN, footer) == expected
+def test_toast_position(parent, toast, above, expected):
+    assert toast_position(parent, toast, MARGIN, above) == expected
 
 
 @pytest.fixture
 def window(qtbot):
     window = QMainWindow()
-    window.setStatusBar(QStatusBar())
     window.resize(800, 600)
     qtbot.addWidget(window)
     window.show()
@@ -38,8 +46,7 @@ def window(qtbot):
 
 
 def make(window, duration_ms=60, fade_ms=30):
-    status = window.statusBar()
-    return Toast(ThemeManager("dark"), window, status, duration_ms=duration_ms, fade_ms=fade_ms)
+    return Toast(ThemeManager("dark"), window, duration_ms=duration_ms, fade_ms=fade_ms)
 
 
 def record(toast):
@@ -51,8 +58,7 @@ def record(toast):
 
 
 def expected_pos(window, toast):
-    footer = window.statusBar().height()
-    return toast_position(window.size(), toast.size(), MARGIN, footer)
+    return toast_position(window.size(), toast.size(), MARGIN)
 
 
 def test_defaults_are_six_seconds_and_a_300_ms_fade(window):
@@ -129,7 +135,7 @@ def test_it_follows_the_window_size(qtbot, window):
     assert toast.width() == WIDTH and toast.pos() == expected_pos(window, toast)
     window.resize(1000, 700)
     assert toast.pos() == expected_pos(window, toast)
-    assert toast.geometry().bottom() < window.height() - window.statusBar().height()
+    assert toast.geometry().bottom() == window.height() - MARGIN - 1  # the corner: no status bar
     window.resize(300, 400)
     assert toast.width() == 300 - 2 * MARGIN and toast.pos() == expected_pos(window, toast)
     toast.shutdown()
@@ -189,8 +195,7 @@ def test_the_main_window_toast_follows_resize_and_close(qtbot, main_window, capl
     events = record(toast)
     toast.show_message("oi")
     main_window.resize(1000, 700)
-    footer = main_window.status.height()
-    assert toast.pos() == toast_position(main_window.size(), toast.size(), MARGIN, footer)
+    assert toast.pos() == toast_position(main_window.size(), toast.size(), MARGIN)
     main_window.close()
     qtbot.wait(200)
     assert events == [("shown", "oi")] and not toast.isVisible()
@@ -201,4 +206,74 @@ def test_an_error_notice_has_its_own_level(qtbot, window):
     toast = make(window)
     toast.show_message("falhou", "error", "detalhes")
     assert toast.property("level") == "error"  # not the "info" an unknown level falls back to
+    toast.shutdown()
+
+
+# -- spec 130 R2: what went to the status bar ------------------------------------------------------
+def test_the_same_notice_on_screen_restarts_its_countdown(qtbot, window):
+    toast = make(window, duration_ms=5000)
+    events = record(toast)
+    toast.show_message("Atualizado.")
+    qtbot.wait(100)
+    toast.countdown_animation.setCurrentTime(4000)
+    toast.show_message("Atualizado.")
+    assert toast.pending() == [Notice("Atualizado.")]  # not queued again
+    assert toast.countdown_animation.currentTime() < 1000  # counted from the start
+    assert events == [("shown", "Atualizado.")]
+    toast.shutdown()
+
+
+def test_the_same_notice_waiting_is_not_queued_twice(window):
+    toast = make(window, duration_ms=5000)
+    toast.show_message("primeiro")
+    toast.show_message("segundo", "warning")
+    toast.show_message("segundo", "warning")
+    toast.show_message("segundo", "error")  # another level: another notice
+    assert [(n.text, n.level) for n in toast.pending()] == [
+        ("primeiro", "info"),
+        ("segundo", "warning"),
+        ("segundo", "error"),
+    ]
+    toast.shutdown()
+
+
+def test_a_notice_sent_again_while_fading_comes_back(qtbot, window):
+    toast = make(window, duration_ms=30, fade_ms=2000)
+    toast.show_message("oi")
+    qtbot.waitUntil(lambda: toast.fade_animation.state() == QAbstractAnimation.State.Running)
+    toast.show_message("oi")
+    assert toast.fade_animation.state() == QAbstractAnimation.State.Stopped
+    assert toast.countdown_animation.state() == QAbstractAnimation.State.Running
+    assert not toast._effect.isEnabled() and toast.current == Notice("oi")
+    toast.shutdown()
+
+
+def test_tell_times_an_information_apart_from_a_warning(window):
+    toast = Toast(ThemeManager("dark"), window)
+    toast.tell("Atualizado.", "info", 2500)  # the bar's timeout is not used
+    assert toast.countdown_animation.duration() == INFO_MS == 3000
+    toast.clear()
+    toast.tell("falhou", "error", 0)
+    assert toast.countdown_animation.duration() == TOAST_MS and toast.current.level == "error"
+    toast.clear()
+    toast.tell("aviso", "warning")
+    assert toast.countdown_animation.duration() == TOAST_MS
+    toast.shutdown()
+
+
+def test_an_empty_tell_shows_nothing(window, caplog):
+    caplog.set_level(logging.DEBUG, logger="qe_studio")
+    toast = make(window)
+    toast.tell("")
+    toast.tell("", "error")
+    assert toast.pending() == [] and toast.isHidden() and "told: " not in caplog.text
+    toast.shutdown()
+
+
+def test_clear_drops_the_queue_and_the_notice_on_screen(window):
+    toast = make(window, duration_ms=5000)
+    toast.show_message("um")
+    toast.show_message("dois")
+    toast.clear()
+    assert toast.pending() == [] and toast.isHidden()
     toast.shutdown()

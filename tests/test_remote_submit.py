@@ -14,6 +14,7 @@ from qe_studio.core.remote.submit import (
     SubmitBlocked,
     SubmitPlan,
     Submitted,
+    SubmitUnsure,
     parse_submitted,
     plan_submit,
     submit,
@@ -306,3 +307,90 @@ def test_a_history_that_cannot_be_written_never_undoes_the_job(fakes, monkeypatc
     assert isinstance(plan, SubmitPlan)
     assert submit(config(), plan) == Submitted("24123", NAME, history_error="disco cheio")
     assert [entry.job_id for entry in read_log()] == ["24123"]
+
+
+# -- an answer that never came -----------------------------------------------------------------------
+TIMEOUT = CommandResult(None, "", "", timed_out=True)
+DROPPED = CommandResult(255, "", "client_loop: send disconnect: Broken pipe\n")
+
+
+def after_qsub(fetch, run, result, queue):
+    """``run`` answers ``result``, and from then on the queue is ``queue``."""
+
+    def action(_config, command, password=None):
+        run.commands.append(command)
+        fetch.result = queue
+        return result
+
+    return action
+
+
+@pytest.mark.parametrize("code", [None, 255])
+def test_a_job_id_already_answered_counts_whatever_ends_the_connection(fakes, code):
+    _listing, _fetch, run = fakes
+    plan = plan_submit(config(), BANDS, "bands.qsub")
+    run.result = CommandResult(code, ANSWER, "", timed_out=code is None)
+    assert submit(config(), plan) == Submitted("24123", NAME)
+    assert [entry.job_id for entry in read_log()] == ["24123"]
+
+
+@pytest.mark.parametrize("result", [TIMEOUT, DROPPED], ids=["timeout", "dropped"])
+def test_without_an_answer_the_new_job_of_the_queue_is_the_one_sent(
+    fakes, history, monkeypatch, result
+):
+    _listing, fetch, run = fakes
+    plan = plan_submit(config(), BANDS, "bands.qsub")
+    queue = snapshot(with_mine(waiting=1, queued=NAME))  # job 25000
+    monkeypatch.setattr(submit_module, "run_action", after_qsub(fetch, run, result, queue))
+    assert submit(config(), plan) == Submitted("25000", NAME)
+    (logged,) = read_log()
+    assert (logged.job_id, logged.name, logged.remote_dir) == ("25000", NAME, BANDS)
+    assert history == [("25000", NAME, BANDS, "bands.qsub")]
+    assert isinstance(plan_submit(config(), BANDS, "bands.qsub"), SubmitBlocked)  # no second job
+
+
+@pytest.mark.parametrize(
+    "queue",
+    [
+        snapshot(EMPTY),
+        snapshot(with_mine("Outro")),  # another job of the user
+        snapshot(with_mine(waiting=2, queued=NAME)),  # two: which one cannot be told
+        RemoteFailure("O cluster não respondeu a qstatus -a a tempo.", connection=True),
+    ],
+    ids=["empty", "another", "two", "no queue"],
+)
+def test_without_an_answer_nor_the_job_the_user_is_told_it_may_run(fakes, monkeypatch, queue):
+    _listing, fetch, run = fakes
+    plan = plan_submit(config(), BANDS, "bands.qsub")
+    monkeypatch.setattr(submit_module, "run_action", after_qsub(fetch, run, TIMEOUT, queue))
+    result = submit(config(), plan)
+    assert isinstance(result, SubmitUnsure)
+    assert "pode ter sido submetido" in result.message and "qsub a tempo" in result.message
+    assert result.failure == (queue if isinstance(queue, RemoteFailure) else None)
+    assert read_log() == []
+
+
+def test_a_job_of_the_name_already_in_the_queue_is_not_the_one_sent(fakes, monkeypatch):
+    _listing, fetch, run = fakes
+    fetch.result = queue = snapshot(with_mine(waiting=1, queued=NAME))
+    plan = plan_submit(config(), BANDS, "bands.qsub")
+    monkeypatch.setattr(submit_module, "run_action", after_qsub(fetch, run, TIMEOUT, queue))
+    assert isinstance(submit(config(), plan), SubmitUnsure) and read_log() == []
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        CommandResult(255, "", "ssh: connect to host h port 22: Connection refused\n"),
+        CommandResult(255, "", "u@h: Permission denied (password).\n"),
+        CommandResult(255, "", "Host key verification failed.\n"),
+        CommandResult(1, "", "unable to contact qmaster: Connection refused\n"),
+    ],
+    ids=["never connected", "login", "host key", "qsub"],
+)
+def test_a_line_that_did_not_submit_is_still_a_failure(fakes, result):
+    _listing, fetch, run = fakes
+    plan = plan_submit(config(), BANDS, "bands.qsub")
+    run.result, asked = result, len(fetch.calls)
+    assert isinstance(submit(config(), plan), RemoteFailure)
+    assert len(fetch.calls) == asked + 1  # the check before the line, nothing after it

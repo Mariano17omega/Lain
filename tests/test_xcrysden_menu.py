@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QMenu
 
 from grid_helpers import menu_texts
 from qe_studio.core.files.xcrysden import NOT_SET
+from toast_helpers import told
 
 ITEM = "Abrir com XCrysDen"
 STRUCTURE = "Visualização 3D"
@@ -193,5 +194,5 @@ def test_a_failed_start_is_reported(main_window, demo_project, menus, fake_xcrys
         QProcess, "startDetached", staticmethod(lambda program, args=(), cwd="": (False, 0))
     )
     item(menu_of(main_window, demo_project / "02_scf" / "scf.out", menus)).trigger()
-    message = main_window.status.message.text()
+    message = told(main_window)
     assert message == "Não foi possível abrir scf.out com XCrysDen."

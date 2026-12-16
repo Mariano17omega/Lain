@@ -1,0 +1,38 @@
+/* A card or container (spec 128): the containers of "Gráficos". */
+QFrame[variant="card"] {
+    background: ${card};
+    border: 1px solid ${border};
+    border-radius: 9px;
+}
+QFrame[variant="card"]:hover {
+    background: ${card_hover};
+}
+QFrame[variant="card"][selected="true"] {
+    border-color: ${accent_border};
+}
+/* A type of "Criar cálculo" (spec 139): a button, its parts laid out inside. */
+QToolButton[variant="typeCard"] {
+    background: ${card};
+    border: 1px solid ${border};
+    border-radius: 9px;
+}
+QToolButton[variant="typeCard"]:hover {
+    background: ${card_hover};
+    border-color: ${border_strong};
+}
+QToolButton[variant="typeCard"]:checked {
+    background: ${card};
+    border-color: ${accent_border};
+}
+QToolButton[variant="typeCard"] QLabel {
+    background: transparent;
+}
+QToolButton[variant="typeCard"] QLabel[variant="typeCardName"] {
+    color: ${text};
+    font-size: 12px;
+    font-weight: 600;
+}
+QToolButton[variant="typeCard"] QLabel[variant="typeCardSummary"] {
+    color: ${text_muted};
+    font-size: 11px;
+}

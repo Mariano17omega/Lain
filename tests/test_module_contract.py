@@ -18,6 +18,7 @@ from qe_studio.core.calculations.base import (
     SniffFn,
     Stores,
 )
+from qe_studio.core.calculations.figure_text import MethodBlock
 from qe_studio.core.calculations.params import (
     COMMON_FIELDS,
     CommonParams,
@@ -28,14 +29,20 @@ from qe_studio.core.calculations.params import (
     apply_common_config,
     ordered_sections,
 )
+from qe_studio.core.calculations.wannier90.energies import parse_energies
 from qe_studio.core.config import AppConfig
 from qe_studio.core.detection import detect_folder, manual_result, plottable_modules
 from qe_studio.core.files.unique_names import write_new
+from qe_studio.core.plotting.document import drawing
+from qe_studio.core.plotting.document.images import ImageFolder
+from qe_studio.core.plotting.document.methods import MethodWriter
+from qe_studio.core.plotting.document.outline import FigureKey
 from qe_studio.core.plotting.draw import finish, new_axes
 from qe_studio.core.plotting.export import export_figure
 from qe_studio.core.plotting.plot_file import apply_stored, read_plot_file, write_plot_file
 from qe_studio.core.plotting.session import PlotSession, build_session
 from qe_studio.core.project.compounds import AtomChoices, Compound, CompoundStore
+from qe_studio.core.project.folder_memory import FolderMemory
 from qe_studio.core.qe.structure import Site
 from qe_studio.core.sniff import FileKind, SniffCache, sniff
 from qe_studio.ui.dialogs.atoms import AtomsAnswer
@@ -43,6 +50,8 @@ from qe_studio.ui.theme.manager import ThemeManager
 from qe_studio.ui.widgets.painting import paint_badge
 from qe_studio.ui.widgets.plot.param_widgets import Section, action_button
 from qe_studio.ui.widgets.plot.plot_view import PlotView
+from qe_studio.ui.widgets.plot.value_list import ValueList
+from toast_helpers import told
 
 UI_DIR = Path(__file__).parent.parent / "src" / "qe_studio" / "ui"
 
@@ -59,6 +68,7 @@ class DummyParams(CommonParams):
     color: str = "#ff0000"
     ymin: float | None = None
     ymax: float | None = None
+    marks: str = "1"  # a list of values, a chip each (spec 133)
     pick: list[int] | None = field(default=None, metadata={"store": "dummy"})  # a user store's
 
 
@@ -72,8 +82,10 @@ class DummyModule(CalculationModule[DummyData, DummyParams]):
     plottable = True
     excluded_by = frozenset({FileKind.THERMO_IN})
     figures = ()  # plotted itself, not through figures of other kinds (spec 114)
+    figure_groups = ()  # no figures, so no groups of them (spec 134)
     sources_label = ""  # reads no other folder: no "Pastas…" button
     view_fields = ("ymin", "ymax")
+    explanation = "Os valores $v_i$ do arquivo."  # in an exported document (spec 146)
     sections = ((SectionDef("test", "Teste"), None),)
     roles = (
         FileRole(
@@ -103,6 +115,7 @@ class DummyModule(CalculationModule[DummyData, DummyParams]):
             ParamField("ymin", "y mín", "test", "float", optional=True, minimum=-1e6),
             ParamField("ymax", "y máx", "test", "float", optional=True, minimum=-1e6),
             ParamField("pick", "Pontos", "test", "atoms"),
+            ParamField("marks", "Marcas", "test", "values", suffix="u", parse=parse_energies),
             # A button, not a parameter (spec 122): ``run_action`` writes a file in ``plots/``.
             ParamField(
                 "note",
@@ -122,6 +135,13 @@ class DummyModule(CalculationModule[DummyData, DummyParams]):
     def atoms_of(self, dataset: DummyData) -> AtomChoices:
         sites = tuple(Site(i, "X", float(i), 0.0, 0.0) for i in range(1, len(dataset.values) + 1))
         return AtomChoices(sites, Compound(STORE_KEY, f"X{len(sites)}"))
+
+    def method(self, dataset: DummyData, params: DummyParams) -> tuple[MethodBlock, ...]:
+        block = MethodBlock("a leitura", "Cada linha é um valor:\n\n[[value]]", (("value", "v_i"),))
+        return (block,) if not params.marks else (block, MethodBlock("as marcas", "Marcadas."))
+
+    def formula(self, dataset: DummyData) -> str:
+        return f"X{len(dataset.values)}"
 
     def stored_params(self, dataset: DummyData, stores: Stores) -> dict:
         picked = stores.compounds.selection(STORE_KEY)
@@ -214,10 +234,15 @@ def test_dummy_flows_through_the_window(qtbot, main_window, dummy_folder):
     assert (view.session.params.ymin, view.session.params.ymax) == (-1.0, 9.0)
     view._reset()
     assert view.session.params.ymin is None
+    values = window.params.body.findChild(ValueList)  # a field of kind "values" (spec 133)
+    values.entry.setText("2,5")
+    values.entry.returnPressed.emit()
+    assert view.session.params.marks == "1, 2.5"
+    assert [chip.label.text() for chip in values.chips] == ["1 u", "2.5 u"]
 
     window.plot_settings.flush_now()
     stored, _ = read_plot_file(dummy_folder, "dummy")
-    assert stored["color"] == "#00ff00"
+    assert stored["color"] == "#00ff00" and stored["marks"] == "1, 2.5"
     with qtbot.waitSignal(window.export_finished, timeout=10_000) as blocker:
         assert window.export_plot()
     # ``dummy_folder`` is outside the window's root: the prefix is the folder's own name.
@@ -226,6 +251,27 @@ def test_dummy_flows_through_the_window(qtbot, main_window, dummy_folder):
         "dummy_sim-dummy.svg",
         "dummy_sim-dummy.pdf",
     ]
+
+
+def test_an_exported_document_takes_the_texts_of_the_module(dummy_folder, tmp_path, monkeypatch):
+    """Spec 146: the description, the method of the figure as drawn and the formula come from the
+    class; a module without them has a caption only."""
+    result = detect_dummy(dummy_folder)
+    monkeypatch.setattr(drawing, "load_plot", lambda *_a: (result, DUMMY.load(result, sniff)))
+    services = drawing.Services(
+        AppConfig(), sniff, FolderMemory(tmp_path / "f.json"), Stores(CompoundStore(tmp_path / "c"))
+    )
+    pictures = ImageFolder(tmp_path / "work", tmp_path)
+    picture = drawing.draw_figure(FigureKey(dummy_folder, "dummy"), services, pictures)
+    assert (tmp_path / "work" / picture.image).read_bytes().startswith(b"%PDF")
+    assert (picture.name, picture.formula) == ("Cálculo de teste", "X5")
+    assert picture.description == DUMMY.explanation
+    tex = MethodWriter().write(picture.method, "fig:dummy")
+    assert "v_i \\label{eq:value}" in tex and "Marcadas." in tex
+
+    assert CalculationModule.explanation == ""
+    assert CalculationModule.method(DUMMY, DummyData(dummy_folder, []), DummyParams()) == ()
+    assert CalculationModule.formula(DUMMY, DummyData(dummy_folder, [])) is None
 
 
 def test_a_panel_button_runs_the_modules_action(qtbot, main_window, dummy_folder):
@@ -244,7 +290,7 @@ def test_a_panel_button_runs_the_modules_action(qtbot, main_window, dummy_folder
         with qtbot.waitSignal(window.panel_actions.finished, timeout=10_000) as blocker:
             button.click()
         assert blocker.args[0] == dummy_folder / "plots" / name
-        assert window.status.message.text() == f"Nota salva em {dummy_folder / 'plots' / name}"
+        assert told(window) == f"Nota salva em {dummy_folder / 'plots' / name}"
     assert (dummy_folder / "plots" / "nota.txt").read_text() == "#ff0000\n"
 
 
@@ -273,7 +319,7 @@ def test_no_file_of_the_ui_knows_the_dummy_module():
 def test_ui_does_not_branch_on_plot_kinds():
     for path in UI_DIR.rglob("*.py"):
         text = path.read_text()
-        for kind in ("bands", "pdos", "relax", "scf", "bands_dos", "grid"):
+        for kind in ("bands", "pdos", "relax", "scf", "convergence", "bands_dos", "grid"):
             assert f'kind == "{kind}"' not in text, path.name
 
 
@@ -357,6 +403,15 @@ def test_base_hooks_have_neutral_defaults(dummy_folder):
     )  # spec 27-8: only a figure too slow for the GUI thread is drawn off it
     # Spec 114: a module is its own plot and reads no other folder unless it says so.
     assert CalculationModule.figures == () and CalculationModule.sources_label == ""
+    assert CalculationModule.figure_groups == ()
+    # Spec 135: its figure is named by the module, goes stale with the files of its roles and can
+    # always open.
+    assert CalculationModule.short_name == ""
+    path = dummy_folder / "a.dummy"
+    assert DUMMY.read_stamps(detect_dummy(dummy_folder), dataset) == {
+        str(path): path.stat().st_mtime_ns
+    }
+    assert DUMMY.figure_availability(detect_dummy(dummy_folder), None) == {}
 
 
 def test_a_named_figure_keys_its_tab_by_name_and_shows_its_parts(dummy_folder, tmp_path):

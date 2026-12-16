@@ -1,6 +1,6 @@
 # Gráficos — visão geral
 
-Os gráficos são feitos com matplotlib e pensados para publicação. Há cinco tipos detectáveis, as figuras do Wannier90 e dois compostos:
+Os gráficos são feitos com matplotlib e pensados para publicação. Há seis tipos detectáveis, as figuras do Wannier90 e dois compostos:
 
 | Tipo | Origem | Página |
 |---|---|---|
@@ -9,13 +9,14 @@ Os gráficos são feitos com matplotlib e pensados para publicação. Há cinco 
 | Bandas + DOS | 1 pasta de bandas + 1 de PDOS | [Bandas com DOS](bands-dos.md) |
 | Relax / vc-relax | saída do `pw.x` | [Relax](relax.md) |
 | Convergência do SCF | saída do `pw.x` | [SCF](scf.md) |
-| Wannier90 (BoltzWann), onze figuras | pasta do Wannier90 (+ bandas, PDOS, thermo_pw) | [Wannier90](wannier90.md) · [como é calculado](../wannier90/plot-algorithm.md) |
-| Grid de gráficos | gráficos já abertos | [Grids](grids.md) |
+| Teste de convergência | pasta `CONV` (`inputs/` e `outputs/`) | [Teste de convergência](convergence.md) |
+| Wannier90 (BoltzWann), dezenove figuras | pasta do Wannier90 (+ bandas, PDOS, thermo_pw) | [Wannier90](wannier90.md) · [como é calculado](../wannier90/plot-algorithm.md) |
+| Grid de gráficos | figuras geradas no projeto | [Grids](grids.md) |
 
 ## Como plotar
 
 1. Selecione a pasta (ou, para Bandas + DOS, as duas pastas com `Ctrl`-clique).
-2. **Plot** na barra de atividades, **Gerar gráfico** (`Ctrl+G`) ou **Plotar** no menu de contexto.
+2. **Plotar** na barra de atividades, **Gerar gráfico** (`Ctrl+G`) ou **Plotar** no menu de contexto.
 3. O painel esquerdo troca para os **ajustes** (botão **Árvore** volta). O painel é gerado a partir da lista de
    `ParamField` do módulo, em seções (Energia, Eixo x, Estilo, Spin, Projeções…).
 4. **Exportar** (`Ctrl+E`) salva em `plots/` da simulação.
@@ -26,10 +27,41 @@ Pastas já plotadas reabrem como estavam (a partir do `.plot`) sem salvar de nov
 Passar o mouse mostra os valores sob o cursor na barra do gráfico (k e energia com o ponto de alta simetria mais
 próximo, PDOS, passo do relax, iteração do SCF). Zoom/pan da barra atualizam a janela de energia.
 
+## A aba Gráficos
+
+Ao lado de **Arquivos**, a aba **Gráficos** mostra os gráficos que você **exportou** (os que têm PNG, SVG ou PDF no
+`plots/` da pasta), da pasta aberta em **Arquivos** e das pastas abaixo dela (com a raiz do projeto aberta, todas), um
+contêiner por pasta de cálculo, agrupados pela pasta de cima. **Gerar gráfico** e **Exportar** (`Ctrl+E`) já põem a
+figura na aba; uma figura só aberta, sem exportar, não aparece. A linha **Em: …** no alto diz qual é a pasta; escolher
+outra pasta troca os contêineres na hora e abre o dela. A paleta (`#`) continua achando todas as figuras do projeto
+inteiro, exportadas ou não. Chega-se à aba pelo botão **Gráficos** da barra de atividades, por **Gráficos › Ver gráficos
+da pasta** (`Ctrl+Shift+G`) ou **Navegar › Ir para os gráficos**, que abrem o contêiner da pasta selecionada. No modo
+cluster a aba não existe.
+
+| Miniatura | Estado |
+|---|---|
+| a figura | a imagem mais nova que você exportou para o `plots/` da pasta |
+| a figura com um ponto âmbar | desatualizada: um arquivo lido por ela mudou depois |
+
+- Um clique abre a figura no workspace, **sem salvar** em `plots/`. **Abrir grupo** abre a primeira do grupo e
+  **Abrir no workspace**, a última vista da pasta (se exportada).
+- `Ctrl`+clique, ou a caixa no canto da miniatura, seleciona várias, de pastas diferentes. A barra no pé monta uma
+  [grade](grids.md) com elas (**Montar grade**) ou as exporta de novo, cada uma em `plots/` da sua pasta.
+- À direita das abas: **Recolher tudo** e **Miniaturas | Lista**. O que está aberto é lembrado.
+- Uma figura aberta cujos arquivos mudaram avisa no alto, com **Regenerar** (desenha de novo, sem exportar). Na aba, o
+  ponto âmbar só sai quando a figura é exportada de novo. Os estados são conferidos ao mostrar a aba e com `F5`.
+
+Sem PNG (só SVG ou PDF exportados), a miniatura é uma pequena, feita ao desenhar a figura, e o ponto âmbar sai com
+**Regenerar**. Essas miniaturas ficam em `~/.cache/qe-studio/thumbs/` (no máximo 100 MB; as usadas há mais tempo saem
+primeiro), nunca na pasta da simulação.
+
 ## Ajustes persistentes (`.plot`)
 
 Os ajustes ficam em `<tipo>.plot` (por exemplo `bands.plot`) em `<simulação>/plots/` e voltam na próxima vez.
-**Restaurar padrões** apaga o arquivo. Um `.plot` antigo na pasta da simulação não é mais lido.
+**Restaurar padrões**, no rodapé do painel, apaga o arquivo. Um `.plot` antigo na pasta da simulação não é mais lido.
+
+Um campo diferente do padrão tem um ponto antes do rótulo, e o cabeçalho da seção diz quantos são. **Restaurar**, nesse
+cabeçalho, volta só os campos da seção.
 
 ## Nível de Fermi em isolantes { #fermi-em-isolantes }
 
@@ -62,7 +94,7 @@ A regra **não** se aplica, e fica o valor impresso, quando:
 **O que acompanha o novo E_F:** a linha de Fermi, o zero do eixo (`E − E_F`), o limite dos estados ocupados preenchidos,
 a cor de valência e condução, o CSV e os Grids. Em **Bandas + DOS**, os dois painéis seguem o E_F das bandas.
 
-**O rodapé** diz quando a regra está em vigor: `HOMO = … eV · E_F = … eV (meio do gap)` com ocupações fixas (na PDOS,
+**O resumo no alto do painel de ajustes** diz quando a regra está em vigor: `HOMO = … eV · E_F = … eV (meio do gap)` com ocupações fixas (na PDOS,
 `HOMO = … eV (SCF)` ou `(NSCF)`, o cálculo de onde veio) e `E_F = … eV (meio do gap)` com smearing. Nas bandas, a
 referência `E_F (SCF)` passa a se chamar `E_F (meio do gap)`. O campo **E_F de** (SCF/NSCF) some do painel da PDOS quando
 não teria efeito.

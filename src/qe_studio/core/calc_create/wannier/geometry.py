@@ -32,10 +32,13 @@ __all__ = [
     "BOLTZ_DENSITY",
     "BULK",
     "BOLTZ_DIRECTIONS",
+    "DIRECTION_DIFFERS",
+    "SLAB_AS_BULK",
     "MAX_TILT",
     "NO_DIRECTION",
     "Periodicity",
     "default_boltz_kmesh",
+    "direction_notes",
     "periodicity",
     "periodicity_notes",
 ]
@@ -51,6 +54,16 @@ CARTESIAN = "xyz"
 MANY_AXES = _("O BoltzWann trata sistemas 2D: vácuo em {n} eixos")
 TILTED = _(
     "A direção não periódica não está ao longo de x, y ou z: o BoltzWann inverte o bloco 2×2 errado"
+)
+
+
+DIRECTION_DIFFERS = _(
+    "A estrutura tem vácuo ao longo de {expected}, mas boltz_2d_dir = {value}: o BoltzWann inverte o "
+    "bloco 2×2 errado"
+)
+SLAB_AS_BULK = _(
+    "A estrutura tem vácuo ao longo de {expected}, mas boltz_2d_dir = no: o BoltzWann inverte o "
+    "tensor 3×3, singular na direção do vácuo"
 )
 
 
@@ -88,6 +101,18 @@ def periodicity(crystal: Crystal) -> Periodicity:
 def default_boltz_kmesh(found: Periodicity) -> str:
     """The BoltzWann ``kmesh``: 60 points per reciprocal axis, 1 on each axis with vacuum."""
     return " ".join("1" if axis in found.vacuum_axes else str(BOLTZ_DENSITY) for axis in range(3))
+
+
+def direction_notes(found: Periodicity, value: str) -> list[str]:
+    """Why ``boltz_2d_dir = value`` does not match the structure: a slab (vacuum on one axis, the
+    normal of its plane along a Cartesian axis) with another direction, or with ``no``. A bulk
+    structure, or a slab with no Cartesian normal (``periodicity_notes`` says so), has none."""
+    if found.axis is None or len(found.vacuum_axes) != 1 or found.tilt > MAX_TILT:
+        return []
+    if value == found.direction:
+        return []
+    text = SLAB_AS_BULK if value == NO_DIRECTION else DIRECTION_DIFFERS
+    return [text.format(expected=found.direction, value=value)]
 
 
 def periodicity_notes(found: Periodicity) -> list[str]:

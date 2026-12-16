@@ -40,16 +40,26 @@ supercélula sobre a espessura do material, e esta forma dispensa a espessura e 
 
 ## κ_L de uma camada 2D {#layer}
 
-A lei de Slack foi deduzida para um cristal 3D, e as constantes elásticas de um slab calculadas pelo thermo_pw na supercélula
-são diluídas pelo vácuo. A **Correção 2D (camada)** troca o bulk por uma camada: um thermo_pw rodado **na supercélula da
-camada**, com vácuo, numa pasta ao lado da do bulk, escolhida na linha **Pasta do thermo_pw (camada 2D)** do diálogo de pastas.
+A lei de Slack foi deduzida para um cristal 3D. Numa superfície, **Usar aproximação 2D** troca as velocidades e o volume do
+bulk pelos de uma camada. A caixa aparece no diálogo de pastas, abaixo da **Pasta do thermo_pw**, e na seção **κ_L (Slack)**
+do painel; as duas são a mesma escolha, guardada por pasta. Ela nasce desmarcada: sem ela o κ_L é o do bulk, com um aviso que
+recomenda a aproximação quando ela pode ser calculada (o diálogo de pastas recomenda sempre).
+
+O Lain olha a célula do input do `pw.x` da pasta do thermo_pw para saber de quem são as constantes elásticas. **Vácuo** é um
+vazio de pelo menos 5 Å ao longo de um eixo da célula.
+
+| A pasta do thermo_pw | Caixa | Módulos 2D | κ_L sem a aproximação |
+|---|---|---|---|
+| do **bulk** (sem vácuo), o caso comum | sua escolha | $C^{2D} = t\,C$, com $t$ a espessura da camada | o do bulk (3D) |
+| da **própria camada** (com vácuo) | marcada e desativada | $C^{2D} = h\,C$, com $h$ a altura da célula | não há: os $C_{ij}$ vêm diluídos pelo vácuo |
 
 ```mermaid
 flowchart TD
-    A["thermo_pw da supercélula da camada:<br/>C_ij (kbar) da célula inteira"] --> B["eixo do vácuo → plano da camada<br/>(xy, yz ou xz)"]
-    B --> C["C11, C22, C12 e C66 do plano"]
-    C --> D["C2D = h · C (N/m)<br/>h = altura da célula na normal"]
-    D --> E["K2D, Y2D, G2D e ν2D"]
+    A["thermo_pw: C_ij (kbar)"] --> B{"o input do pw.x<br/>tem vácuo?"}
+    B -- "não: bulk" --> C["C2D = t · C do bulk<br/>no plano da superfície"]
+    B -- "sim: camada" --> D["C2D = h · C<br/>h = altura da célula na normal"]
+    C --> E["K2D, Y2D, G2D e ν2D"]
+    D --> E
     E --> F["v_L = √((K2D + G2D) / ρ2D)<br/>v_T = √(G2D / ρ2D)"]
     F --> G["v_a de Hill com v_L e v_T"]
     E --> H["γ a partir de ν2D"]
@@ -59,14 +69,20 @@ flowchart TD
     J --> K
 ```
 
+Com o thermo_pw do bulk, a célula, os átomos, $n$ e a área $A$ são os do slab (o `.win`), com as massas do bulk e, para um
+elemento que o bulk não tem, a massa atômica padrão. O plano dos $C_{ij}$ é o do slab, o que exige que ele esteja **nos eixos
+do bulk**: cada vetor do slab no plano tem de ser uma combinação inteira dos vetores do bulk (tolerância de 3 %). Um slab
+girado ou cortado de outra célula fica sem a aproximação, com o motivo no aviso.
+
 ### Os módulos 2D
 
-O thermo_pw dá $C_{ij}$ (em kbar) da célula inteira, vácuo incluído. Com $h$ a altura da célula ao longo da normal da camada
-(vácuo e camada juntos, $V/A$), os módulos viram módulos 2D, em N/m, com $1\ \text{kbar}\cdot\text{Å} = 0.01$ N/m (por exemplo,
-$C = 1500$ kbar e $h = 20$ Å dão $C^{2D} = 300$ N/m):
+O thermo_pw dá $C_{ij}$ em kbar. Multiplicados por um comprimento, eles viram módulos 2D, em N/m, com
+$1\ \text{kbar}\cdot\text{Å} = 0.01$ N/m (por exemplo, $C = 1500$ kbar e 20 Å dão $C^{2D} = 300$ N/m). O comprimento é a
+espessura $t$ da camada quando os $C_{ij}$ são os do bulk, e a altura $h$ da célula ao longo da normal (vácuo e camada juntos,
+$V/A$) quando são os da própria camada:
 
 $$
-C^{2D} = h\,C, \qquad
+C^{2D} = t\,C \ \ (\text{bulk}) \quad\text{ou}\quad C^{2D} = h\,C \ \ (\text{camada}), \qquad
 K^{2D} = \frac{C_{11} + C_{22} + 2\,C_{12}}{4}, \qquad
 Y^{2D} = \frac{C_{11}\,C_{22} - C_{12}^{2}}{C_{11}}, \qquad
 G^{2D} = C_{66}, \qquad
@@ -91,14 +107,17 @@ $$
 v_L = \sqrt{\frac{K^{2D} + G^{2D}}{\rho^{2D}}}, \qquad v_T = \sqrt{\frac{G^{2D}}{\rho^{2D}}}.
 $$
 
-Numa folha isotrópica elas valem $\sqrt{Y^{2D}/(\rho^{2D}(1-\nu^2))}$ e $\sqrt{Y^{2D}/(2\rho^{2D}(1+\nu))}$, e $t$ não entra nelas.
+Numa folha isotrópica elas valem $\sqrt{Y^{2D}/(\rho^{2D}(1-\nu^2))}$ e $\sqrt{Y^{2D}/(2\rho^{2D}(1+\nu))}$, e, com os $C^{2D}$
+dados, $t$ não entra nelas.
 O resto é o modelo de Slack do bulk ([κ_L](fig-kappa-l.md#model)), com:
 
 - $v_a = [(1/v_L^3 + 2/v_T^3)/3]^{-1/3}$, o modo fora do plano (ZA) tomado com $v_T$ como o segundo transversal;
 - $\gamma$ de $\nu^{2D}$ pela mesma relação de Belomestnykh, que vale só para $-1 < \nu^{2D} < 2/3$;
 - $\bar M$ e $n$ da camada, e o volume por átomo $V/\text{átomo} = A\,t/\text{átomos}$.
 
-Com as velocidades fixas, $\kappa_L \propto t^{-2/3}$.
+Com o thermo_pw da camada as velocidades não dependem de $t$, e $\kappa_L \propto t^{-2/3}$. Com o do bulk, $C^{2D}$ cresce
+com $t$ e a massa por área não, então as velocidades vão com $\sqrt{t}$ e $\kappa_L \propto t^{5/6}$; na espessura automática
+de um slab sem adsorvato, elas são as do bulk no plano.
 
 ### A espessura t
 
@@ -107,14 +126,17 @@ camada de elementos do bulk; o campo mostra o valor usado, e um valor digitado v
 
 !!! warning "Limites desta estimativa"
     - O γ de Slack, deduzido para 3D, **não foi verificado** para uma camada: a relação com ν é a do cristal.
-    - Sem a pasta da camada, sem vácuo, com o plano fora dos eixos cartesianos, sem t, com $G^{2D} \le 0$ ou
-      $K^{2D} + G^{2D} \le 0$, ou com $\nu^{2D}$ fora de $(-1, 2/3)$, o κ_L e o ZT total usam o bulk (3D), com um aviso que diz
-      por quê.
-    - Com a correção 2D ligada, **Média das velocidades** fica desligada (a camada usa a média de Hill das suas velocidades), e
-      o título diz "κ_L de Slack da camada 2D".
+    - Sem o thermo_pw, com o slab fora dos eixos do bulk, com o plano fora dos eixos cartesianos, sem t, com $G^{2D} \le 0$ ou
+      $K^{2D} + G^{2D} \le 0$, ou com $\nu^{2D}$ fora de $(-1, 2/3)$, não há κ_L 2D: o κ_L e o ZT total usam o bulk (3D), com um
+      aviso que diz por quê. Com o thermo_pw da camada não há bulk a que voltar, e o κ_L fica vazio.
+    - Um plano que contém a direção de empilhamento de um material em camadas, como o (010), pode dar $\nu^{2D}$ acima de 2/3.
+    - Um thermo_pw com vácuo numa pasta que não é de superfície não dá κ_L.
+    - Com a aproximação 2D ligada, **Média das velocidades** fica desligada (a camada usa a média de Hill das suas velocidades),
+      e o título diz "κ_L de Slack da camada 2D".
 
 Os avisos trazem $K^{2D}$, $Y^{2D}$, $G^{2D}$, $\nu^{2D}$, $t$, $\theta_a$ e κ_L(300 K) da camada e os módulos 3D equivalentes, e
-**Salvar grandezas** ganha a seção "Camada (2D)", com o κ_L da camada ao lado do do bulk e a indicação de qual a figura usa.
+**Salvar grandezas** ganha a seção "Camada (2D)", com a origem das constantes (bulk ou camada) e, quando há o κ_L do bulk, os
+dois lado a lado e a indicação de qual a figura usa.
 
 Código: `core/analysis/surface.py` (`surface_factor`), `core/analysis/layer2d.py` (`LayerModuli`, `LayerFacts`),
 `core/calculations/wannier90/kappa_layer.py` e `quantities_layer.py`.

@@ -219,7 +219,9 @@ def test_a_reload_with_another_language_only_says_so(main_window, tmp_path, monk
     )
     before = main_window.menuBar().actions()[0].text()
     main_window.load_config_file(path)
-    assert shown == [i18n._("O idioma muda ao reiniciar o Lain.")]
+    restart = i18n._("O idioma muda ao reiniciar o Lain.")
+    # The config's own warning is a toast too now (spec 130): the restart notice comes once, last.
+    assert shown[-1] == restart and shown.count(restart) == 1
     assert i18n.current_language() == current
     assert main_window.menuBar().actions()[0].text() == before
 

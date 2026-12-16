@@ -5,8 +5,8 @@
 QWidget[variant="panelHeader"] {
     background: ${panel};
     border-bottom: 1px solid ${border};
-    min-height: ${bar_h};
-    max-height: ${bar_h};
+    min-height: ${head_h};
+    max-height: ${head_h};
 }
 QLabel[variant="panelTitle"] {
     font-family: "JetBrains Mono";
@@ -31,4 +31,22 @@ QToolButton[variant="headerButton"]:hover {
 QToolButton[variant="headerButton"]:checked {
     background: ${accent_soft};
     border-color: ${accent_border};
+}
+/* A tab of the files column's row (ui/widgets/files/pane_tabs.py, spec 129 R5). */
+QToolButton[variant="paneTab"] {
+    background: transparent;
+    border: 1px solid transparent;  /* the focus ring (controls/focus.qss) takes this border */
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    color: ${text_muted};
+    font-size: 12px;
+    font-weight: 500;
+    padding: 0 8px;
+}
+QToolButton[variant="paneTab"]:hover {
+    color: ${text};
+}
+QToolButton[variant="paneTab"]:checked {
+    color: ${text};
+    border-bottom: 2px solid ${accent};
 }

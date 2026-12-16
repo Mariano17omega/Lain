@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import signal
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,6 +42,8 @@ while [ $# -gt 0 ]; do
     shift
 done
 echo "$input" >> ran.txt
+mkdir -p tmp && echo "$input" >> tmp/al.save
+if [ -f "$input.kill" ]; then kill -USR2 $PPID; fi  # qdel on a job with -notify
 if [ -f "$input.fake" ]; then cat "$input.fake"; else printf '\n   JOB DONE.\n'; fi
 exit "$(cat "$input.status" 2>/dev/null || echo 0)"
 """
@@ -59,9 +62,11 @@ class Run:
     folder: Path
 
 
-def run_script(tmp_path: Path, script: str, fakes: dict[str, tuple[str, int]]) -> Run:
+def run_script(
+    tmp_path: Path, script: str, fakes: dict[str, tuple[str, int]], killed_at: str | None = None
+) -> Run:
     """Run ``script`` in a folder of its own; ``fakes`` maps an input to its program's output and
-    status."""
+    status, and the job is killed while the program of ``killed_at`` runs."""
     programs = tmp_path / "bin"
     programs.mkdir()
     for program in ("pw.x", "bands.x", "projwfc.x", "pp.x"):
@@ -74,6 +79,9 @@ def run_script(tmp_path: Path, script: str, fakes: dict[str, tuple[str, int]]) -
     for name, (text, status) in fakes.items():
         (folder / f"{name}.fake").write_text(text)
         (folder / f"{name}.status").write_text(str(status))
+    (folder / "data.dat").write_text("kept")
+    if killed_at:
+        (folder / f"{killed_at}.kill").touch()
     for line in (MPI, SENDMAIL, *INTEL):
         assert script.count(line) == 1, line
     local = script.replace(QE_BIN, f"{programs}/").replace(MPI, 'MPICOMMAND=""')
@@ -152,6 +160,32 @@ def test_a_post_processing_step_without_job_done_stops_the_difference(tmp_path):
     assert run.ran == runs(script)[:5]
     assert "pp_charge_diff.in" not in run.ran
     assert run.mails[-1] == "Job failed: pp_ilita_clean_charge.out 1"
+
+
+def test_a_job_that_goes_well_empties_tmp_and_nothing_else(tmp_path):
+    run = run_script(tmp_path, script_of("bandas"), {})
+    assert run.status == 0 and run.mails[-1] == "Job done 0" and run.log == HOSTS
+    assert list((run.folder / "tmp").iterdir()) == []
+    assert (run.folder / "data.dat").read_text() == "kept"
+    assert (run.folder / "scf_al.out").is_file()
+
+
+@pytest.mark.parametrize(
+    ("output", "status"),
+    [(NOT_CONVERGED, 0), (CRASHED, 1), (STOPPED, 0)],
+    ids=["scf-not-converged", "pw-x-error", "exit-file"],
+)
+def test_a_failed_job_keeps_tmp(tmp_path, output, status):
+    run = run_script(tmp_path, script_of("bandas"), {"bands.in": (output, status)})
+    assert run.status == 1
+    assert (run.folder / "tmp" / "al.save").read_text() == "scf_al.in\nbands.in\n"
+
+
+def test_a_killed_job_keeps_tmp(tmp_path):
+    run = run_script(tmp_path, script_of("bandas"), {}, killed_at="bands.in")
+    assert run.status == -signal.SIGUSR2
+    assert run.mails == ["Running ..."]
+    assert (run.folder / "tmp" / "al.save").is_file()
 
 
 def test_pdos_mails_done_with_0_also_with_no_projection_to_move(tmp_path):

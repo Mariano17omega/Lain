@@ -17,7 +17,7 @@ from qe_studio.core.calc_create.kpath import KMesh, KPath, KPoint
 from qe_studio.core.calc_create.scf_info import read_scf
 from qe_studio.core.calc_create.types import by_id, shown_fields
 from qe_studio.core.calc_create.types.wannier90 import NONCOLLINEAR_REFUSED, SPIN_REFUSED
-from qe_studio.core.calc_create.types.wannier90_fields import RANDOM, SCDM
+from qe_studio.core.calc_create.types.wannier90_fields import PDOS, RANDOM, SCDM
 from qe_studio.core.calc_create.wannier.geometry import periodicity
 from qe_studio.core.calc_create.wannier.kmesh import kmesh_qe, kmesh_wannier, qe_card
 from qe_studio.core.calc_create.wannier.win import path_rows
@@ -487,8 +487,8 @@ def test_the_scf_without_its_output_still_plans():
 def test_the_random_projections_are_the_default():
     result = plan()
     field = {f.id: f for f in TYPE.fields(ilite(), JOBS)}["projections"]
-    assert (field.default, field.choices, field.standard) == (RANDOM, (RANDOM, SCDM), True)
-    assert field.label == "Projeções iniciais"
+    assert (field.default, field.choices, field.standard) == (RANDOM, (RANDOM, SCDM, PDOS), True)
+    assert field.label == "Projeções iniciais" and field.radio  # spec 142 R1: three radio buttons
     win = text_of(result, "win")
     assert "\nbegin projections\nrandom\nend projections\n" in win and "auto_projections" not in win
     assert "scdm" not in text_of(result, "pw2wan")

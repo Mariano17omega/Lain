@@ -52,7 +52,7 @@ flowchart TB
 | `core/sync/askpass.py` | helper `SSH_ASKPASS` (`qe-studio-askpass`) |
 | `core/sync/planner.py`, `preview.py` | *dry run* do rsync → plano → prévia |
 | `core/sync/push.py`, `push_plan.py` | envio só de arquivos novos |
-| `core/sync/monitor.py` | sonda de alcance (LED) |
+| `core/sync/monitor.py` | sonda de alcance (o ponto do Rsync) |
 | `core/remote/actions.py` | validação (`checked_name`, `checked_dir`), execução, classificação de falhas |
 | `core/remote/listing.py` | `rsync --list-only` |
 | `core/remote/submit.py`, `job_cancel.py`, `trash.py` | os três comandos que alteram o cluster |

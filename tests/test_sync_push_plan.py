@@ -304,3 +304,13 @@ def test_file_push_report_says_what_went_to_the_trash():
         "Falha no envio: rede",
         "A versão anterior de scf.in está em trash/scf/scf_2026-11-29_10-00-00.in",
     ]
+
+
+def test_a_local_file_that_cannot_be_read_is_said_not_dropped(tmp_path):
+    local_file(tmp_path, "out", 1)  # the folder became a file since the dry run
+    records = [
+        DryRunItem("<f+++++++++", 1, T0, "out/x.dat"),
+        DryRunItem("<f+++++++++", 1, T0, "gone.in"),
+    ]
+    plan = build_push_plan(records, tmp_path)
+    assert plan.items == [] and plan.not_read == ["out/x.dat"]

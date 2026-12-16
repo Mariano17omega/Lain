@@ -128,7 +128,6 @@ def test_sorting_keeps_the_folders_first_and_the_selection(qtbot, window):
     assert selected_names(panel) == ["a.out", "big.dat"]
     panel.controls.set_sort(SORT_NAME)
     assert shown(window) == ["run2", "run10", "a.out", "big.dat", "mid.dat"]
-    assert panel.header.count.text() == "(5)"
 
 
 def test_the_folder_above_is_first_in_any_order(qtbot, window):
@@ -139,7 +138,6 @@ def test_the_folder_above_is_first_in_any_order(qtbot, window):
     for column in (SORT_SIZE, SORT_DATE, SORT_NAME):
         panel.controls.set_sort(column)
         assert shown(window)[0] == ".."
-    assert panel.header.count.text() == "(2)"  # ".." is not counted
 
 
 def test_sorting_while_the_folder_loads_leaves_the_spinner(qtbot, window, fake):

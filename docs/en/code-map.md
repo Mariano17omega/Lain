@@ -26,6 +26,8 @@ Where to review or change each part. Paths relative to `src/qe_studio/`.
 | Sync plan/preview, push | `core/sync/planner.py`, `preview.py`, `push.py`, `push_plan.py` |
 | `config.yaml` keys | `core/config.py` + `config.example.yaml` (root) **and** `resources/config.example.yaml` (identical) |
 | 3D view | `core/structure3d/*` (logic), `ui/widgets/structure3d/*`, `ui/tools/structure3d_controller.py` |
+| Export a project (LaTeX and PDF) | `core/plotting/document/*`, `ui/dialogs/project_export/*`, `ui/tools/project_export_controller.py`; texts in `core/calculations/explanations.py`, `methods.py` and those of `wannier90/` |
+| Conversion of units, of `ibrav = 0` and of a CIF | `core/calc_create/convert/*`, `core/calc_create/ibrav/*`, `ui/dialogs/convert/*`, `ui/tools/convert_controller.py` |
 | Text/input viewer | `core/viewer/*`, `core/qe/input_lexer.py`, `input_lint.py`, `input_semantics.py`, `ui/widgets/viewer/*` |
 | Menus, shortcuts | `ui/actions.py` |
 | Theme/colors/QSS | `ui/resources/themes/*.yaml`, `ui/resources/styles/*` |
@@ -50,7 +52,8 @@ Where to review or change each part. Paths relative to `src/qe_studio/`.
 1. `core/calc_create/types/<type>.py` with a `CalcType` subclass (`input_files`, `input_fields`, `inputs`,
    `script_values`) and Jinja2 templates in `resources/templates/`.
 2. Register it in `core/calc_create/types/__init__.py:REGISTRY`.
-3. `plan()` never raises nor reads a file.
+3. Give its card `label`, `badge`, `summary` and, for a colour of its own, `badge_style`.
+4. `plan()` never raises nor reads a file.
 
 ### Adding a configuration key
 

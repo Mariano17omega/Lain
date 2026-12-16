@@ -2,6 +2,7 @@
 
 import pytest
 
+from qe_studio.core.calc_create.convert import preview_units, read_source
 from qe_studio.core.qe.input_edit import InputEditor
 from qe_studio.core.qe.input_lint import lint
 from qe_studio.core.qe.pw_input import parse_input
@@ -69,3 +70,13 @@ def test_structure_has_every_atom(case):
     structure = structure_of_text(case.input_text)
     assert len(structure.labels) == number_setting(case.input_text, "nat")
     assert len(structure.species) == number_setting(case.input_text, "ntyp")
+
+
+@pytest.mark.parametrize("case", params(PW_CASES))
+def test_converts_to_other_units_and_passes_the_check(case):
+    """Spec 144: the converted text is the same structure, read by the app and, when it can, by ASE."""
+    source = read_source(case.input_path)
+    assert source.problem == ""
+    for cell, positions in (("angstrom", "crystal"), ("bohr", "alat"), ("alat", "angstrom")):
+        preview = preview_units(source, cell, positions)
+        assert preview.problem == ""

@@ -2,8 +2,8 @@
 
 Qt builds the focus chain in creation order, which is not the reading order of the window, and
 ``QWidget.setTabOrder`` moves one widget at a time. So the order is rebuilt from the chain itself:
-the widgets are grouped by region (activity bar, top bar, tree, grid, workspace, adjustments,
-footer), keeping each region's own order, and chained region after region. Widgets are created all
+the widgets are grouped by region (activity bar, top bar, tree, grid, workspace, adjustments),
+keeping each region's own order, and chained region after region. Widgets are created all
 the time (crumbs, tabs, chips) and Qt appends each to the end of its chain, so
 ``MainWindow.focusNextPrevChild`` rebuilds the order before every Tab. Hidden panels need no
 handling: Qt skips what is not visible.
@@ -90,13 +90,15 @@ class FocusController(QObject):
             window.files,
             window.workspace,
             window.params,
-            window.status,
         )
 
     @classmethod
     def for_window(cls, window: MainWindow) -> FocusController:
-        """The controller of a ``MainWindow`` (it builds its own regions)."""
-        return cls(window, window)
+        """The controller of a ``MainWindow`` (it builds its own regions); the sidebar's "Ajustes"
+        is Ctrl+4 (spec 129 R1)."""
+        controller = cls(window, window)
+        window.activity.params_requested.connect(controller.toggle_params)
+        return controller
 
     # -- tab order (R4.3) -----------------------------------------------------------------------
     def apply_tab_order(self) -> None:
@@ -117,6 +119,7 @@ class FocusController(QObject):
 
     def focus_grid(self) -> None:
         self.window.panel_layout.set_panel_visible("grid", True)
+        self.window.files.show_tab("files")
         remote = self.window.remote
         self._focus(remote.file_panel.view if remote.active else self.window.files.view)
 
@@ -134,6 +137,16 @@ class FocusController(QObject):
             return
         self.window.panel_layout.set_left_mode("params")
         self._focus(self.window.params)
+
+    def toggle_params(self) -> None:
+        """The sidebar's "Ajustes": the adjustments, as Ctrl+4, or the tree again when they are
+        in view."""
+        layout = self.window.panel_layout
+        if layout.left_shown("params"):
+            layout.set_left_mode("tree")
+        else:
+            self.focus_params()
+        layout.sync_left_buttons()  # a click with no plot open leaves it off
 
     def _focus(self, widget: QWidget | None) -> None:
         target = first_focusable(widget, self.window) if widget is not None else None

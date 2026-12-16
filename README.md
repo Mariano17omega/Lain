@@ -39,20 +39,30 @@ flowchart LR
 - **Detection by content**: bands, PDOS, relax / vc-relax and SCF runs, and thermo_pw and Wannier90 folders, are
   recognised from what the files contain, never from their names. A missing SCF is looked up in sibling `*scf*`
   folders; anything else can be mapped by hand.
-- **Publication plots**: band structure, PDOS, bands + DOS, relax progress and SCF convergence; spin-polarized runs,
-  gap readout in the legend, reusable plot styles, a tuning panel, PNG / SVG / PDF export and a CSV of the data.
-  A Wannier90 + BoltzWann folder opens eleven figures at once (DFT × Wannier90 bands, DOS, Seebeck, σ, σS, K, κ_e,
-  power factor, ZT_e, Slack κ_L and total ZT), reading the bands, PDOS and thermo_pw folders from its
-  `fingerprint.md` or asking for them once, with a surface correction by the bulk's volume for slabs; the panel's
-  "Tipo de gráfico" picks one figure or all of them, and `plot.ask_figures: true` asks which to open.
-- **Create calculation**: SCF, Relaxation (relax or vc-relax), Elastic constants (thermo_pw, with an `ibrav = 0`
-  SCF converted to the `ibrav` of its lattice), Bands, PDOS, Wannier90 (BoltzWann: SCF, NSCF on the full mesh,
+- **Publication plots**: band structure, PDOS, bands + DOS, relax progress, SCF convergence and convergence tests
+  (total energy × `ecutwfc` or k-point mesh); spin-polarized runs, gap readout in the legend, reusable plot
+  styles, a tuning panel, PNG / SVG / PDF export and a CSV of the data.
+  A Wannier90 + BoltzWann folder opens one tab with nineteen figures (DFT × Wannier90 bands, DOS, Seebeck, σ, σS, K, κ_e,
+  power factor, ZT_e, Slack κ_L and total ZT, and each transport quantity also against T at a fixed μ − E_F), reading the bands, PDOS and thermo_pw folders from its
+  `fingerprint.md` or asking for them once, with a surface correction by the bulk's volume for slabs; ‹ › walk the
+  figures by group, "Exportar todas" saves them together, and `plot.ask_figures: true` asks which to generate.
+- **Every plot at a glance**: a "Gráficos" tab with the plots you exported as thumbnails, folder by folder, marking the
+  stale ones (their files changed); click to open, select several to put in a grid or export again, and a thumbnail
+  strip with every figure under a Wannier90 one (`Ctrl+Shift+G`).
+- **Create calculation**: SCF, Convergence test (`ecutwfc` or k-point mesh, the whole series in one job), Relaxation
+  (relax or vc-relax), Elastic constants (thermo_pw, with an `ibrav = 0` SCF converted to the `ibrav` of its lattice), Bands, PDOS, Wannier90 (BoltzWann: SCF, NSCF on the full mesh,
   `pw2wannier90.x`, the `.win` with its energy windows from the gap edges, `num_wann` from a PDOS folder and the
   band path of a bands folder, random or SCDM initial projections with SCDM's μ and σ from the PDOS run when
   Vitale's rule holds, `wannier90.x` until it converges and `postw90.x`; the folders go into `fingerprint.md` for
   the plots),
   Charge, Charge difference, Slab, Supercell, Molecule on surface and Adsorption energy, each with the matching
   `.qsub`. Standard and Advanced modes, live 3D preview.
+- **Convert an input**: the units of the cell and of the positions, or `ibrav = 0` to the `ibrav` of its lattice, with
+  a preview and a check that the structure is the same; the result is a new file beside the original. A CIF becomes a
+  `pw.x` input with its structure, warnings about what a disordered one loses and `???` in what is left to fill.
+- **Export a project**: its plots in a LaTeX document and a PDF, with chapters and sections that follow the folders, your
+  own `notes.md` files, and optional ready-made texts for each figure: how to read it, and how it was made with its
+  equations and references. The PDF needs `pdflatex` (TinyTeX is enough).
 - **Cluster over ssh**: previewed pull and push with `rsync`; a cluster mode that lists, plots, submits, cancels,
   moves to a trash and opens a terminal or an editor straight on the cluster; your queue on the top bar (a job
   Lain submitted opens its folder from there, and a running one stops with one button), and a history of the jobs
@@ -167,7 +177,7 @@ More in the [installation guide](https://mariano17omega.github.io/Lain/en/instal
 ## First steps
 
 1. Pick a simulation folder in the tree; the badges (`BANDS`, `PDOS`, `RELAX`, `SCF`, `TPW`, `W90`…) show what was detected.
-2. Click **Plot** (or `Ctrl+G`), tune the figure and **Exportar** (`Ctrl+E`) into the folder's `plots/`.
+2. Click **Plotar** (or `Ctrl+G`), tune the figure and **Exportar** (`Ctrl+E`) into the folder's `plots/`.
 3. Use **Criar cálculo** to write the next input and `.qsub`, **Enviar ao cluster** to upload them, then the cluster
    mode to submit and **Sincronizar** to bring results back.
 
@@ -218,7 +228,7 @@ The sources are in [`docs/`](docs/). To read them locally: `uv sync --group docs
 
 ## Built with
 
-PyQt6 · matplotlib · NumPy / SciPy · ASE · spglib · Jinja2 · pydantic · PyYAML, managed with uv. Fonts (Inter,
+PyQt6 · matplotlib · NumPy / SciPy · ASE · spglib · Jinja2 · pydantic · PyYAML · markdown-it-py, managed with uv. Fonts (Inter,
 JetBrains Mono: OFL) and Material Symbols icons (Apache-2.0) are vendored under `src/qe_studio/ui/resources/`.
 
 ## Development

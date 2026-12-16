@@ -46,6 +46,7 @@ class PushItem:
 class PushPlan:
     items: list[PushItem] = field(default_factory=list)
     trash: str = ""  # where the replaced versions go (``trash_of``), for the preview's note
+    not_read: list[str] = field(default_factory=list)  # the local file could not be read: left out
 
     def _with(self, action: PushAction) -> list[PushItem]:
         return [item for item in self.items if item.action is action]
@@ -87,7 +88,7 @@ def build_push_plan(
     records: Iterable[DryRunItem], local_dir: Path, replace: bool = False
 ) -> PushPlan:
     """Sizes and dates come from the local files (one stat each, in a worker); a file gone since
-    the dry run is left out. ``replace``: a file the cluster has is "replace", not "exists" (spec
+    the dry run is left out, one that cannot be read goes to ``not_read``. ``replace``: a file the cluster has is "replace", not "exists" (spec
     117); the push of a folder never asks for it."""
     kept = PushAction.REPLACE if replace else PushAction.EXISTS
     plan = PushPlan()
@@ -96,7 +97,10 @@ def build_push_plan(
             continue
         try:
             local = (Path(local_dir) / record.path).stat()
+        except FileNotFoundError:
+            continue
         except OSError:
+            plan.not_read.append(record.path)
             continue
         action = PushAction.NEW if is_new(record.code) else kept
         plan.items.append(PushItem(record.path, action, local.st_size, local.st_mtime))

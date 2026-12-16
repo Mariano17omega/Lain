@@ -53,7 +53,10 @@ def test_sync_project_follows_the_selected_project(cluster_window, raiz):
 def test_the_rsync_button_says_the_scope_of_the_project_folder(cluster_window, raiz):
     window = cluster_window
     pick(window, "ilita")
-    assert window.activity.rsync.toolTip() == "Baixar do cluster: ilita (e subpastas)"
+    # the scope, then the state of the cluster (spec 129 R2)
+    assert (
+        window.activity.rsync.toolTip().splitlines()[0] == "Baixar do cluster: ilita (e subpastas)"
+    )
     window.explorer.select_path(raiz / "ilita" / "Analise_1")
     assert window._actions["sync.start"].text() == "Sincronizar ilita/Analise_1"
 

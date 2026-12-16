@@ -21,6 +21,7 @@ import signal
 import subprocess
 import time
 from dataclasses import dataclass
+from pathlib import Path
 
 from .. import cancel
 from ..config import AppConfig
@@ -56,8 +57,11 @@ def remote_command(config: AppConfig, command: str) -> list[str]:
     ]
 
 
-def run_command(argv: list[str], env: dict[str, str], timeout_s: float) -> CommandResult:
-    """Run ``argv`` and return its output (UTF-8, undecodable bytes kept as surrogates).
+def run_command(
+    argv: list[str], env: dict[str, str], timeout_s: float, cwd: Path | None = None
+) -> CommandResult:
+    """Run ``argv`` (in the folder ``cwd``) and return its output (UTF-8, undecodable bytes kept as
+    surrogates).
 
     Raises ``cancel.Cancelled`` when the task was cancelled, after the child is gone; ``OSError``
     when ``argv[0]`` cannot be run."""
@@ -67,6 +71,7 @@ def run_command(argv: list[str], env: dict[str, str], timeout_s: float) -> Comma
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         env=env,
+        cwd=cwd,
         encoding="utf-8",
         errors="surrogateescape",
         start_new_session=True,

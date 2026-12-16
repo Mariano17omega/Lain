@@ -28,6 +28,7 @@ from ..plotting.draw import (
 )
 from ..plotting.style import PlotStyle
 from ..qe.scf import ScfData, read_scf
+from ..qe.structure import header_formula
 from ..sniff import FileKind
 from .base import (
     AxesLimits,
@@ -38,6 +39,9 @@ from .base import (
     SniffFn,
     output_of,
 )
+from .explanations import SCF
+from .figure_text import MethodBlock
+from .methods import scf_method
 from .params import (
     COMMON_FIELDS,
     CommonParams,
@@ -107,7 +111,9 @@ class ScfModule(CalculationModule[ScfDataset, ScfParams]):
         (SectionDef("convergence", N_("Convergência")), "x_axis"),
     )
     display_name: ClassVar[str] = _("Convergência SCF")
+    short_name: ClassVar[str] = "SCF"
     description: ClassVar[str] = _("Cálculo SCF (pw.x)")
+    explanation: ClassVar[str] = SCF
     plottable: ClassVar[bool] = True
     fallback: ClassVar[bool] = True  # only when no other kind was detected in the folder
     single_file_role: ClassVar[str | None] = "scf_out"
@@ -233,6 +239,12 @@ class ScfModule(CalculationModule[ScfDataset, ScfParams]):
             if value is not None
         ]
         return " · ".join([text, *parts])
+
+    def method(self, dataset: ScfDataset, params: ScfParams) -> tuple[MethodBlock, ...]:
+        return scf_method(dataset, params, panels_shown(params, dataset.data))
+
+    def formula(self, dataset: ScfDataset) -> str | None:
+        return header_formula(dataset.path)
 
     def render(
         self, figure: FigureBase, dataset: ScfDataset, params: ScfParams, style: PlotStyle

@@ -44,7 +44,7 @@ flowchart TD
     C --> D{"boltz_2d_dir"}
     D -- "x, y ou z" --> E["fica com o bloco 2×2<br/>do plano periódico"]
     D -- "no" --> F["fica com os tensores 3×3"]
-    E --> G["pontos ruins viram NaN:<br/>σ singular, σ_ii ≤ 0 ou S = 0"]
+    E --> G["marca os pontos sem portadores:<br/>σ singular, σ_ii ≤ 0 ou S = 0"]
     F --> G
     G --> H["confere S = −σ⁻¹(σS) do arquivo<br/>e usa σS = −(σS) do arquivo"]
     H --> I["figuras de S, σ, σS e K<br/>e as grandezas derivadas"]
@@ -63,15 +63,20 @@ de σ do plano para obter S. O Lain usa o mesmo bloco (para `z`, os eixos x e y;
 saber se o descarte importa, o aviso do painel diz o tamanho das componentes que envolvem a normal em relação à primeira
 diagonal do plano. Com `boltz_2d_dir = no`, os tensores ficam 3×3.
 
-#### Os pontos mascarados {#masks}
+#### Os pontos sem portadores {#masks}
 
-Um ponto (μ, T) é **ruim**, e toda grandeza ali vira NaN (a curva fica interrompida), quando
+Um ponto (μ, T) é marcado como **ruim** quando
 
 - σ é singular: $\det\sigma / \lvert \prod_i \sigma_{ii} \rvert \le 10^{-10}$;
 - alguma diagonal $\sigma_{ii} \le 0$;
 - ou S é zero em todas as componentes (σ = 0 dentro de um gap a baixa temperatura).
 
-O painel diz quantos pontos foram mascarados. Isso é esperado dentro de um gap frio, e é um sinal a investigar fora dele.
+Ali S, σ, σS e K ficam com os valores do arquivo, que dentro de um gap são zero (o BoltzWann escreve S = 0 onde σ = 0), e o
+Lain põe [κ_e](fig-derived.md#kappa-e) em zero. A curva passa por zero em vez de ser interrompida; em escala log, que não
+mostra o zero, ela corre na borda de baixo do painel. Portanto, um S nulo num gap frio quer dizer "sem portadores", e não um
+Seebeck pequeno.
+
+O painel diz quantos pontos são ruins. Isso é esperado dentro de um gap frio, e é um sinal a investigar fora dele.
 
 ## τ e a aproximação de tempo de relaxação constante {#tau}
 
@@ -107,19 +112,19 @@ AMSET ([Ganose et al., 2021](https://doi.org/10.1038/s41467-021-22440-5)).
 **O que é.** O coeficiente Seebeck, a tensão termoelétrica por diferença de temperatura em circuito aberto, em μV/K.
 Positivo com μ perto da banda de valência (condução por buracos) e negativo perto da banda de condução. Não depende de τ.
 
-**Passos.** O tensor $S$ do arquivo (9 componentes), no bloco do plano e com os pontos ruins mascarados, vezes $10^6$
+**Passos.** O tensor $S$ do arquivo (9 componentes), no bloco do plano, vezes $10^6$
 (V/K → μV/K), contra $\mu - E_F$. As componentes fora da diagonal aparecem tracejadas, **todas** (S não é simétrico).
 
 **Equação.** $S = \sigma^{-1}(\sigma S)$, com o sinal do arquivo $S = -\sigma^{-1}(\sigma S)_{\text{arquivo}}$.
 
-**Avisos.** O sinal ([acima](#sign)), os pontos mascarados e as componentes fora do plano que o bloco descartou.
+**Avisos.** O sinal ([acima](#sign)), os [pontos sem portadores](#masks) e as componentes fora do plano que o bloco descartou.
 
 ## Condutividade elétrica (σ) {#sigma}
 
 **O que é.** O tensor de condutividade da CRTA, em S/m, **proporcional a τ**. As diagonais podem ser vistas em escala log
 (**Escala log (diagonais)**), o que ajuda perto de um gap, onde σ cai ordens de grandeza.
 
-**Passos.** O tensor $\sigma$ do arquivo no bloco do plano, mascarado e, numa superfície, multiplicado pelo fator de
+**Passos.** O tensor $\sigma$ do arquivo no bloco do plano e, numa superfície, multiplicado pelo fator de
 [correção de superfície](layer-2d.md#surface-correction); contra $\mu - E_F$.
 
 **Equação.** $\sigma_{ij} = e^2 \int dE\,(-\partial f/\partial E)\,\Sigma_{ij}(E)$.
@@ -133,13 +138,13 @@ diz o fator usado.
 **O que é.** O produto $\sigma S$, em A/(m·K), o coeficiente que acopla o gradiente de temperatura à corrente elétrica,
 também **proporcional a τ**.
 
-**Passos.** $-(\sigma S)_{\text{arquivo}}$ no bloco do plano, mascarado (veja [o sinal](#sign)) e com a correção de superfície,
+**Passos.** $-(\sigma S)_{\text{arquivo}}$ no bloco do plano (veja [o sinal](#sign)), com a correção de superfície,
 se ligada.
 
 **Equação.** $(\sigma S)_{ij} = \dfrac{e}{T}\int dE\,(-\partial f/\partial E)(E-\mu)\,\Sigma_{ij}(E)$ (com o sinal de $e$ da
 convenção do BoltzWann).
 
-**Avisos.** O sinal e os pontos mascarados.
+**Avisos.** O sinal e os pontos sem portadores.
 
 ## Coeficiente K {#k-coefficient}
 
@@ -147,7 +152,7 @@ convenção do BoltzWann).
 resposta do fluxo de calor ao gradiente de temperatura com o campo elétrico nulo. A condutividade que o ZT usa é a de circuito
 aberto, $\kappa_e = K - T\,S^{\mathsf T}\sigma S$ ([κ_e](fig-derived.md#kappa-e)).
 
-**Passos.** O tensor $K$ do arquivo no bloco do plano, mascarado e com a correção de superfície, se ligada.
+**Passos.** O tensor $K$ do arquivo no bloco do plano, com a correção de superfície, se ligada.
 
 **Equação.** $K_{ij} = \dfrac{1}{T}\int dE\,(-\partial f/\partial E)(E-\mu)^2\,\Sigma_{ij}(E)$.
 

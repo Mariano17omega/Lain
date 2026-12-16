@@ -58,7 +58,7 @@ class DetectionService(QObject):
     """Caches ``detect_folder`` per folder; computes misses in a small thread pool."""
 
     detected = pyqtSignal(str)
-    message = pyqtSignal(str, str, int)  # status bar: text, level, timeout (ms)
+    message = pyqtSignal(str, str, int)  # a notice (spec 130): text, level, timeout (ms)
 
     def __init__(self, memory: FolderMemory | None = None, parent: QObject | None = None):
         super().__init__(parent)

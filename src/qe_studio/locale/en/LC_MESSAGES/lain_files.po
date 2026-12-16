@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Lain: QE Studio 1.2.0\n"
+"Project-Id-Version: Lain: QE Studio 1.3.0\n"
 "Report-Msgid-Bugs-To: onairam17@gmail.com\n"
-"POT-Creation-Date: 2026-12-02 03:58-0400\n"
-"PO-Revision-Date: 2026-12-02 03:58-0400\n"
+"POT-Creation-Date: 2026-12-16 11:58-0400\n"
+"PO-Revision-Date: 2026-12-16 11:58-0400\n"
 "Last-Translator: Mariano Sobrinho <onairam17@gmail.com>\n"
 "Language: en\n"
 "Language-Team: English\n"
@@ -17,11 +17,6 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
-
-#: ui/widgets/files/file_grid.py
-#, python-brace-format
-msgid "({rows} de {total})"
-msgstr "({rows} of {total})"
 
 #: core/files/file_kinds.py core/files/filtering.py
 msgid "AVISO"
@@ -91,6 +86,10 @@ msgstr "Copied: {path}"
 #: ui/files/project_controller.py
 msgid "Criando projeto…"
 msgstr "Creating project…"
+
+#: ui/widgets/files/view_controls.py
+msgid "Data"
+msgstr "Date"
 
 #: core/files/xcrysden.py
 msgid "Defina paths.xcrysden_path no config.yaml para abrir com o XCrysDen."
@@ -237,10 +236,6 @@ msgstr "A folder with this name already exists"
 msgid "Já existe “{name}” nesta pasta."
 msgstr "“{name}” already exists in this folder."
 
-#: ui/widgets/files/view_controls.py
-msgid "Lista"
-msgstr "List"
-
 #: ui/widgets/files/project_combo.py
 msgid "Mostra só as pastas de um projeto (uma pasta da raiz)"
 msgstr "Shows only the folders of one project (a folder of the root)"
@@ -326,10 +321,6 @@ msgstr "Folder no longer exists: {names}"
 msgid "Pastas"
 msgstr "Folders"
 
-#: ui/widgets/files/project_combo.py
-msgid "Projeto"
-msgstr "Project"
-
 #: ui/files/project_controller.py
 #, python-brace-format
 msgid "Projeto {name} criado"
@@ -350,10 +341,6 @@ msgstr "Project: {name}"
 msgid "Raiz: {path}"
 msgstr "Root: {path}"
 
-#: ui/widgets/files/explorer.py
-msgid "Recolher tudo"
-msgstr "Collapse all"
-
 #: ui/widgets/files/context_menu.py
 msgid "Remover dos favoritos"
 msgstr "Remove from favorites"
@@ -371,10 +358,6 @@ msgstr "Removed from favorites: {name}"
 #, python-brace-format
 msgid "Renomeado: {old} → {new}"
 msgstr "Renamed: {old} → {new}"
-
-#: ui/widgets/files/context_menu.py
-msgid "Resumo"
-msgstr "Summary"
 
 #: core/files/file_kinds.py core/files/filtering.py
 msgid "SEM ERROS"

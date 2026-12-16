@@ -111,6 +111,8 @@ def _field(
 class SupercellType(RelaxType):
     id: ClassVar[str] = "supercell"
     label: ClassVar[str] = _("Supercélula")
+    badge: ClassVar[str] = "SUP"
+    summary: ClassVar[str] = _("Repetição da célula")
     folder_prefix: ClassVar[str] = "Supercell"
     script_stem: ClassVar[str] = "supercell"
     script_template: ClassVar[str] = "qsub/relax.qsub.j2"

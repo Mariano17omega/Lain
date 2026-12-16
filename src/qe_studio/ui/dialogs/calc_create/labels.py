@@ -1,4 +1,5 @@
-"""Message lines of the "Criar cálculo" window: hint, warning (amber) and error (red)."""
+"""Message lines of the "Criar cálculo" window: hint, warning (amber), error (red) and success
+(green)."""
 
 from __future__ import annotations
 
@@ -7,7 +8,12 @@ from PyQt6.QtWidgets import QLabel, QWidget
 from ....i18n import _
 from ...widgets.common import set_variant
 
-VARIANTS = {"hint": "dialogText", "warning": "dialogWarning", "error": "dialogError"}
+VARIANTS = {
+    "hint": "dialogText",
+    "warning": "dialogWarning",
+    "error": "dialogError",
+    "success": "dialogSuccess",
+}
 READING = _("Lendo SCF…")  # while a worker reads an SCF input (step 1's, the list's, a field's)
 NO_FILE = _("Nenhum arquivo escolhido")
 

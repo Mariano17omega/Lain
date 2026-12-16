@@ -9,6 +9,7 @@ runs every module of `REGISTRY` over the folder.
 | `BANDS` | bands | pw.x `bands`, bands.x output, Fermi energy (SCF) |
 | `PDOS` | PDOS | `pdos_atm#*` files (in the folder or `orbitals/`), SCF/NSCF |
 | `RELAX` | relax / vc-relax | pw.x output with `calculation` relax/vc-relax |
+| `CONV` | convergence test | SCFs in `outputs/` where only the cutoffs or only the mesh change (the mesh comes from `inputs/`) |
 | `SCF` | SCF convergence | pw.x output |
 | `TPW` | thermo_pw (no plot) | `thermo_control` (`&INPUT_THERMO`) or a thermo_pw output |
 | `W90` | Wannier90 and BoltzWann (no plot) | a `.win` or BoltzWann data files |

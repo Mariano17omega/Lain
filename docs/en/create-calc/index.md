@@ -8,6 +8,7 @@ script, from an **SCF you already have**. Nothing is executed: you review, edit,
 | Type | Generates | Page |
 |---|---|---|
 | SCF | `scf_<prefix>.in` + `scf.qsub` | [SCF](scf.md) |
+| Convergence test | `scf_<prefix>.in` + `convergence.qsub` (the series is made on the cluster) | [Convergence test](convergence.md) |
 | Relaxation | `relax_<prefix>.in` or `vc-relax_<prefix>.in` + `relax.qsub` | [Relaxation](relax.md) |
 | Elastic constants (thermo_pw) | `thermo_<prefix>.in`, `thermo_control`, `thermo_pw.qsub` + `geracao.md` | [thermo_pw](thermo-pw.md) |
 | Bands | SCF, `bands.in`, `bands_pp*.in`, `bands.qsub` | [Bands](bands.md) |
@@ -22,10 +23,12 @@ script, from an **SCF you already have**. Nothing is executed: you review, edit,
 
 ## Two steps
 
-1. **Step 1 — source and type**: pick the type, the source SCF(s), the location and the folder name/suffix. Lain
-   extracts the structure, cutoffs, k-mesh etc. from the SCF (`core/calc_create/scf_info.py`) and can show a 3D preview.
+1. **Step 1 — source and type**: pick the type (one card each), the source SCF(s), the location and the folder
+   name/suffix. The page says whether the SCF is valid and where the folder will be created. Lain extracts the
+   structure, cutoffs, k-mesh etc. from the SCF (`core/calc_create/scf_info.py`) and can show a 3D preview.
 2. **Step 2 — review**: the type's form and **one tab per file** to generate (script, inputs, `Descrição` in
-   Markdown). The preview updates as you edit; the input's problems show as in the viewer.
+   Markdown). The preview updates as you edit; the input's problems show as in the viewer. Warnings appear beside
+   the fields and never block **Criar**.
 
 ## Modes
 
@@ -52,6 +55,10 @@ script, from an **SCF you already have**. Nothing is executed: you review, edit,
   `max_seconds`, a relax that reaches `nstep` or whose BFGS failed; `pw.x` leaves with status 0 and `JOB DONE` in these
   cases too). At the first step that fails, the job ends without running the next ones, the e-mail arrives as
   `Job failed: <output>` and the `.o` log gets the line `Job failed: …`, so Lain marks it as an error.
+- <a id="tmp"></a>**`tmp/` is emptied at the end**: the generated inputs use `outdir = './tmp/'`, and the script deletes what that
+  folder holds only when every step finished well; when the job fails or is interrupted, it stays as it is. The other
+  files of the folder are not touched. After a successful job there is no `<prefix>.save` any more: to run `bands.x`,
+  `projwfc.x` or `pp.x` there by hand, run the SCF again.
 
 ## What is behind it
 

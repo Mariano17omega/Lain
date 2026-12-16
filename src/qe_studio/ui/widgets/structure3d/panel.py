@@ -54,6 +54,14 @@ from .panel_atom import AtomSection, triple
 from .rotation import RotationSection
 
 SECTIONS_KEY = "structure3d/sections"  # QSettings: <section id> → open (bool)
+SECTION_ICONS = {  # the icon of each section's header (spec 141)
+    "atom": "info",
+    "measures": "polyline",
+    "display": "image",
+    "rotation": "restart_alt",
+    "species": "bubble_chart",
+    "cell": "dashboard",
+}
 SECTIONS = (
     ("atom", N_("Átomo")),
     ("measures", N_("Medidas")),
@@ -182,6 +190,7 @@ class StructurePanel(QWidget):
             section_id,
             title,
             section_id in OPEN_BY_DEFAULT,
+            SECTION_ICONS[section_id],
         )
         self.column.addWidget(section)
         return section

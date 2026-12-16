@@ -8,16 +8,20 @@ The title without one typed is ``automatic_title``: the figure draws it and the 
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from ....i18n import _
-from ...analysis.surface import SURFACE_DIRECTIONS
+from ...analysis.level_of_theory import element
+from ...qe.structure import format_formula
 from ..base import CalculationModule, DetectionResult, FileRole, SniffFn
 from ..info import Wannier90Module
 from ..params import RenderInfo, apply_common_config
 from .data import WannierDataset, load_wannier
+from .explanations import EXPLANATIONS
+from .kappa_layer import layer_locked
 from .params import WannierParams
 from .quantities import save_quantities
 
@@ -27,12 +31,14 @@ if TYPE_CHECKING:
 
     from ...config import AppConfig
     from ...plotting.style import PlotStyle
+    from ..base import Stores
 
 __all__ = ["WannierFigure"]
 
 
 class WannierFigure(CalculationModule[WannierDataset, WannierParams]):
     badge: ClassVar[str] = "W90"
+    badge_token: ClassVar[str | None] = "w90"
     plottable: ClassVar[bool] = True
     selectable: ClassVar[bool] = False  # made from the Wannier90 detection, never mapped by hand
     has_table: ClassVar[bool] = True
@@ -48,19 +54,37 @@ class WannierFigure(CalculationModule[WannierDataset, WannierParams]):
     # The title without one typed (the quantity; the temperature and τ are added).
     title_text: ClassVar[str] = ""
 
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        if "kind" in cls.__dict__:
+            cls.explanation = EXPLANATIONS.get(cls.kind, "")
+
     # -- data ---------------------------------------------------------------------------------
     def load(self, result: DetectionResult, sniff: SniffFn) -> WannierDataset:
         return load_wannier(result, sniff)
 
     def load_cached(self, result: DetectionResult, sniff: SniffFn) -> WannierDataset:
-        return load_wannier(result, sniff)  # cached already, once for the eleven figures
+        return load_wannier(result, sniff)  # cached already, once for every figure
+
+    def formula(self, dataset: WannierDataset) -> str | None:
+        """Of the cell of the ``.win``."""
+        try:
+            labels, __ = dataset.win.atoms()
+        except ValueError:
+            return None
+        return format_formula(Counter(element(label) for label in labels))
+
+    def read_stamps(self, result: DetectionResult, dataset: WannierDataset) -> dict[str, int]:
+        return dict(dataset.stamps)  # the other folders' files too, as the cached dataset read them
 
     # -- parameters ---------------------------------------------------------------------------
     def default_params(self, config: AppConfig, dataset: WannierDataset) -> WannierParams:
         params = WannierParams()
         apply_common_config(params, config)
         params.surface_correction = dataset.is_surface and dataset.surface is not None
-        params.layer_2d = dataset.win.normal in SURFACE_DIRECTIONS  # spec 123 R2
+        params.layer_2d = bool(
+            layer_locked(dataset)
+        )  # else the folder's choice (``stored_params``)
         self.adjust_defaults(params, dataset, config)
         return params
 
@@ -68,6 +92,18 @@ class WannierFigure(CalculationModule[WannierDataset, WannierParams]):
         self, params: WannierParams, dataset: WannierDataset, config: AppConfig
     ) -> None:
         """The figure's own defaults over the shared ones."""
+
+    def stored_params(self, dataset: WannierDataset, stores: Stores) -> dict[str, Any]:
+        """ "Usar aproximação 2D" of the folder (spec 149); fixed by the thermo_pw of a layer."""
+        if stores.memory is None or not dataset.is_surface or layer_locked(dataset):
+            return {}
+        return {"layer_2d": bool(stores.memory.use_2d(dataset.folder))}
+
+    def save_stored(
+        self, dataset: WannierDataset, params: WannierParams, name: str, stores: Stores
+    ) -> None:
+        if name == "layer_2d" and stores.memory is not None:
+            stores.memory.set_use_2d(dataset.folder, params.layer_2d)
 
     def series_colors(
         self, dataset: WannierDataset, params: WannierParams, style: PlotStyle

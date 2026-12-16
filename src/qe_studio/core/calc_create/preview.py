@@ -113,13 +113,19 @@ def target_text(
     numbered: bool = False,
     inherited: str = "",
     tag: str = "",
+    root: Path | None = None,
+    prefix: str = "",
 ) -> str:
-    """ "Será criada: Bands_Al" (``2_Bands_Al`` numbered: spec 51), or the ``_N`` name and why.
-    Only ``stat``s, and lists ``parent`` when numbered."""
-    asked, name = preview_names(parent, type_, suffix, numbered, inherited, tag)
+    """ "Será criada em proj/Bands_Al" (``2_Bands_Al`` numbered: spec 51; the path from ``root``
+    when it is inside it, spec 139), or the ``_N`` name and why. Only ``stat``s, and lists
+    ``parent`` when numbered."""
+    asked, name = preview_names(parent, type_, suffix, numbered, inherited, tag, prefix)
+    path = parent / name
+    if root is not None and path.is_relative_to(root):
+        path = path.relative_to(root)
     if name == asked:
-        return _("Será criada: {name}").format(name=name)
-    return _("Será criada: {name} — já existe {asked}").format(name=name, asked=asked)
+        return _("Será criada em {path}").format(path=path)
+    return _("Será criada em {path} — já existe {asked}").format(path=path, asked=asked)
 
 
 def outside_project(parent: Path, root: Path) -> bool:

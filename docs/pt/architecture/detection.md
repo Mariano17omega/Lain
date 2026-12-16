@@ -23,6 +23,8 @@ flowchart TD
 - `Method` diz como o papel foi preenchido: automático, vizinho ou manual.
 - Módulos **nunca detectados** (`BandsDosModule`, `GridModule`) nascem de outros resultados (`pair_result`,
   `grid_result`).
+- `ConvergenceModule` lê `inputs/` e `outputs/` da pasta no seu próprio `match`: esses arquivos não entram na listagem que
+  os outros módulos veem.
 - `load` usa o `sniff` que recebe (cache do chamador); nunca importe o `sniff` do módulo.
 
 Código: `core/sniff.py`, `core/detection.py`, `core/calculations/base.py`, `core/calculations/__init__.py` (`REGISTRY`),

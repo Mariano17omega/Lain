@@ -1,0 +1,240 @@
+
+     Program PWSCF v.7.1 starts on 29Nov2026 at  8:54: 7 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on    32 processors
+
+     MPI processes distributed on     1 nodes
+     45683 MiB available memory on the printing compute node when the environment starts
+ 
+     Reading input from ecutwfc60.in
+
+     Current dimensions of program PWSCF are:
+     Max number of different atomic species (ntypx) = 10
+     Max number of k-points (npk) =  40000
+     Max angular momentum in pseudopotentials (lmaxx) =  4
+     file Al.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     file Ca.pbe-spn-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S renormalized
+     file O.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  2S 2P renormalized
+     file Si.pbe-n-kjpaw_psl.1.0.0.UPF: wavefunction(s)  3S 3P renormalized
+     signal trapping enabled: kill the code with -SIGUSR1 to stop cleanly the simulation 
+     Found identity + ( -0.5000  0.5000  0.0000) symmetry
+     This is a supercell, fractional translations are disabled
+ 
+     K-points division:     npool     =       8
+     R & G space division:  proc/nbgrp/npool/nimage =       4
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+ 
+     Parallelization info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Min        1589     793    215               209047    73893   10383
+     Max        1590     794    216               209052    73900   10388
+     Sum        6359    3175    863               836199   295589   41543
+ 
+     Using Slab Decomposition
+ 
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =       9.7888  a.u.
+     unit-cell volume          =    4708.6234 (a.u.)^3
+     number of atoms/cell      =           38
+     number of atomic types    =            4
+     number of electrons       =       208.00
+     number of Kohn-Sham states=          125
+     kinetic-energy cutoff     =      60.0000  Ry
+     charge density cutoff     =     480.0000  Ry
+     scf convergence threshold =      1.0E-08
+     mixing beta               =       0.5000
+     number of iterations used =            8  plain     mixing
+     Exchange-correlation= SLA  PW   PBX  PBC
+                           (   1   4   3   4   0   0   0)
+
+     celldm(1)=   9.788781  celldm(2)=   0.000000  celldm(3)=   0.000000
+     celldm(4)=   0.000000  celldm(5)=   0.000000  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   1.000000   0.000000   0.000000 )  
+               a(2) = (   0.000000   1.733591   0.000000 )  
+               a(3) = (   0.000000   0.000000   2.895753 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = (  1.000000  0.000000  0.000000 )  
+               b(2) = (  0.000000  0.576837  0.000000 )  
+               b(3) = (  0.000000  0.000000  0.345333 )  
+
+
+     atomic species   valence    mass     pseudopotential
+        Al             3.00    26.98154     Al( 1.00)
+        Ca            10.00    40.07800     Ca( 1.00)
+        O              6.00    15.99940     O ( 1.00)
+        Si             4.00    28.08550     Si( 1.00)
+
+     No symmetry found
+
+
+
+   Cartesian axes
+
+     site n.     atom                  positions (alat units)
+         1           Al  tau(   1) = (   0.8753000   0.5772857   0.6411197  )
+         2           Al  tau(   2) = (   0.8753000   1.1563050   0.6411197  )
+         3           Al  tau(   3) = (   0.3753000   1.4440811   0.6411197  )
+         4           Al  tau(   4) = (   0.3753000   0.2895097   0.6411197  )
+         5           Si  tau(   5) = (   0.5588000   0.5703514   0.1245174  )
+         6           Si  tau(   6) = (   0.5588000   1.1632394   0.1245174  )
+         7           Si  tau(   7) = (   0.6919000   1.4371467   1.1580116  )
+         8           Si  tau(   8) = (   0.6919000   0.2964440   1.1580116  )
+         9           Si  tau(   9) = (   0.0588000   1.4371467   0.1245174  )
+        10           Si  tau(  10) = (   0.0588000   0.2964440   0.1245174  )
+        11           Si  tau(  11) = (   0.1919000   0.5703514   1.1580116  )
+        12           Si  tau(  12) = (   0.1919000   1.1632394   1.1580116  )
+        13           O   tau(  13) = (   0.5134000   0.8667954   0.0286680  )
+        14           O   tau(  14) = (   0.8280000   1.2620541   0.0000000  )
+        15           O   tau(  15) = (   0.8280000   0.4715367   0.0000000  )
+        16           O   tau(  16) = (   0.4954000   0.0000000   0.4401544  )
+        17           O   tau(  17) = (   0.5682000   1.1979112   0.4305985  )
+        18           O   tau(  18) = (   0.5722000   0.5356795   0.4305985  )
+        19           O   tau(  19) = (   0.7373000   0.0000000   1.2535714  )
+        20           O   tau(  20) = (   0.4227000   0.3952587   1.2822394  )
+        21           O   tau(  21) = (   0.4227000   1.3383320   1.2822394  )
+        22           O   tau(  22) = (   0.7553000   0.8667954   0.8420849  )
+        23           O   tau(  23) = (   0.6824000   0.3311158   0.8516409  )
+        24           O   tau(  24) = (   0.6784000   1.4024749   0.8516409  )
+        25           O   tau(  25) = (   0.0134000   0.0000000   0.0286680  )
+        26           O   tau(  26) = (   0.3280000   0.3952587   0.0000000  )
+        27           O   tau(  27) = (   0.3280000   1.3383320   0.0000000  )
+        28           O   tau(  28) = (   0.9954000   0.8667954   0.4401544  )
+        29           O   tau(  29) = (   0.0682000   0.3311158   0.4305985  )
+        30           O   tau(  30) = (   0.0722000   1.4024749   0.4305985  )
+        31           O   tau(  31) = (   0.2373000   0.8667954   1.2535714  )
+        32           O   tau(  32) = (   0.9227000   1.2620541   1.2822394  )
+        33           O   tau(  33) = (   0.9227000   0.4715367   1.2822394  )
+        34           O   tau(  34) = (   0.2553000   0.0000000   0.8420849  )
+        35           O   tau(  35) = (   0.1824000   1.1979112   0.8516409  )
+        36           O   tau(  36) = (   0.1784000   0.5356795   0.8516409  )
+        37           Ca  tau(  37) = (   0.1893000   0.0000000   2.0892857  )
+        38           Ca  tau(  38) = (   0.6893000   0.8667954   2.0892857  )
+
+     --------------------------------------------
+     DFT-D3 Dispersion Correction (3-body terms):
+     --------------------------------------------
+       Reference C6 values for interpolation: 
+
+         atom   Coordination number   C6
+         O          0.000            31.01
+         O          0.993            25.63
+         O          1.989            20.74
+         Al         0.000          1081.08
+         Al         0.965           875.51
+         Al         1.931           513.50
+         Al         2.915           307.19
+         Si         0.000           635.71
+         Si         0.951           540.53
+         Si         1.944           466.25
+         Si         2.941           443.01
+         Si         3.868           299.55
+         Ca         0.000          4705.37
+         Ca         0.983          3050.38
+         Ca         1.935           686.67
+
+       Values used:
+
+         atom   Coordination number  R0_AB[au]  C6      C8
+         Al         8.284            3.789    307.19  29441.29
+         Al         8.266            3.789    307.19  29441.29
+         Al         8.284            3.789    307.19  29441.29
+         Al         8.266            3.789    307.19  29441.29
+         Si         5.186            3.583    299.55  21425.59
+         Si         5.186            3.583    299.55  21425.59
+         Si         5.182            3.583    299.55  21425.59
+         Si         5.182            3.583    299.55  21425.59
+         Si         5.186            3.583    299.55  21425.59
+         Si         5.186            3.583    299.55  21425.59
+         Si         5.182            3.583    299.55  21425.59
+         Si         5.182            3.583    299.55  21425.59
+         O          2.029            2.345     20.80    419.81
+         O          2.034            2.345     20.80    419.76
+         O          2.034            2.345     20.80    419.76
+         O          1.999            2.345     20.82    420.14
+         O          2.976            2.345     20.74    418.58
+         O          2.977            2.345     20.74    418.58
+         O          2.027            2.345     20.80    419.83
+         O          2.034            2.345     20.80    419.76
+         O          2.034            2.345     20.80    419.76
+         O          1.999            2.345     20.82    420.14
+         O          2.976            2.345     20.74    418.58
+         O          2.977            2.345     20.74    418.58
+         O          2.029            2.345     20.80    419.81
+         O          2.034            2.345     20.80    419.76
+         O          2.034            2.345     20.80    419.76
+         O          1.999            2.345     20.82    420.14
+         O          2.976            2.345     20.74    418.58
+         O          2.977            2.345     20.74    418.58
+         O          2.027            2.345     20.80    419.83
+         O          2.034            2.345     20.80    419.76
+         O          2.034            2.345     20.80    419.76
+         O          1.999            2.345     20.82    420.14
+         O          2.976            2.345     20.74    418.58
+         O          2.977            2.345     20.74    418.58
+         Ca         0.271            3.877   4429.54 665403.65
+         Ca         0.271            3.877   4429.54 665403.65
+
+         Molecular C6 ( Ry / a.u.^6 ) =    181348.73
+
+
+     number of k points=    16  Gaussian smearing, width (Ry)=  0.0100
+
+     Self-consistent Calculation
+
+     iteration #  1     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  1.00E-02,  avg # of iterations =  4.8
+
+     total cpu time spent up to now is       26.2 secs
+
+     total energy              =   -1793.68847920 Ry
+     estimated scf accuracy    <      16.73906501 Ry
+
+     iteration # 36     ecut=    60.00 Ry     beta= 0.50
+     Davidson diagonalization with overlap
+     ethr =  5.60E-11,  avg # of iterations =  4.4
+
+     total cpu time spent up to now is      542.8 secs
+
+     End of self-consistent calculation
+
+     the Fermi energy is     2.0553 ev
+
+!    total energy              =   -1802.32196253 Ry
+     total all-electron energy =    -12920.527403 Ry
+     estimated scf accuracy    <          4.4E-09 Ry
+     smearing contrib. (-TS)   =      -0.01946144 Ry
+     internal energy E=F+TS    =   -1802.30250108 Ry
+
+     The total energy is F=E-TS. E is the sum of the following terms:
+     one-electron contribution =   -2076.70399040 Ry
+     hartree contribution      =    1137.28549709 Ry
+     xc contribution           =    -266.38197723 Ry
+     ewald contribution        =     176.81540632 Ry
+     DFT-D3 Dispersion         =      -0.29182329 Ry
+     one-center paw contrib.   =    -773.02561357 Ry
+
+     convergence has been achieved in  36 iterations
+
+     Writing all to output data dir ./tmp/montmorillonite.save/
+ 
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=
